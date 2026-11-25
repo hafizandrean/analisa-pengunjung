@@ -1,5 +1,8 @@
 <?php
-require_once __DIR__ . '/includes/auth_check.php';
+define('KONTIVA_APP', true);
+require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/includes/auth.php';
+require_role('developer');
 require_once __DIR__ . '/config/database.php';
 
 $pageTitle = 'Status Sistem & Server Health';

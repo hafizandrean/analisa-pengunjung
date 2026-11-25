@@ -1,0 +1,37 @@
+# ==============================================================================
+# .htaccess — Keamanan Apache (setara router.php untuk deployment)
+# Blokir akses langsung ke file/folder sensitif
+# ==============================================================================
+
+Options -Indexes
+
+# Blokir akses ke file konfigurasi & sensitif
+<FilesMatch "^(\.env|\.env\.*|composer\.(json|lock)|README\.md)$">
+    Order Allow,Deny
+    Deny from all
+</FilesMatch>
+
+# Blokir akses ke ekstensi sensitif
+<FilesMatch "\.(sql|sqlite|log|py|yaml|yml|sh|bat|ini|cfg|lock)$">
+    Order Allow,Deny
+    Deny from all
+</FilesMatch>
+
+# Blokir akses ke folder sensitif
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Blokir folder sensitif
+    RewriteRule ^(config|database|includes|docs|samples|vision|vendor|tests)(/|$) - [F,L]
+
+    # Blokir file git
+    RewriteRule ^\.git - [F,L]
+</IfModule>
+
+# Header keamanan dasar
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-XSS-Protection "1; mode=block"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
