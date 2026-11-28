@@ -17,6 +17,7 @@ if (!empty($_SESSION['user'])) {
 $errors  = [];
 $success = false;
 $email   = '';
+$role    = 'kasir';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     validate_csrf();
@@ -24,6 +25,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email    = strtolower(trim($_POST['email'] ?? ''));
     $password = $_POST['password'] ?? '';
     $confirm  = $_POST['password_confirm'] ?? '';
+    $role     = $_POST['role'] ?? 'kasir';
+
+    if (!in_array($role, ['owner', 'kasir', 'developer'], true)) {
+        $errors['role'] = 'Peran tidak valid.';
+    }
 
     if ($email === '') {
         $errors['email'] = 'Email wajib diisi.';
@@ -53,11 +59,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $pdo->prepare('INSERT INTO users (id, email, password_hash, role) VALUES (?, ?, ?, ?)')
                     ->execute(['usr-' . bin2hex(random_bytes(6)), $email,
-                               password_hash($password, PASSWORD_BCRYPT), 'kasir']);
+                               password_hash($password, PASSWORD_BCRYPT), $role]);
 
                 try {
                     $pdo->prepare("INSERT INTO log_sistem (level, sumber, pesan) VALUES ('INFO', 'auth', ?)")
-                        ->execute(["Akun baru terdaftar: {$email} (kasir)"]);
+                        ->execute(["Akun baru terdaftar: {$email} ({$role})"]);
                 } catch (Exception $e) {}
 
                 $success = true;
@@ -94,6 +100,17 @@ try {
         .input-err { border-color:#E03131 !important; }
         .input-field { background:#FAFAF9;border-color:var(--border);color:var(--text);transition:border-color .2s; }
         .input-field:focus { outline:none; border-color:var(--primary); }
+        .role-card { transition: all .2s ease; cursor: pointer; }
+        .role-card:has(input:checked) {
+            border-color: var(--primary) !important;
+            background: #FFF3EB !important;
+            box-shadow: 0 0 0 3px rgba(232,89,12,.12);
+        }
+        .role-card:has(input[value="developer"]:checked) {
+            border-color: #4263EB !important;
+            background: #EEF2FF !important;
+            box-shadow: 0 0 0 3px rgba(66,99,235,.12);
+        }
         .strength-bar { height:4px; border-radius:2px; transition: width .3s, background .3s; }
         @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms !important;}}
     </style>
@@ -101,7 +118,7 @@ try {
 <body class="min-h-screen flex" style="background:var(--bg)">
 
     <!-- Panel kiri (desktop) -->
-    <div class="hidden lg:flex flex-col justify-between w-[380px] shrink-0 p-10 relative overflow-hidden"
+    <div class="hidden lg:flex flex-col justify-between w-[420px] shrink-0 p-10 relative overflow-hidden"
          style="background:linear-gradient(145deg, #2B1F18 0%, #1a1210 100%)">
         <div class="absolute top-0 right-0 w-64 h-64 rounded-full opacity-10"
              style="background:radial-gradient(circle,var(--primary),transparent);transform:translate(30%,-30%)"></div>
@@ -128,7 +145,7 @@ try {
                     <i data-lucide="shield-check" class="w-4 h-4"></i> Akun Baru
                 </div>
                 <p class="text-xs leading-relaxed" style="color:#a89080">
-                    Akun baru otomatis berperan sebagai Admin. Pemilik atau Tim IT dapat menyesuaikan hak aksesnya.
+                    Pilih peran akun saat mendaftar. Pemilik atau Tim IT dapat menyesuaikan hak aksesnya kapan saja.
                 </p>
             </div>
         </div>
@@ -173,10 +190,34 @@ try {
 
             <div class="rounded-3xl p-7 shadow-xl border" style="background:var(--surface);border-color:var(--border)">
                 <h2 class="font-heading font-bold text-xl mb-1" style="color:var(--text)">Daftar Akun</h2>
-                <p class="text-xs mb-6" style="color:var(--text-muted)">Hanya butuh email dan password.</p>
+                <p class="text-xs mb-6" style="color:var(--text-muted)">Pilih peran, lalu isi email dan password.</p>
 
                 <form method="POST" class="space-y-4" novalidate>
                     <?= csrf_field() ?>
+
+                    <div>
+                        <label class="block text-xs font-semibold mb-2" style="color:var(--text)">Daftar sebagai</label>
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <?php foreach ([
+                                ['owner', 'Owner', 'store', 'var(--primary-soft)', 'var(--primary)'],
+                                ['kasir', 'Admin', 'receipt', 'var(--primary-soft)', 'var(--primary)'],
+                                ['developer', 'Tim IT', 'monitor', '#E0E7FF', '#4C6EF5'],
+                            ] as [$val, $lbl, $icon, $iconBg, $iconColor]): ?>
+                            <label class="role-card flex flex-col items-center gap-2 p-3 rounded-2xl border-2 cursor-pointer select-none"
+                                   style="border-color:var(--border)">
+                                <input type="radio" name="role" value="<?= $val ?>" class="sr-only"
+                                       <?= $role === $val ? 'checked' : '' ?>>
+                                <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:<?= $iconBg ?>">
+                                    <i data-lucide="<?= $icon ?>" class="w-4 h-4" style="color:<?= $iconColor ?>"></i>
+                                </div>
+                                <div class="font-heading font-bold text-xs" style="color:var(--text)"><?= $lbl ?></div>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php if (!empty($errors['role'])): ?>
+                        <p class="text-xs mt-1 text-red-600"><?= e($errors['role']) ?></p>
+                        <?php endif; ?>
+                    </div>
 
                     <div>
                         <label for="email" class="block text-xs font-semibold mb-1.5" style="color:var(--text)">Email</label>

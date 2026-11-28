@@ -259,10 +259,7 @@ try {
                                      style="background:var(--primary-soft)">
                                     <i data-lucide="store" class="w-4 h-4" style="color:var(--primary)"></i>
                                 </div>
-                                <div class="text-center">
-                                    <div class="font-heading font-bold text-xs" style="color:var(--text)">Owner</div>
-                                    <div class="text-[10px] mt-0.5 leading-tight" style="color:var(--text-muted)">Data &amp; laporan</div>
-                                </div>
+                                <div class="font-heading font-bold text-xs" style="color:var(--text)">Owner</div>
                             </label>
 
                             <!-- Admin (kasir) -->
@@ -274,10 +271,7 @@ try {
                                      style="background:var(--primary-soft)">
                                     <i data-lucide="receipt" class="w-4 h-4" style="color:var(--primary)"></i>
                                 </div>
-                                <div class="text-center">
-                                    <div class="font-heading font-bold text-xs" style="color:var(--text)">Admin</div>
-                                    <div class="text-[10px] mt-0.5 leading-tight" style="color:var(--text-muted)">Pantau CCTV</div>
-                                </div>
+                                <div class="font-heading font-bold text-xs" style="color:var(--text)">Admin</div>
                             </label>
 
                             <!-- Tim IT (developer) -->
@@ -288,10 +282,7 @@ try {
                                 <div class="w-9 h-9 rounded-xl flex items-center justify-center bg-indigo-100">
                                     <i data-lucide="monitor" class="w-4 h-4 text-indigo-600"></i>
                                 </div>
-                                <div class="text-center">
-                                    <div class="font-heading font-bold text-xs" style="color:var(--text)">Tim IT</div>
-                                    <div class="text-[10px] mt-0.5 leading-tight" style="color:var(--text-muted)">Sistem</div>
-                                </div>
+                                <div class="font-heading font-bold text-xs" style="color:var(--text)">Tim IT</div>
                             </label>
                         </div>
                     </div>
@@ -350,7 +341,7 @@ try {
                     <!-- Link Register -->
                     <p class="text-center text-xs" style="color:var(--text-muted)">
                         Belum punya akun?
-                        <a href="register.php" class="font-semibold transition-colors" style="color:var(--primary)">Daftar dengan kode undangan</a>
+                        <a href="register.php" class="font-semibold transition-colors" style="color:var(--primary)">Daftar akun baru</a>
                     </p>
                 </form>
             </div>
