@@ -91,6 +91,19 @@ Catatan terbuka:
 - Akun uji (`own.test`, `kasir.test`) & event `source_mode='test'` sudah dihapus dari DB.
 - Password akun `developer` dipulihkan ke hash asli setelah pengujian.
 
+## Fase 5 — Pendaftaran akun disederhanakan (SELESAI)
+
+- `register.php` ditulis ulang: hanya **email + password** (+ ulangi password). Tanpa kode undangan, tanpa nama lengkap/username/role.
+- Role akun baru otomatis `kasir` (label Admin); Owner/Tim IT menyesuaikan lewat Kelola Akun.
+- `OWNER_INVITE_CODE`, `KASIR_INVITE_CODE`, `DEVELOPER_INVITE_CODE` dihapus dari `.env` dan `.env.example` (tidak ada lagi pemakaian di kode).
+- Data lanjutan (nama lengkap, foto, password) diisi user di menu Profil — sudah ada sebelumnya, tidak diubah.
+
+Verifikasi (server :8124, data uji lalu dihapus):
+- Daftar `uji.reg@kontiva.test` → 200 "Akun Berhasil Dibuat"; baris DB: role=kasir, is_active=1, username/full_name kosong.
+- Email duplikat → "Email sudah terdaftar"; password `abc` → "Password minimal 8 karakter".
+- Login akun baru (role Admin) → 302, `profile.php` 200, email tampil, form Nama Lengkap + Simpan tersedia.
+- Akun uji dihapus dari DB setelah verifikasi.
+
 ## Masalah terbuka / perlu keputusan user
 1. Boleh hapus file mati? (daftar di AUDIT §7)
 2. `vendor/` (dompdf, ~35MB) di-commit atau .gitignore + `composer install` di deploy?
