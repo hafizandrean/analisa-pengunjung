@@ -118,6 +118,15 @@ Verifikasi (server :8125, akun uji dihapus setelahnya):
 
 Catatan: repo ternyata sedang di branch `raka` dengan konflik merge `login.php` (stash pop). Perubahan ini dikerjakan di branch `feat/roles-redesign`; konflik di branch `raka` dibiarkan (backup di `/tmp/kontiva-rescue/login.conflicted.php`).
 
+## Fase 7 — Konsolidasi branch + logo restoran (SELESAI)
+
+- Branch `feat/roles-redesign` sudah di-fast-forward ke `raka` lalu dihapus; semua commit (RBAC 3 role, PDF, form daftar, role saat daftar) sekarang di branch `raka`.
+- Logo "Ayam Bang Jungko" yang di-upload rekan (`assets/uploads/logo_1792546044.jpg`) dipakai di login, sidebar, dan print report.
+- Emoji 🍗 dihapus dari seluruh kode; fallback memakai ikon Lucide `utensils-crossed`.
+- `app_settings.restaurant_logo` diarahkan ke file logo tersebut.
+
+Catatan: file logo belum ter-commit sebagai data; yang di-commit hanya kode + nilai setting di DB.
+
 ## Masalah terbuka / perlu keputusan user
 1. Boleh hapus file mati? (daftar di AUDIT §7)
 2. `vendor/` (dompdf, ~35MB) di-commit atau .gitignore + `composer install` di deploy?
