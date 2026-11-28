@@ -104,6 +104,20 @@ Verifikasi (server :8124, data uji lalu dihapus):
 - Login akun baru (role Admin) → 302, `profile.php` 200, email tampil, form Nama Lengkap + Simpan tersedia.
 - Akun uji dihapus dari DB setelah verifikasi.
 
+## Fase 6 — Pemilihan role saat daftar + rapikan teks login (SELESAI)
+
+- `login.php`: subjudul di bawah nama role (Data & laporan / Pantau CCTV / Sistem) dihapus; link "Daftar dengan kode undangan" → "Daftar akun baru".
+- `register.php`: kartu pilih peran (Owner / Admin / Tim IT, default Admin) sebelum field email; role yang dipilih disimpan ke DB (divalidasi whitelist 3 nilai, selain itu "Peran tidak valid").
+- Panel kiri (coklat) login & register disamakan lebarnya: 420px.
+- Percobaan role di luar whitelist ditolak, tidak tersimpan.
+
+Verifikasi (server :8125, akun uji dihapus setelahnya):
+- Daftar role=developer → tersimpan `developer`; role=owner → `owner`; role=hacker → "Peran tidak valid", tidak masuk DB.
+- `/login.php` 200 tanpa teks "Data & laporan"/"Pantau CCTV"/"Sistem", link "Daftar akun baru" muncul.
+- `/register.php` 200 memuat 3 radio role, default `kasir` tercentang, panel `w-[420px]`.
+
+Catatan: repo ternyata sedang di branch `raka` dengan konflik merge `login.php` (stash pop). Perubahan ini dikerjakan di branch `feat/roles-redesign`; konflik di branch `raka` dibiarkan (backup di `/tmp/kontiva-rescue/login.conflicted.php`).
+
 ## Masalah terbuka / perlu keputusan user
 1. Boleh hapus file mati? (daftar di AUDIT §7)
 2. `vendor/` (dompdf, ~35MB) di-commit atau .gitignore + `composer install` di deploy?
