@@ -1,8 +1,8 @@
 <?php
 /**
  * includes/auth_check.php — Backward Compatibility Shim
- * Memanggil require_login() dari includes/auth.php
+ * Halaman yang meng-include file ini = area Tim IT (developer).
  */
 defined('KONTIVA_APP') or define('KONTIVA_APP', true);
 require_once __DIR__ . '/auth.php';
-require_login();
+require_role('developer');

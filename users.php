@@ -95,9 +95,8 @@ async function loadUsers() {
         tbody.innerHTML = users.map(u => {
             const isSelf = u.id === CURRENT_USER_ID;
             const isActive = u.is_active == 1;
-            const roleBadge = u.role === 'owner'
-                ? `<span class="k-role-badge k-role-badge--owner">👑 Owner</span>`
-                : `<span class="k-role-badge k-role-badge--developer">💻 Developer</span>`;
+            const roleLabel = { owner: 'Owner', kasir: 'Admin', developer: 'Tim IT' }[u.role] || u.role;
+            const roleBadge = `<span class="k-role-badge k-role-badge--${u.role}">${roleLabel}</span>`;
             const statusBadge = isActive
                 ? `<span class="k-badge k-badge--success">Aktif</span>`
                 : `<span class="k-badge k-badge--muted">Nonaktif</span>`;
@@ -166,8 +165,10 @@ async function toggleActive(userId, currentActive) {
 }
 
 async function changeRole(userId, currentRole) {
-    const newRole = currentRole === 'owner' ? 'developer' : 'owner';
-    if (!confirm(`Ubah role menjadi "${newRole}"?`)) return;
+    const cycle = { kasir: 'owner', owner: 'developer', developer: 'kasir' };
+    const label = { owner: 'Owner', kasir: 'Admin', developer: 'Tim IT' };
+    const newRole = cycle[currentRole] || 'kasir';
+    if (!confirm(`Ubah role dari "${label[currentRole]}" menjadi "${label[newRole]}"?`)) return;
     const json = await apiPost('change_role', { user_id: userId, role: newRole });
     if (json.ok) { showToast(json.message, 'success'); loadUsers(); }
     else showToast(json.error, 'error');

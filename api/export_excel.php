@@ -4,7 +4,10 @@
  * Mengunduh berkas Microsoft Excel (.xls) berformat rapi dengan styling warna dan tabel
  */
 
+define('KONTIVA_APP', true);
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/auth.php';
+require_login(); // semua role boleh unduh data pengunjung
 
 try {
     $pdo = getDBConnection();
@@ -24,6 +27,17 @@ try {
     if ($cameraId) {
         $where[] = "e.camera_id = ?";
         $params[] = $cameraId;
+    }
+
+    $from = $_GET['from'] ?? '';
+    $to   = $_GET['to']   ?? '';
+    if ($from && preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) {
+        $where[] = "DATE(e.event_timestamp) >= ?";
+        $params[] = $from;
+    }
+    if ($to && preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) {
+        $where[] = "DATE(e.event_timestamp) <= ?";
+        $params[] = $to;
     }
 
     if ($search) {

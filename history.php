@@ -12,6 +12,11 @@ $pageSize = 15;
 $direction = isset($_GET['direction']) ? strtoupper(trim($_GET['direction'])) : '';
 $cameraId = isset($_GET['camera_id']) && $_GET['camera_id'] !== 'all' ? trim($_GET['camera_id']) : '';
 $search = isset($_GET['search']) ? trim($_GET['search']) : '';
+$from = $_GET['from'] ?? '';
+$to   = $_GET['to']   ?? '';
+if ($from && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) $from = '';
+if ($to   && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $to))   $to   = '';
+$userRole = $_SESSION['user']['role'] ?? 'kasir';
 
 $cameras = $pdo->query("SELECT id, name FROM cameras ORDER BY name ASC")->fetchAll();
 
@@ -26,6 +31,16 @@ if ($direction && in_array($direction, ['IN', 'OUT'])) {
 if ($cameraId) {
     $where[] = "e.camera_id = ?";
     $params[] = $cameraId;
+}
+
+if ($from) {
+    $where[] = "DATE(e.event_timestamp) >= ?";
+    $params[] = $from;
+}
+
+if ($to) {
+    $where[] = "DATE(e.event_timestamp) <= ?";
+    $params[] = $to;
 }
 
 if ($search) {
@@ -59,13 +74,14 @@ $records = $stmt->fetchAll();
 
 // URL Export
 $exportParams = [
-    'direction' => $direction,
-    'camera_id' => $cameraId,
-    'search' => $search
+    'from'      => $from ?: date('Y-m-01'),
+    'to'        => $to   ?: date('Y-m-d'),
+    'camera_id' => $cameraId ?: 'all',
 ];
-$excelUrl = "api/export_excel.php?" . http_build_query($exportParams);
-$pdfUrl = "print_report.php?" . http_build_query($exportParams);
-$csvUrl = "api/export_csv.php?" . http_build_query($exportParams);
+$excelUrl = "api/export_excel.php?" . http_build_query(array_filter($exportParams + ['direction' => $direction, 'search' => $search]));
+$pdfUrl   = "api/export_pdf.php?" . http_build_query($exportParams);
+$csvUrl   = "api/export_csv.php?" . http_build_query(array_filter($exportParams + ['direction' => $direction, 'search' => $search]));
+$canExport = in_array($userRole, ['owner', 'developer'], true);
 
 include __DIR__ . '/includes/header.php';
 ?>
@@ -79,17 +95,19 @@ include __DIR__ . '/includes/header.php';
 
     <!-- Export Action Buttons -->
     <div class="flex flex-wrap items-center gap-2.5">
+        <?php if ($canExport): ?>
         <!-- Unduh Excel -->
         <a href="<?= htmlspecialchars($excelUrl) ?>" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition-all" title="Unduh format spreadsheet Microsoft Excel">
             <i data-lucide="sheet" class="w-4 h-4"></i>
             <span><?= __('btn_download_excel') ?></span>
         </a>
 
-        <!-- Cetak / Unduh PDF -->
-        <a href="<?= htmlspecialchars($pdfUrl) ?>" target="_blank" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold shadow-sm shadow-orange-500/20 transition-all" title="Buka pratinjau dokumen laporan resmi & simpan ke PDF">
-            <i data-lucide="printer" class="w-4 h-4"></i>
-            <span><?= __('btn_print_pdf') ?></span>
+        <!-- Unduh Laporan PDF -->
+        <a href="<?= htmlspecialchars($pdfUrl) ?>" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold shadow-sm shadow-orange-500/20 transition-all" title="Unduh laporan resmi dalam format PDF">
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+            <span>Laporan PDF</span>
         </a>
+        <?php endif; ?>
 
         <!-- CSV (Opsional) -->
         <a href="<?= htmlspecialchars($csvUrl) ?>" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition-all" title="Unduh berkas CSV mentah">
@@ -101,7 +119,18 @@ include __DIR__ . '/includes/header.php';
 
 <!-- Filters Bar -->
 <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-    <form method="GET" action="history.php" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <form method="GET" action="history.php" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <!-- Rentang Tanggal -->
+        <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Dari Tanggal</label>
+            <input type="date" name="from" value="<?= e($from) ?>"
+                   class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-orange-500">
+        </div>
+        <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Sampai Tanggal</label>
+            <input type="date" name="to" value="<?= e($to) ?>"
+                   class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-orange-500">
+        </div>
         <!-- Filter Arah -->
         <div>
             <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1"><?= __('filter_direction') ?></label>

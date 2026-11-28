@@ -54,11 +54,11 @@ try {
                 json_response(['ok' => false, 'error' => 'Tidak dapat mengubah role akun sendiri'], 403);
             }
             $newRole = $input['role'] ?? '';
-            if (!in_array($newRole, ['owner', 'developer'])) {
+            if (!in_array($newRole, ['owner', 'kasir', 'developer'], true)) {
                 json_response(['ok' => false, 'error' => 'Role tidak valid'], 400);
             }
             $pdo->prepare("UPDATE users SET role = ? WHERE id = ?")->execute([$newRole, $userId]);
-            json_response(['ok' => true, 'message' => 'Role berhasil diubah ke ' . $newRole]);
+            json_response(['ok' => true, 'message' => 'Role berhasil diubah ke ' . role_label($newRole)]);
         }
 
         if ($action === 'reset_password') {

@@ -54,6 +54,43 @@ Aturan: satu fase per sesi, `php -l` tiap edit PHP, uji di `php -S 127.0.0.1:800
 - Session `secure=false` (dev http); set true saat HTTPS.
 - `.env` invite code default masih lemah → dicatat untuk go-live, tidak diubah (bukan nilai rahasia produksi).
 
+## Fase 4b — Update akses 3 role + laporan PDF (SELESAI)
+
+Matriks akses final (label UI):
+
+| Halaman / endpoint | Owner | Admin (kasir) | Tim IT (developer) |
+|---|---|---|---|
+| Dashboard (`index.php`, `api/dashboard.php`) | ya | ya | ya |
+| Riwayat pengunjung (`history.php`) | ya | ya | ya |
+| Profil (`profile.php`) | ya | ya | ya |
+| Pola Keramaian (`analytics.php`, `api/analytics.php`) | ya | 403 | ya |
+| Laporan PDF (`api/export_pdf.php`) | ya | 403 | ya |
+| CSV / Excel (`api/export_csv.php`, `api/export_excel.php`) | ya | ya | ya |
+| Kamera & garis, Pengaturan, Kelola Akun, Status Sistem, Log (`cameras/settings/users/system/logs`) | 403 | 403 | ya |
+| `api/stream_control.php` GET (status CCTV) | ya | ya | ya |
+| `api/stream_control.php` POST (start/stop/reset) | 403 | 403 | ya |
+| `api/events.php` POST | wajib `X-API-Key` (worker CV) |
+
+Perubahan:
+- Role `kasir` ditambahkan ke ENUM `users.role` (`database/migrations/003_add_kasir_role.sql`, sudah dijalankan).
+- `role_label()`: owner→Owner, kasir→Admin, developer→Tim IT. Badge CSS `.k-role-badge--kasir` ditambahkan.
+- Endpoint lama yang tanpa guard (export CSV/Excel, stream_control, events) sekarang wajib login / API key.
+- `includes/auth_check.php` jadi shim → semua halaman yang memakainya otomatis developer-only.
+- `api/dev_users.php` bisa ganti role ke 3 nilai; tombol di `users.php` siklus kasir→owner→developer.
+- `KASIR_INVITE_CODE` ditambahkan ke `.env` + `.env.example`.
+- `history.php`: filter rentang tanggal (`from`/`to`) + tombol PDF hanya owner/Tim IT; Excel & CSV untuk semua role dan ikut filter tanggal.
+- `api/export_pdf.php` baru (dompdf): A4 potret, header/footer tetap, 3 kartu konteks, 4 KPI, rekap harian, jam tersibuk, catatan privasi UU PDP, blok tanda tangan, nomor halaman via `page_text`.
+- `index.php`: tombol "Atur Garis Virtual" hanya tampil untuk Tim IT (tujuan tautannya 403 untuk role lain).
+
+Verifikasi (server lokal :8123, data uji sementara lalu dihapus):
+- `scripts/_check_access.php` (sudah dihapus) → 48/48 kombinasi role×endpoint sesuai, "SEMUA SESUAI".
+- PDF ter-render 200 `application/pdf`, 1 halaman, diperiksa visual: tidak ada tumpang tindih, nama penanda tangan tidak menempel garis, footer "Halaman 1 / 1".
+
+Catatan terbuka:
+- `vendor/dompdf` sudah ter-track git (327 file) — konsisten dengan keputusan sebelumnya, tidak diubah.
+- Akun uji (`own.test`, `kasir.test`) & event `source_mode='test'` sudah dihapus dari DB.
+- Password akun `developer` dipulihkan ke hash asli setelah pengujian.
+
 ## Masalah terbuka / perlu keputusan user
 1. Boleh hapus file mati? (daftar di AUDIT §7)
 2. `vendor/` (dompdf, ~35MB) di-commit atau .gitignore + `composer install` di deploy?

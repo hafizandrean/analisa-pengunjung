@@ -18,6 +18,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/settings.php';
+require_once __DIR__ . '/../includes/auth.php';
+
+// GET = data riwayat untuk halaman (butuh login)
+// POST = event dari worker CV (butuh API key)
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    require_login();
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_cv_api_key();
+}
 
 try {
     $pdo = getDBConnection();

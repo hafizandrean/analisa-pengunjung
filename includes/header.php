@@ -8,6 +8,7 @@ defined('KONTIVA_APP') or define('KONTIVA_APP', true);
 
 // Auth & DB
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/lang.php';
 require_once __DIR__ . '/../includes/auth.php';
 
 kontiva_session_start();
@@ -23,48 +24,63 @@ $logoScale         = max(60, min(150, (int)getSetting('logo_scale', '100')));
 $logoShape         = getSetting('logo_shape', 'rounded-xl');
 $timezoneLabel     = getSetting('timezone_label', 'WIB (Asia/Jakarta)');
 
-// Sidebar class sesuai role
+// Sidebar class sesuai role (kasir ikut palet owner — satu tema, bukan warna-warni)
 $sidebarClass = $userRole === 'developer' ? 'k-sidebar--developer' : 'k-sidebar--owner';
 
-// Nav items per role
-$ownerNav = [
-    ['href' => 'index.php',       'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
-    ['href' => 'analytics.php',   'icon' => 'bar-chart-3',      'label' => 'Pola Keramaian'],
-    ['href' => 'history.php',     'icon' => 'history',          'label' => 'Riwayat Pengunjung'],
-    ['href' => 'api/export_pdf.php','icon'=> 'file-down',       'label' => 'Unduh Laporan PDF'],
-    ['href' => 'profile.php',     'icon' => 'user-circle',      'label' => 'Profil Akun'],
+// ---- Matriks akses per role ----
+// owner     : semua data + monitoring realtime + export PDF
+// kasir     : monitoring realtime + data pengunjung masuk/keluar (label UI: "Admin")
+// developer : akses penuh (maintenance) — label UI: "Tim IT"
+$navByRole = [
+    'owner' => [
+        ['href' => 'index.php',         'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
+        ['href' => 'analytics.php',     'icon' => 'bar-chart-3',      'label' => 'Pola Keramaian'],
+        ['href' => 'history.php',       'icon' => 'history',          'label' => 'Riwayat Pengunjung'],
+        ['href' => 'api/export_pdf.php','icon' => 'file-down',        'label' => 'Unduh Laporan PDF'],
+        ['href' => 'profile.php',       'icon' => 'user-circle',      'label' => 'Profil Akun'],
+    ],
+    'kasir' => [
+        ['href' => 'index.php',   'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
+        ['href' => 'history.php', 'icon' => 'history',          'label' => 'Pengunjung Masuk/Keluar'],
+        ['href' => 'profile.php', 'icon' => 'user-circle',      'label' => 'Profil Akun'],
+    ],
+    'developer' => [
+        ['group' => 'Data Traffic'],
+        ['href' => 'index.php',         'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
+        ['href' => 'analytics.php',     'icon' => 'bar-chart-3',      'label' => 'Pola Keramaian'],
+        ['href' => 'history.php',       'icon' => 'history',          'label' => 'Riwayat'],
+        ['href' => 'api/export_pdf.php','icon' => 'file-down',        'label' => 'Unduh Laporan PDF'],
+        ['group' => 'Sistem & Teknis'],
+        ['href' => 'system.php',   'icon' => 'activity',  'label' => 'Status Sistem'],
+        ['href' => 'logs.php',     'icon' => 'file-text', 'label' => 'Log Sistem'],
+        ['href' => 'cameras.php',  'icon' => 'camera',    'label' => 'Kamera & Garis'],
+        ['href' => 'users.php',    'icon' => 'users',     'label' => 'Kelola Akun'],
+        ['href' => 'settings.php', 'icon' => 'settings',  'label' => 'Pengaturan'],
+    ],
 ];
-$developerNav = [
-    // Traffic (read-only)
-    ['group' => 'Data Traffic'],
-    ['href' => 'index.php',       'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
-    ['href' => 'analytics.php',   'icon' => 'bar-chart-3',      'label' => 'Pola Keramaian'],
-    ['href' => 'history.php',     'icon' => 'history',          'label' => 'Riwayat'],
-    // Developer tools
-    ['group' => 'Sistem & Teknis'],
-    ['href' => 'system.php',      'icon' => 'activity',         'label' => 'Status Sistem'],
-    ['href' => 'logs.php',        'icon' => 'file-text',        'label' => 'Log Sistem'],
-    ['href' => 'cameras.php',     'icon' => 'camera',           'label' => 'Kamera & Garis'],
-    ['href' => 'users.php',       'icon' => 'users',            'label' => 'Kelola Akun'],
-    ['href' => 'settings.php',    'icon' => 'settings',         'label' => 'Pengaturan'],
-];
-
-$navItems = $userRole === 'developer' ? $developerNav : $ownerNav;
+$navItems = $navByRole[$userRole] ?? $navByRole['kasir'];
 
 // Bottom nav (mobile) — 4 item utama per role
-$ownerBottomNav = [
-    ['href' => 'index.php',     'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
-    ['href' => 'analytics.php', 'icon' => 'bar-chart-3',      'label' => 'Analitik'],
-    ['href' => 'history.php',   'icon' => 'history',          'label' => 'Riwayat'],
-    ['href' => 'profile.php',   'icon' => 'user-circle',      'label' => 'Profil'],
+$bottomNavByRole = [
+    'owner' => [
+        ['href' => 'index.php',     'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
+        ['href' => 'analytics.php', 'icon' => 'bar-chart-3',      'label' => 'Analitik'],
+        ['href' => 'history.php',   'icon' => 'history',          'label' => 'Riwayat'],
+        ['href' => 'profile.php',   'icon' => 'user-circle',      'label' => 'Profil'],
+    ],
+    'kasir' => [
+        ['href' => 'index.php',   'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
+        ['href' => 'history.php', 'icon' => 'history',          'label' => 'Riwayat'],
+        ['href' => 'profile.php', 'icon' => 'user-circle',      'label' => 'Profil'],
+    ],
+    'developer' => [
+        ['href' => 'index.php',  'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
+        ['href' => 'system.php', 'icon' => 'activity',         'label' => 'Sistem'],
+        ['href' => 'logs.php',   'icon' => 'file-text',        'label' => 'Log'],
+        ['href' => 'users.php',  'icon' => 'users',            'label' => 'Akun'],
+    ],
 ];
-$devBottomNav = [
-    ['href' => 'index.php',    'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
-    ['href' => 'system.php',   'icon' => 'activity',         'label' => 'Sistem'],
-    ['href' => 'logs.php',     'icon' => 'file-text',        'label' => 'Log'],
-    ['href' => 'users.php',    'icon' => 'users',            'label' => 'Akun'],
-];
-$bottomNavItems = $userRole === 'developer' ? $devBottomNav : $ownerBottomNav;
+$bottomNavItems = $bottomNavByRole[$userRole] ?? $bottomNavByRole['kasir'];
 
 // Initials untuk avatar
 $initials = strtoupper(substr($currentUser['full_name'] ?? 'U', 0, 1));
@@ -148,7 +164,7 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
                     <div class="text-xs font-semibold text-white truncate"><?= e($currentUser['full_name'] ?? '') ?></div>
                     <div class="text-[10px] font-medium truncate"
                          style="color:<?= $userRole === 'developer' ? 'rgba(148,163,184,.7)' : 'rgba(212,184,154,.6)' ?>">
-                        <?= $userRole === 'owner' ? '👑 Owner' : '💻 Developer' ?>
+                        <?= e(role_label($userRole)) ?>
                     </div>
                 </div>
                 <a href="/logout.php" title="Keluar"
@@ -200,7 +216,7 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
 
                 <!-- Role Badge -->
                 <span class="k-role-badge k-role-badge--<?= $userRole ?>">
-                    <?= $userRole === 'owner' ? '👑 Owner' : '💻 Developer' ?>
+                    <?= e(role_label($userRole)) ?>
                 </span>
 
                 <!-- Avatar -->

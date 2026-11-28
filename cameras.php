@@ -2,7 +2,7 @@
 define('KONTIVA_APP', true);
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/auth.php';
-require_login();
+require_role('developer');
 require_once __DIR__ . '/config/lang.php';
 
 $pageTitle = __('cam_title');

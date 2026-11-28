@@ -212,6 +212,10 @@ h1, h2, h3, h4, h5, h6,
   background: #EEF2FF;
   color: #4263EB;
 }
+.k-role-badge--kasir {
+  background: var(--k-surface-alt, #F4EFE9);
+  color: var(--k-text-muted, #8A7C71);
+}
 
 /* ---- Page Body ---- */
 .k-page {

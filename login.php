@@ -10,7 +10,7 @@ require_once __DIR__ . '/includes/auth.php';
 // Sudah login? Redirect sesuai role
 kontiva_session_start();
 if (!empty($_SESSION['user'])) {
-    $role = $_SESSION['user']['role'] ?? 'owner';
+    $role = $_SESSION['user']['role'] ?? 'kasir';
     header('Location: ' . ($role === 'developer' ? 'system.php' : 'index.php'));
     exit;
 }
@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $selectedRole = $_POST['role_selected'] ?? 'owner';
     $filledIdentifier = htmlspecialchars($identifier, ENT_QUOTES, 'UTF-8');
 
-    if (!in_array($selectedRole, ['owner', 'developer'])) {
+    if (!in_array($selectedRole, ['owner', 'kasir', 'developer'], true)) {
         $error = 'Role tidak valid.';
     } elseif (empty($identifier) || empty($password)) {
         $error = 'Email/username dan password wajib diisi.';
@@ -246,36 +246,51 @@ try {
                 <form method="POST" id="loginForm" class="space-y-5" novalidate>
                     <?= csrf_field() ?>
 
-                    <!-- Pemilihan Role (gaya iGracias) -->
+                    <!-- Pemilihan Role -->
                     <div>
                         <label class="block text-xs font-semibold mb-2" style="color:var(--text)">Masuk sebagai</label>
-                        <div class="grid grid-cols-2 gap-3">
-                            <!-- Owner Card -->
-                            <label class="role-card flex flex-col items-center gap-2 p-4 rounded-2xl border-2 cursor-pointer select-none"
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <!-- Owner -->
+                            <label class="role-card flex flex-col items-center gap-2 p-3 rounded-2xl border-2 cursor-pointer select-none"
                                    style="border-color:var(--border)">
                                 <input type="radio" name="role_selected" value="owner" class="sr-only"
                                        <?= $selectedRole === 'owner' ? 'checked' : '' ?>>
-                                <div class="w-10 h-10 rounded-xl flex items-center justify-center"
+                                <div class="w-9 h-9 rounded-xl flex items-center justify-center"
                                      style="background:var(--primary-soft)">
-                                    <i data-lucide="store" class="w-5 h-5" style="color:var(--primary)"></i>
+                                    <i data-lucide="store" class="w-4 h-4" style="color:var(--primary)"></i>
                                 </div>
                                 <div class="text-center">
-                                    <div class="font-heading font-bold text-sm" style="color:var(--text)">Owner</div>
-                                    <div class="text-[10px] mt-0.5 leading-tight" style="color:var(--text-muted)">Pantau pengunjung & unduh laporan</div>
+                                    <div class="font-heading font-bold text-xs" style="color:var(--text)">Owner</div>
+                                    <div class="text-[10px] mt-0.5 leading-tight" style="color:var(--text-muted)">Data &amp; laporan</div>
                                 </div>
                             </label>
 
-                            <!-- Developer Card -->
-                            <label class="role-card flex flex-col items-center gap-2 p-4 rounded-2xl border-2 cursor-pointer select-none"
+                            <!-- Admin (kasir) -->
+                            <label class="role-card flex flex-col items-center gap-2 p-3 rounded-2xl border-2 cursor-pointer select-none"
+                                   style="border-color:var(--border)">
+                                <input type="radio" name="role_selected" value="kasir" class="sr-only"
+                                       <?= $selectedRole === 'kasir' ? 'checked' : '' ?>>
+                                <div class="w-9 h-9 rounded-xl flex items-center justify-center"
+                                     style="background:var(--primary-soft)">
+                                    <i data-lucide="receipt" class="w-4 h-4" style="color:var(--primary)"></i>
+                                </div>
+                                <div class="text-center">
+                                    <div class="font-heading font-bold text-xs" style="color:var(--text)">Admin</div>
+                                    <div class="text-[10px] mt-0.5 leading-tight" style="color:var(--text-muted)">Pantau CCTV</div>
+                                </div>
+                            </label>
+
+                            <!-- Tim IT (developer) -->
+                            <label class="role-card flex flex-col items-center gap-2 p-3 rounded-2xl border-2 cursor-pointer select-none"
                                    style="border-color:var(--border)">
                                 <input type="radio" name="role_selected" value="developer" class="sr-only"
                                        <?= $selectedRole === 'developer' ? 'checked' : '' ?>>
-                                <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-indigo-100">
-                                    <i data-lucide="monitor" class="w-5 h-5 text-indigo-600"></i>
+                                <div class="w-9 h-9 rounded-xl flex items-center justify-center bg-indigo-100">
+                                    <i data-lucide="monitor" class="w-4 h-4 text-indigo-600"></i>
                                 </div>
                                 <div class="text-center">
-                                    <div class="font-heading font-bold text-sm" style="color:var(--text)">Developer</div>
-                                    <div class="text-[10px] mt-0.5 leading-tight" style="color:var(--text-muted)">Pantau kesehatan sistem</div>
+                                    <div class="font-heading font-bold text-xs" style="color:var(--text)">Tim IT</div>
+                                    <div class="text-[10px] mt-0.5 leading-tight" style="color:var(--text-muted)">Sistem</div>
                                 </div>
                             </label>
                         </div>

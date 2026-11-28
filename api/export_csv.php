@@ -4,7 +4,10 @@
  * Mengunduh berkas CSV dari riwayat penyeberangan pengunjung
  */
 
+define('KONTIVA_APP', true);
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/auth.php';
+require_login(); // semua role boleh unduh data pengunjung
 
 try {
     $pdo = getDBConnection();
@@ -25,6 +28,17 @@ try {
     if ($cameraId) {
         $where[] = "e.camera_id = ?";
         $params[] = $cameraId;
+    }
+
+    $from = $_GET['from'] ?? '';
+    $to   = $_GET['to']   ?? '';
+    if ($from && preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) {
+        $where[] = "DATE(e.event_timestamp) >= ?";
+        $params[] = $from;
+    }
+    if ($to && preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) {
+        $where[] = "DATE(e.event_timestamp) <= ?";
+        $params[] = $to;
     }
 
     if ($search) {
@@ -59,7 +73,7 @@ try {
     fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
 
     // Header baris CSV
-    fputcsv($output, ['Waktu Kunjungan (WIB)', 'Nama CCTV / Lokasi', 'Arah (IN/OUT)', 'Jumlah', 'ID Tamu', 'Akurasi AI', 'Mode Sumber']);
+    fputcsv($output, ['Waktu Kunjungan (WIB)', 'Nama CCTV / Lokasi', 'Arah (IN/OUT)', 'Jumlah', 'ID Tamu', 'Akurasi AI', 'Mode Sumber'], ',', '"', '');
 
     foreach ($rows as $row) {
         fputcsv($output, [
@@ -70,7 +84,7 @@ try {
             $row['track_id'],
             $row['confidence'],
             $row['source_mode']
-        ]);
+        ], ',', '"', '');
     }
 
     fclose($output);

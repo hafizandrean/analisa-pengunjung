@@ -48,14 +48,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors['username'] = 'Username hanya huruf, angka, underscore (3-30 karakter).';
     }
 
-    if (!in_array($fields['role'], ['owner', 'developer'])) {
+    if (!in_array($fields['role'], ['owner', 'kasir', 'developer'], true)) {
         $errors['role'] = 'Role tidak valid.';
     }
 
     // Validasi kode undangan
-    $ownerCode   = getenv('OWNER_INVITE_CODE')     ?: '';
-    $devCode     = getenv('DEVELOPER_INVITE_CODE') ?: '';
-    $expectedCode = ($fields['role'] === 'owner') ? $ownerCode : $devCode;
+    $codeByRole = [
+        'owner'     => getenv('OWNER_INVITE_CODE') ?: '',
+        'kasir'     => getenv('KASIR_INVITE_CODE') ?: '',
+        'developer' => getenv('DEVELOPER_INVITE_CODE') ?: '',
+    ];
+    $expectedCode = $codeByRole[$fields['role']] ?? '';
 
     if (empty($inviteCode)) {
         $errors['invite_code'] = 'Kode undangan wajib diisi.';
@@ -248,8 +251,8 @@ try {
                     <!-- Role -->
                     <div>
                         <label class="block text-xs font-semibold mb-2" style="color:var(--text)">Daftar sebagai</label>
-                        <div class="grid grid-cols-2 gap-3">
-                            <label class="role-card flex items-center gap-3 p-3.5 rounded-2xl border-2 cursor-pointer"
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <label class="role-card flex flex-col items-center gap-1.5 p-3 rounded-2xl border-2 cursor-pointer"
                                    style="border-color:var(--border)">
                                 <input type="radio" name="role" value="owner" class="sr-only"
                                        <?= $fields['role'] === 'owner' ? 'checked' : '' ?>>
@@ -257,21 +260,34 @@ try {
                                      style="background:var(--primary-soft)">
                                     <i data-lucide="store" class="w-4 h-4" style="color:var(--primary)"></i>
                                 </div>
-                                <div>
-                                    <div class="font-heading font-bold text-sm" style="color:var(--text)">Owner</div>
-                                    <div class="text-[10px]" style="color:var(--text-muted)">Pemilik usaha</div>
+                                <div class="text-center">
+                                    <div class="font-heading font-bold text-xs" style="color:var(--text)">Owner</div>
+                                    <div class="text-[10px]" style="color:var(--text-muted)">Pemilik</div>
                                 </div>
                             </label>
-                            <label class="role-card flex items-center gap-3 p-3.5 rounded-2xl border-2 cursor-pointer"
+                            <label class="role-card flex flex-col items-center gap-1.5 p-3 rounded-2xl border-2 cursor-pointer"
+                                   style="border-color:var(--border)">
+                                <input type="radio" name="role" value="kasir" class="sr-only"
+                                       <?= $fields['role'] === 'kasir' ? 'checked' : '' ?>>
+                                <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                                     style="background:var(--primary-soft)">
+                                    <i data-lucide="receipt" class="w-4 h-4" style="color:var(--primary)"></i>
+                                </div>
+                                <div class="text-center">
+                                    <div class="font-heading font-bold text-xs" style="color:var(--text)">Admin</div>
+                                    <div class="text-[10px]" style="color:var(--text-muted)">Kasir</div>
+                                </div>
+                            </label>
+                            <label class="role-card flex flex-col items-center gap-1.5 p-3 rounded-2xl border-2 cursor-pointer"
                                    style="border-color:var(--border)">
                                 <input type="radio" name="role" value="developer" class="sr-only"
                                        <?= $fields['role'] === 'developer' ? 'checked' : '' ?>>
                                 <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-indigo-100">
                                     <i data-lucide="monitor" class="w-4 h-4 text-indigo-600"></i>
                                 </div>
-                                <div>
-                                    <div class="font-heading font-bold text-sm" style="color:var(--text)">Developer</div>
-                                    <div class="text-[10px]" style="color:var(--text-muted)">Admin teknis</div>
+                                <div class="text-center">
+                                    <div class="font-heading font-bold text-xs" style="color:var(--text)">Tim IT</div>
+                                    <div class="text-[10px]" style="color:var(--text-muted)">Teknis</div>
                                 </div>
                             </label>
                         </div>

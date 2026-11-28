@@ -87,11 +87,17 @@ function require_login(): array {
     return $_SESSION['user'];
 }
 
-// ---- require_role($role): pastikan user punya role tertentu ----
-function require_role(string $role): array {
-    $user = require_login();
+// ---- Label role untuk tampilan UI ----
+function role_label(string $role): string {
+    return ['owner' => 'Owner', 'kasir' => 'Admin', 'developer' => 'Tim IT'][$role] ?? ucfirst($role);
+}
 
-    if ($user['role'] !== $role) {
+// ---- require_role($role): pastikan user punya salah satu role yang diizinkan ----
+function require_role(string|array $roles): array {
+    $user = require_login();
+    $roles = (array)$roles;
+
+    if (!in_array($user['role'], $roles, true)) {
         if (is_api_request()) {
             http_response_code(403);
             header('Content-Type: application/json; charset=utf-8');
