@@ -4,6 +4,9 @@ require_once __DIR__ . '/config/database.php';
 
 $pdo = getDBConnection();
 
+$reportLogo = getSetting('restaurant_logo', '');
+$hasReportLogo = !empty($reportLogo) && file_exists(__DIR__ . '/' . $reportLogo);
+
 $direction = isset($_GET['direction']) ? strtoupper(trim($_GET['direction'])) : '';
 $cameraId = isset($_GET['camera_id']) && $_GET['camera_id'] !== 'all' ? trim($_GET['camera_id']) : '';
 $search = isset($_GET['search']) ? trim($_GET['search']) : '';
@@ -107,9 +110,15 @@ if ($cameraId) {
         <!-- Letterhead Header -->
         <div class="border-b-2 border-slate-900 pb-6 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-4">
-                <div class="h-14 w-14 rounded-2xl bg-orange-500 text-white flex items-center justify-center font-bold text-2xl shadow-md">
-                    🍗
+                <?php if ($hasReportLogo): ?>
+                <div class="h-14 w-14 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shadow-md shrink-0">
+                    <img src="<?= htmlspecialchars($reportLogo) ?>" alt="Logo" class="w-full h-full object-contain p-1">
                 </div>
+                <?php else: ?>
+                <div class="h-14 w-14 rounded-2xl bg-orange-500 text-white flex items-center justify-center shadow-md shrink-0">
+                    <i data-lucide="utensils-crossed" class="w-7 h-7"></i>
+                </div>
+                <?php endif; ?>
                 <div>
                     <h2 class="text-2xl font-black text-slate-900 tracking-tight">AYAM BANG JUNGKO</h2>
                     <p class="text-xs font-bold text-orange-600 uppercase tracking-widest mt-0.5">Laporan Jumlah Pengunjung Restoran</p>

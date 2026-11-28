@@ -168,8 +168,10 @@ try {
                         <img src="<?= e($restaurantLogo) ?>" alt="Logo" class="w-full h-full object-contain p-1">
                     </div>
                 <?php else: ?>
-                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl font-bold"
-                         style="background:linear-gradient(135deg, var(--accent), var(--primary))">🍗</div>
+                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center"
+                         style="background:linear-gradient(135deg, var(--accent), var(--primary))">
+                        <i data-lucide="utensils-crossed" class="w-6 h-6 text-white"></i>
+                    </div>
                 <?php endif; ?>
                 <div>
                     <div class="font-heading font-bold text-white text-sm"><?= e($restaurantName) ?></div>
@@ -215,8 +217,10 @@ try {
 
             <!-- Mobile: Brand -->
             <div class="lg:hidden text-center mb-8">
-                <div class="inline-flex items-center justify-center w-16 h-16 rounded-3xl text-3xl mb-3"
-                     style="background:linear-gradient(135deg, var(--accent), var(--primary))">🍗</div>
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-3xl mb-3"
+                     style="background:linear-gradient(135deg, var(--accent), var(--primary))">
+                    <i data-lucide="utensils-crossed" class="w-8 h-8 text-white"></i>
+                </div>
                 <h1 class="font-heading font-black text-2xl" style="color:var(--text)"><?= e($restaurantName) ?></h1>
                 <p class="text-sm mt-1" style="color:var(--text-muted)">KONTIVA — Sistem Analitik Pengunjung</p>
             </div>

@@ -213,7 +213,7 @@ include __DIR__ . '/includes/header.php';
                         $hasCustomLogo = (!empty($curLogo) && file_exists(__DIR__ . '/' . $curLogo));
                         ?>
                         <img id="logoPreviewImg" src="<?= $hasCustomLogo ? htmlspecialchars($curLogo) : '' ?>" alt="Logo Restoran" class="w-full h-full object-contain p-1.5 <?= $hasCustomLogo ? '' : 'hidden' ?>">
-                        <span id="logoPreviewDefault" class="text-2xl <?= $hasCustomLogo ? 'hidden' : '' ?>">🍗</span>
+                        <span id="logoPreviewDefault" class="<?= $hasCustomLogo ? 'hidden' : '' ?>"><i data-lucide="utensils-crossed" class="w-7 h-7 text-white"></i></span>
                     </div>
                 </div>
 
