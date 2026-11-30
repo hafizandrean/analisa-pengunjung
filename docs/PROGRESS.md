@@ -127,6 +127,21 @@ Catatan: repo ternyata sedang di branch `raka` dengan konflik merge `login.php` 
 
 Catatan: file logo belum ter-commit sebagai data; yang di-commit hanya kode + nilai setting di DB.
 
+## Fase 8 — Polish UI/UX (hapus kesan AI slop) (SELESAI)
+
+Akar masalah: `assets/css/kontiva.css` punya token desain, tapi halaman memakai palet Tailwind mentah (6 hue untuk 4 titik data, 3 radius per halaman, kontras gagal AA).
+
+Yang diubah:
+- Token kontras: `--k-primary #C2410C`, `--k-success #237A33`, `--k-danger #C92A2A`, `--k-warning #B45309`, `--k-crowd-*` digelapkan. Semua pasangan teks lolos 4.5:1.
+- `.fld` + `.role-card` (login & register): satu gaya input, focus ring `rgba(194,65,12,.14)`, role card satu sinyal state border 1px (tanpa layout shift, tanpa warna biru khusus developer).
+- Gradient + blob dekoratif di panel kiri login/register dihapus -> solid `--sidebar-bg`. Logo asli dipakai, fallback ikon Lucide.
+- Dashboard: 4 kartu Tailwind -> `.k-stat`; ikon seksi `.k-section-icon` satu warna; label IN/OUT pakai `--k-success`/`--k-text-muted`; warna chart ikut token.
+- 21 kartu `bg-white rounded-2xl border ... shadow-sm` -> `.k-card` / `.k-card--lg`; modal `shadow-2xl` -> `.k-modal`.
+- `shadow-xl`, `rounded-3xl`, `transition-all`, `backdrop-blur` di modal, `animate-in` dihapus/diganti transition properti spesifik.
+- `transition-all` -> `transition`/`transition-colors`; `font-variant-numeric: tabular-nums` untuk angka dinamis; `text-wrap: balance` heading; `outline: 1px oklch(0 0 0 / .08)` pada gambar.
+
+Verifikasi: `php -l` bersih semua file; curl 8 halaman 200 (login/register 302 saat sudah login); 0 elemen `rounded-3xl|shadow-xl|shadow-2xl|transition-all` di HTML render; kontras dihitung ulang (primary 5.18:1, white-on-primary 5.18:1, muted 6.25:1).
+
 ## Masalah terbuka / perlu keputusan user
 1. Boleh hapus file mati? (daftar di AUDIT §7)
 2. `vendor/` (dompdf, ~35MB) di-commit atau .gitignore + `composer install` di deploy?
