@@ -65,14 +65,14 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Date Picker Form -->
-    <form method="GET" action="analytics.php" class="flex items-center gap-3 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+    <form method="GET" action="analytics.php" class="flex items-center gap-3 k-card !p-2">
         <div class="flex items-center gap-2 pl-2 text-xs font-semibold text-slate-500 uppercase">
             <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
             <span><?= __('label_pick_date') ?></span>
         </div>
         <input type="date" name="date" value="<?= htmlspecialchars($selectedDate) ?>" onchange="this.form.submit()"
-               class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700 focus:outline-none focus:border-orange-500">
-        <button type="submit" class="text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white px-3 py-1.5 rounded-xl transition-all">
+               class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
+        <button type="submit" class="text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white px-3 py-1.5 rounded-xl transition">
             <?= __('btn_apply') ?>
         </button>
     </form>
@@ -81,7 +81,7 @@ include __DIR__ . '/includes/header.php';
 <!-- 3 Shift Cards -->
 <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
     <!-- Makan Siang -->
-    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+    <div class="k-card">
         <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-lg"><?= __('shift_lunch') ?></span>
             <span class="text-[11px] text-slate-400">11:00 - 14:00</span>
@@ -97,7 +97,7 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Sore Hari -->
-    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+    <div class="k-card">
         <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg"><?= __('shift_afternoon') ?></span>
             <span class="text-[11px] text-slate-400">15:00 - 17:00</span>
@@ -113,7 +113,7 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Makan Malam (Peak) -->
-    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+    <div class="k-card">
         <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-bold text-orange-600 bg-orange-50 px-2.5 py-1 rounded-lg"><?= __('shift_dinner') ?></span>
             <span class="text-[11px] text-slate-400">18:00 - <?= htmlspecialchars($closingTime) ?></span>
@@ -132,7 +132,7 @@ include __DIR__ . '/includes/header.php';
 <!-- Peak Hours Classification Table & Chart -->
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <!-- Peak Hours List (1 Col) -->
-    <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+    <div class="k-card k-card--lg">
         <h3 class="text-sm font-bold text-slate-900 mb-1"><?= __('rank_peak_hours') ?></h3>
         <p class="text-xs text-slate-500 mb-4"><?= __('rank_peak_subtitle') ?></p>
 
@@ -179,7 +179,7 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Chart Hourly Profile (2 Cols) -->
-    <div class="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+    <div class="lg:col-span-2 k-card k-card--lg">
         <div class="flex items-center justify-between mb-4">
             <div>
                 <h3 class="text-sm font-bold text-slate-900"><?= __('density_curve_title') ?> (<?= date('d M Y', strtotime($selectedDate)) ?>)</h3>

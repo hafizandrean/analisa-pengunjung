@@ -79,7 +79,7 @@ include __DIR__ . '/includes/header.php';
             <i data-lucide="filter" class="w-3.5 h-3.5 text-slate-400"></i>
             <span><?= __('filter_camera') ?></span>
         </div>
-        <select name="camera_id" onchange="this.form.submit()" class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700 focus:outline-none focus:border-orange-500">
+        <select name="camera_id" onchange="this.form.submit()" class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
             <option value="all"><?= __('all_cctv_cams') ?></option>
             <?php foreach ($cameras as $cam): ?>
                 <option value="<?= htmlspecialchars($cam['id']) ?>" <?= $selectedCamera === $cam['id'] ? 'selected' : '' ?>>
@@ -95,94 +95,63 @@ include __DIR__ . '/includes/header.php';
 
 <!-- 4 Metric Cards -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-    <!-- Card 1: Hari Ini -->
-    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
-        <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider"><?= __('metric_today') ?></span>
-            <div class="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center">
-                <i data-lucide="users" class="w-5 h-5"></i>
-            </div>
+    <!-- Kartu ringkasan: satu aksen brand, ikon netral. Warna hanya menandai arah tren. -->
+    <div class="k-stat">
+        <div class="k-stat__label"><?= __('metric_today') ?></div>
+        <div class="flex items-baseline gap-2">
+            <span class="k-stat__value" id="dashTotalToday"><?= number_format($totalToday) ?></span>
+            <span class="text-xs font-medium" style="color:var(--k-text-muted)"><?= __('unit_people') ?></span>
         </div>
-        <div class="flex items-center justify-between mb-2">
-            <div class="flex items-baseline gap-2">
-                <span class="text-3xl font-bold text-slate-900" id="dashTotalToday"><?= number_format($totalToday) ?></span>
-                <span class="text-xs text-slate-400 font-medium"><?= __('unit_people') ?></span>
-            </div>
-            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-orange-50 border border-orange-200 text-orange-700 text-xs font-bold" title="Tamu yang saat ini sedang berada di dalam restoran">
-                <span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
-                <span><?= __('metric_inside') ?> <strong id="dashDineIn"><?= max(0, $todayIn - $todayOut) ?></strong></span>
-            </div>
+        <div class="k-stat__sub">
+            <span class="k-badge k-badge--warn"><?= __('metric_inside') ?> <strong id="dashDineIn"><?= max(0, $todayIn - $todayOut) ?></strong></span>
+            <span class="inline-flex items-center gap-1 font-semibold" style="color:var(--k-success)">
+                <i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i><?= number_format($todayIn) ?>
+            </span>
+            <span class="inline-flex items-center gap-1 font-semibold" style="color:var(--k-text-muted)">
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i><?= number_format($todayOut) ?>
+            </span>
         </div>
-        <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
-            <div class="flex items-center gap-2">
-                <span class="inline-flex items-center text-emerald-600 font-semibold">
-                    <i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i> <?= __('label_in') ?> <?= number_format($todayIn) ?>
-                </span>
-                <span class="text-slate-300">&bull;</span>
-                <span class="inline-flex items-center text-blue-600 font-semibold">
-                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> <?= __('label_out') ?> <?= number_format($todayOut) ?>
-                </span>
-            </div>
-            <span class="text-[11px] font-semibold <?= $trendToday >= 0 ? 'text-emerald-600' : 'text-rose-600' ?>">
+        <div class="k-stat__sub">
+            <span class="k-trend <?= $trendToday >= 0 ? 'k-trend--up' : 'k-trend--down' ?>">
                 <?= ($trendToday >= 0 ? '+' : '') . $trendToday ?>% <?= __('vs_yesterday') ?>
             </span>
         </div>
     </div>
 
-    <!-- Card 2: Minggu Ini -->
-    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
-        <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider"><?= __('metric_week') ?></span>
-            <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                <i data-lucide="calendar" class="w-5 h-5"></i>
-            </div>
+    <div class="k-stat">
+        <div class="k-stat__label"><?= __('metric_week') ?></div>
+        <div class="flex items-baseline gap-2">
+            <span class="k-stat__value"><?= number_format($totalWeek) ?></span>
+            <span class="text-xs font-medium" style="color:var(--k-text-muted)"><?= __('unit_people') ?></span>
         </div>
-        <div class="flex items-baseline gap-2 mb-2">
-            <span class="text-3xl font-bold text-slate-900"><?= number_format($totalWeek) ?></span>
-            <span class="text-xs text-slate-400 font-medium"><?= __('unit_people') ?></span>
-        </div>
-        <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
-            <span class="text-slate-500"><?= __('active_days') ?></span>
-            <span class="text-[11px] font-semibold <?= $trendWeek >= 0 ? 'text-emerald-600' : 'text-rose-600' ?>">
+        <div class="k-stat__sub">
+            <span><?= __('active_days') ?></span>
+            <span class="k-trend <?= $trendWeek >= 0 ? 'k-trend--up' : 'k-trend--down' ?>">
                 <?= ($trendWeek >= 0 ? '+' : '') . $trendWeek ?>% <?= __('vs_last_week') ?>
             </span>
         </div>
     </div>
 
-    <!-- Card 3: Rata-rata Harian -->
-    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
-        <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider"><?= __('metric_avg_daily') ?></span>
-            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                <i data-lucide="trending-up" class="w-5 h-5"></i>
-            </div>
+    <div class="k-stat">
+        <div class="k-stat__label"><?= __('metric_avg_daily') ?></div>
+        <div class="flex items-baseline gap-2">
+            <span class="k-stat__value"><?= number_format($averageDaily, 1) ?></span>
+            <span class="text-xs font-medium" style="color:var(--k-text-muted)"><?= __('unit_people_per_day', 'orang / hari') ?></span>
         </div>
-        <div class="flex items-baseline gap-2 mb-2">
-            <span class="text-3xl font-bold text-slate-900"><?= number_format($averageDaily, 1) ?></span>
-            <span class="text-xs text-slate-400 font-medium"><?= __('unit_people_per_day', 'orang / hari') ?></span>
-        </div>
-        <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
-            <span class="text-slate-500"><?= __('table_readiness') ?></span>
-            <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md"><?= __('status_optimal') ?></span>
+        <div class="k-stat__sub">
+            <span><?= __('table_readiness') ?></span>
+            <span class="k-badge k-badge--success"><?= __('status_optimal') ?></span>
         </div>
     </div>
 
-    <!-- Card 4: Jam Tersibuk -->
-    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
-        <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider"><?= __('metric_busiest_hour') ?></span>
-            <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
-                <i data-lucide="clock" class="w-5 h-5"></i>
-            </div>
+    <div class="k-stat">
+        <div class="k-stat__label"><?= __('metric_busiest_hour') ?></div>
+        <div class="flex items-baseline gap-2">
+            <span class="k-stat__value truncate"><?= htmlspecialchars($busiestHour) ?></span>
         </div>
-        <div class="flex items-baseline gap-2 mb-2">
-            <span class="text-xl font-bold text-slate-900 truncate"><?= htmlspecialchars($busiestHour) ?></span>
-        </div>
-        <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
-            <span class="text-slate-500"><?= __('peak_volume') ?></span>
-            <span class="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-md">
-                <?= number_format($busiestCount) ?> <?= __('crossings') ?>
-            </span>
+        <div class="k-stat__sub">
+            <span><?= __('peak_volume') ?></span>
+            <span class="k-badge k-badge--info"><?= number_format($busiestCount) ?> <?= __('crossings') ?></span>
         </div>
     </div>
 </div>
@@ -190,15 +159,15 @@ include __DIR__ . '/includes/header.php';
 <!-- Charts Section -->
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <!-- Chart: Distribusi Per Jam (2 Col) -->
-    <div class="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+    <div class="k-card k-card--lg lg:col-span-2">
         <div class="flex items-center justify-between mb-4">
             <div>
                 <h3 class="text-sm font-bold text-slate-900"><?= __('chart_hourly_title') ?></h3>
                 <p class="text-xs text-slate-500 mt-0.5"><?= __('chart_hourly_subtitle') ?></p>
             </div>
             <div class="flex items-center gap-3 text-xs font-medium">
-                <span class="flex items-center gap-1.5 text-emerald-600"><span class="w-3 h-3 rounded-md bg-emerald-500"></span> <?= __('badge_in') ?> (IN)</span>
-                <span class="flex items-center gap-1.5 text-blue-600"><span class="w-3 h-3 rounded-md bg-blue-500"></span> <?= __('badge_out') ?> (OUT)</span>
+                <span class="flex items-center gap-1.5" style="color:var(--k-success)"><span class="w-3 h-3 rounded-sm" style="background:var(--k-success)"></span> <?= __('badge_in') ?> (IN)</span>
+                <span class="flex items-center gap-1.5" style="color:var(--k-text-muted)"><span class="w-3 h-3 rounded-sm" style="background:var(--k-text-muted)"></span> <?= __('badge_out') ?> (OUT)</span>
             </div>
         </div>
         <div class="h-72 w-full">
@@ -207,7 +176,7 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Chart: Tren Harian 7 Hari Terakhir (1 Col) -->
-    <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+    <div class="k-card k-card--lg">
         <div class="flex items-center justify-between mb-4">
             <div>
                 <h3 class="text-sm font-bold text-slate-900"><?= __('chart_daily_title') ?></h3>
@@ -223,7 +192,7 @@ include __DIR__ . '/includes/header.php';
 <!-- Bottom Section: Video Preview / Worker Status & Recent Table -->
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <!-- Status CCTV & AI Worker Status -->
-    <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+    <div class="k-card k-card--lg flex flex-col justify-between">
         <div>
             <div class="flex items-center justify-between mb-4">
                 <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -277,7 +246,7 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Recent Events Table (2 Cols) -->
-    <div class="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+    <div class="k-card k-card--lg lg:col-span-2">
         <div class="flex items-center justify-between mb-4">
             <div>
                 <h3 class="text-sm font-bold text-slate-900"><?= __('recent_activity_title') ?></h3>
@@ -364,13 +333,13 @@ document.addEventListener('DOMContentLoaded', async function() {
                     {
                         label: 'Masuk (IN)',
                         data: inData,
-                        backgroundColor: '#10b981',
+                        backgroundColor: '#2F9E44',
                         borderRadius: 6,
                     },
                     {
                         label: 'Keluar (OUT)',
                         data: outData,
-                        backgroundColor: '#3b82f6',
+                        backgroundColor: '#8A7566',
                         borderRadius: 6,
                     }
                 ]
@@ -383,7 +352,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 },
                 scales: {
                     x: { grid: { display: false } },
-                    y: { beginAtZero: true, grid: { color: '#f1f5f9' } }
+                    y: { beginAtZero: true, grid: { color: '#F0E2D2' } }
                 }
             }
         });
@@ -407,7 +376,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 datasets: [{
                     label: 'Total Pengunjung',
                     data: dTotals,
-                    backgroundColor: '#f97316',
+                    backgroundColor: '#C2410C',
                     borderRadius: 8,
                 }]
             },
@@ -419,7 +388,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 },
                 scales: {
                     x: { grid: { display: false } },
-                    y: { beginAtZero: true, grid: { color: '#f1f5f9' } }
+                    y: { beginAtZero: true, grid: { color: '#F0E2D2' } }
                 }
             }
         });

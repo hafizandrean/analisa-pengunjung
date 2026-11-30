@@ -28,7 +28,7 @@ include __DIR__ . '/includes/header.php';
 <!-- Diagnostics Grid -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
     <!-- Server Web / PHP -->
-    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+    <div class="k-card">
         <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-semibold text-slate-500 uppercase"><?= __('metric_web_app') ?></span>
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
@@ -40,7 +40,7 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Database -->
-    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+    <div class="k-card">
         <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-semibold text-slate-500 uppercase"><?= __('metric_storage') ?></span>
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
@@ -52,7 +52,7 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Total Records -->
-    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+    <div class="k-card">
         <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-semibold text-slate-500 uppercase"><?= __('metric_records') ?></span>
             <i data-lucide="users" class="w-4 h-4 text-orange-500"></i>
@@ -81,7 +81,7 @@ include __DIR__ . '/includes/header.php';
         }
     }
     ?>
-    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+    <div class="k-card">
         <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-semibold text-slate-500 uppercase"><?= __('metric_camera_detector') ?></span>
             <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold <?= $streamActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' ?>">
@@ -96,7 +96,7 @@ include __DIR__ . '/includes/header.php';
 </div>
 
 <!-- Integration Information Card -->
-<div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+<div class="k-card k-card--lg">
     <h3 class="text-sm font-bold text-slate-900 mb-2 flex items-center gap-2">
         <i data-lucide="video" class="w-4 h-4 text-orange-500"></i>
         <span><?= __('cctv_connect_guide') ?></span>
@@ -112,7 +112,7 @@ include __DIR__ . '/includes/header.php';
 </div>
 
 <!-- System Activity Logs -->
-<div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
+<div class="k-card k-card--lg">
     <h3 class="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
         <i data-lucide="file-text" class="w-4 h-4 text-slate-400"></i>
         <span><?= __('sys_logs_title') ?></span>

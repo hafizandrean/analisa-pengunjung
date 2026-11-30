@@ -28,7 +28,7 @@ http_response_code(403);
 <body class="min-h-screen flex items-center justify-center p-4" style="background:#FFF8F0">
     <div class="max-w-md w-full text-center">
         <!-- Icon -->
-        <div class="inline-flex items-center justify-center w-24 h-24 rounded-3xl mb-6" style="background:#FFE8CC">
+        <div class="inline-flex items-center justify-center w-24 h-24 rounded-2xl mb-6" style="background:#FFE8CC">
             <i data-lucide="shield-off" class="w-12 h-12" style="color:#E8590C"></i>
         </div>
 
@@ -49,14 +49,14 @@ http_response_code(403);
         <div class="flex flex-col sm:flex-row gap-3 justify-center">
             <?php if ($user): ?>
                 <a href="<?= $backUrl ?>"
-                   class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl text-white font-semibold text-sm transition-all"
+                   class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl text-white font-semibold text-sm transition"
                    style="background:#E8590C">
                     <i data-lucide="home" class="w-4 h-4"></i>
                     Kembali ke Dashboard
                 </a>
             <?php endif; ?>
             <a href="login.php"
-               class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl font-semibold text-sm transition-all border"
+               class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl font-semibold text-sm transition-colors border"
                style="background:#fff;border-color:#F0E2D2;color:#6B5E55">
                 <i data-lucide="log-in" class="w-4 h-4"></i>
                 <?= $user ? 'Ganti Akun' : 'Login' ?>

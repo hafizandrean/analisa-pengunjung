@@ -93,24 +93,34 @@ try {
         *, body { font-family: 'Inter', system-ui, sans-serif; }
         h1, h2, h3, .font-heading { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
         :root {
-            --primary: #E8590C; --primary-hover: #C2410C; --primary-soft: #FFE8CC;
+            --primary: #C2410C; --primary-hover: #9A3412; --primary-soft: #FFEDD5;
             --accent: #F59F00; --bg: #FFF8F0; --surface: #FFFFFF;
             --border: #F0E2D2; --text: #1F1A17; --text-muted: #6B5E55;
+            --sidebar-bg: #2B1F18; --faint: #8A7566;
         }
-        .input-err { border-color:#E03131 !important; }
-        .input-field { background:#FAFAF9;border-color:var(--border);color:var(--text);transition:border-color .2s; }
-        .input-field:focus { outline:none; border-color:var(--primary); }
-        .role-card { transition: all .2s ease; cursor: pointer; }
-        .role-card:has(input:checked) {
-            border-color: var(--primary) !important;
-            background: #FFF3EB !important;
-            box-shadow: 0 0 0 3px rgba(232,89,12,.12);
+        .fld {
+            width: 100%; padding: 10px 14px; border-radius: 8px;
+            border: 1px solid var(--border); background: var(--surface);
+            color: var(--text); font-size: 14px;
+            transition: border-color .15s, box-shadow .15s;
         }
-        .role-card:has(input[value="developer"]:checked) {
-            border-color: #4263EB !important;
-            background: #EEF2FF !important;
-            box-shadow: 0 0 0 3px rgba(66,99,235,.12);
+        .fld::placeholder { color: var(--faint); }
+        .fld:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(194,65,12,.14); }
+        .fld--err { border-color: #E03131; }
+        .role-card {
+            display: flex; align-items: center; gap: 8px;
+            padding: 10px 12px; border-radius: 8px;
+            border: 1px solid var(--border); background: var(--surface);
+            cursor: pointer; user-select: none;
+            transition: border-color .15s, background-color .15s;
         }
+        .role-card:hover { border-color: #D9C4AE; }
+        .role-card:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+        .role-card:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(194,65,12,.16); }
+        .role-card__icon { color: var(--text-muted); display: flex; }
+        .role-card__label { font-size: 13px; font-weight: 600; color: var(--text); }
+        .role-card:has(input:checked) .role-card__icon,
+        .role-card:has(input:checked) .role-card__label { color: var(--primary); }
         .strength-bar { height:4px; border-radius:2px; transition: width .3s, background .3s; }
         @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms !important;}}
     </style>
@@ -118,29 +128,32 @@ try {
 <body class="min-h-screen flex" style="background:var(--bg)">
 
     <!-- Panel kiri (desktop) -->
-    <div class="hidden lg:flex flex-col justify-between w-[420px] shrink-0 p-10 relative overflow-hidden"
-         style="background:linear-gradient(145deg, #2B1F18 0%, #1a1210 100%)">
-        <div class="absolute top-0 right-0 w-64 h-64 rounded-full opacity-10"
-             style="background:radial-gradient(circle,var(--primary),transparent);transform:translate(30%,-30%)"></div>
+    <div class="hidden lg:flex flex-col justify-between w-[420px] shrink-0 p-10"
+         style="background:var(--sidebar-bg)">
 
         <div>
             <div class="flex items-center gap-3 mb-12">
-                <div class="w-12 h-12 rounded-2xl flex items-center justify-center"
-                     style="background:linear-gradient(135deg,var(--accent),var(--primary))">
-                    <i data-lucide="scan-line" class="w-6 h-6 text-white"></i>
+                <?php if (!empty($restaurantLogo) && file_exists(__DIR__ . '/' . $restaurantLogo)): ?>
+                <div class="w-11 h-11 rounded-xl bg-white/10 overflow-hidden shrink-0 flex items-center justify-center">
+                    <img src="<?= e($restaurantLogo) ?>" alt="" class="w-full h-full object-contain p-1">
                 </div>
+                <?php else: ?>
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-white/10">
+                    <i data-lucide="scan-line" class="w-5 h-5" style="color:var(--accent)"></i>
+                </div>
+                <?php endif; ?>
                 <div>
                     <div class="font-heading font-bold text-white text-sm"><?= e($restaurantName) ?></div>
                     <div class="text-xs" style="color:#F59F00">KONTIVA Analytics</div>
                 </div>
             </div>
-            <h2 class="font-heading font-black text-3xl leading-tight text-white mb-4">
+            <h2 class="font-heading font-extrabold text-[2rem] leading-[1.15] text-white mb-4" style="text-wrap:balance">
                 Bergabung<br>dengan <span style="color:var(--accent)">KONTIVA</span>
             </h2>
             <p class="text-sm leading-relaxed" style="color:#a89080">
                 Cukup email dan password. Nama lengkap dan data lainnya dilengkapi kapan saja di menu Profil.
             </p>
-            <div class="mt-8 p-4 rounded-2xl border" style="background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)">
+            <div class="mt-8 p-4 rounded-xl border" style="background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)">
                 <div class="flex items-center gap-2 text-sm font-semibold mb-2" style="color:var(--accent)">
                     <i data-lucide="shield-check" class="w-4 h-4"></i> Akun Baru
                 </div>
@@ -149,7 +162,7 @@ try {
                 </p>
             </div>
         </div>
-        <div class="text-xs" style="color:#5a4030">© <?= date('Y') ?> <?= e($restaurantName) ?></div>
+        <div class="text-xs" style="color:#A89080">© <?= date('Y') ?> <?= e($restaurantName) ?></div>
     </div>
 
     <!-- Kanan: form -->
@@ -157,24 +170,28 @@ try {
         <div class="w-full max-w-md py-4">
 
             <div class="lg:hidden text-center mb-8">
-                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-3"
-                     style="background:linear-gradient(135deg,var(--accent),var(--primary))">
+                <?php if (!empty($restaurantLogo) && file_exists(__DIR__ . '/' . $restaurantLogo)): ?>
+                <div class="inline-flex w-14 h-14 rounded-xl mb-3 overflow-hidden bg-white">
+                    <img src="<?= e($restaurantLogo) ?>" alt="" class="w-full h-full object-contain p-1.5">
+                </div>
+                <?php else: ?>
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-xl mb-3" style="background:var(--primary)">
                     <i data-lucide="scan-line" class="w-7 h-7 text-white"></i>
                 </div>
+                <?php endif; ?>
                 <h1 class="font-heading font-black text-2xl" style="color:var(--text)"><?= e($restaurantName) ?></h1>
             </div>
 
             <?php if ($success): ?>
-            <div class="rounded-3xl p-8 text-center shadow-xl border" style="background:var(--surface);border-color:var(--border)">
-                <div class="inline-flex items-center justify-center w-20 h-20 rounded-full mb-4" style="background:#DCFCE7">
-                    <i data-lucide="check-circle-2" class="w-10 h-10 text-green-600"></i>
+            <div class="rounded-2xl p-8 text-center border" style="background:var(--surface);border-color:var(--border);box-shadow:0 1px 2px rgba(31,26,23,.04),0 12px 32px -16px rgba(31,26,23,.18)">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-xl mb-4" style="background:#DCFCE7">
+                    <i data-lucide="check" class="w-8 h-8" style="color:#2F9E44"></i>
                 </div>
-                <h2 class="font-heading font-bold text-xl mb-2" style="color:var(--text)">Akun Berhasil Dibuat</h2>
+                <h2 class="font-heading font-bold text-lg mb-2" style="color:var(--text)">Akun berhasil dibuat</h2>
                 <p class="text-sm mb-6" style="color:var(--text-muted)">
                     Silakan login dengan email dan password yang baru Anda buat.
                 </p>
-                <a href="login.php" class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-white font-semibold text-sm"
-                   style="background:var(--primary)">
+                <a href="login.php" class="k-btn k-btn--primary">
                     <i data-lucide="log-in" class="w-4 h-4"></i>
                     Ke Halaman Login
                 </a>
@@ -188,29 +205,26 @@ try {
             </div>
             <?php endif; ?>
 
-            <div class="rounded-3xl p-7 shadow-xl border" style="background:var(--surface);border-color:var(--border)">
-                <h2 class="font-heading font-bold text-xl mb-1" style="color:var(--text)">Daftar Akun</h2>
-                <p class="text-xs mb-6" style="color:var(--text-muted)">Pilih peran, lalu isi email dan password.</p>
+            <div class="rounded-2xl p-6 border" style="background:var(--surface);border-color:var(--border);box-shadow:0 1px 2px rgba(31,26,23,.04),0 12px 32px -16px rgba(31,26,23,.18)">
+                <h2 class="font-heading font-bold text-lg mb-1" style="color:var(--text);text-wrap:balance">Daftar akun</h2>
+                <p class="text-sm mb-6" style="color:var(--text-muted)">Pilih peran, lalu isi email dan password.</p>
 
                 <form method="POST" class="space-y-4" novalidate>
                     <?= csrf_field() ?>
 
                     <div>
-                        <label class="block text-xs font-semibold mb-2" style="color:var(--text)">Daftar sebagai</label>
-                        <div class="grid grid-cols-3 gap-2.5">
+                        <span class="block text-xs font-semibold mb-2" style="color:var(--text)">Daftar sebagai</span>
+                        <div class="grid grid-cols-3 gap-2">
                             <?php foreach ([
-                                ['owner', 'Owner', 'store', 'var(--primary-soft)', 'var(--primary)'],
-                                ['kasir', 'Admin', 'receipt', 'var(--primary-soft)', 'var(--primary)'],
-                                ['developer', 'Tim IT', 'monitor', '#E0E7FF', '#4C6EF5'],
-                            ] as [$val, $lbl, $icon, $iconBg, $iconColor]): ?>
-                            <label class="role-card flex flex-col items-center gap-2 p-3 rounded-2xl border-2 cursor-pointer select-none"
-                                   style="border-color:var(--border)">
+                                ['owner',     'Owner',  'store'],
+                                ['kasir',     'Admin',  'receipt'],
+                                ['developer', 'Tim IT', 'monitor'],
+                            ] as [$val, $lbl, $icon]): ?>
+                            <label class="role-card">
                                 <input type="radio" name="role" value="<?= $val ?>" class="sr-only"
                                        <?= $role === $val ? 'checked' : '' ?>>
-                                <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:<?= $iconBg ?>">
-                                    <i data-lucide="<?= $icon ?>" class="w-4 h-4" style="color:<?= $iconColor ?>"></i>
-                                </div>
-                                <div class="font-heading font-bold text-xs" style="color:var(--text)"><?= $lbl ?></div>
+                                <span class="role-card__icon"><i data-lucide="<?= $icon ?>" class="w-4 h-4"></i></span>
+                                <span class="role-card__label"><?= $lbl ?></span>
                             </label>
                             <?php endforeach; ?>
                         </div>
@@ -223,7 +237,7 @@ try {
                         <label for="email" class="block text-xs font-semibold mb-1.5" style="color:var(--text)">Email</label>
                         <input type="email" id="email" name="email" autocomplete="email" required
                                value="<?= e($email) ?>"
-                               class="input-field w-full px-4 py-2.5 rounded-xl border text-sm <?= !empty($errors['email']) ? 'input-err' : '' ?>"
+                               class="fld <?= !empty($errors['email']) ? 'fld--err' : '' ?>"
                                placeholder="email@domain.com">
                         <?php if (!empty($errors['email'])): ?>
                         <p class="text-xs mt-1 text-red-600"><?= e($errors['email']) ?></p>
@@ -234,7 +248,7 @@ try {
                         <label for="reg_password" class="block text-xs font-semibold mb-1.5" style="color:var(--text)">Password</label>
                         <div class="relative">
                             <input type="password" id="reg_password" name="password" autocomplete="new-password" required
-                                   class="input-field w-full pr-11 px-4 py-2.5 rounded-xl border text-sm <?= !empty($errors['password']) ? 'input-err' : '' ?>"
+                                   class="fld <?= !empty($errors['password']) ? 'fld--err' : '' ?>" style="padding-right:44px"
                                    placeholder="Min. 8 karakter, huruf + angka"
                                    oninput="updateStrength(this.value)">
                             <button type="button" onclick="toggleRegPass()" aria-label="Tampilkan password"
@@ -254,23 +268,21 @@ try {
                     <div>
                         <label for="password_confirm" class="block text-xs font-semibold mb-1.5" style="color:var(--text)">Ulangi Password</label>
                         <input type="password" id="password_confirm" name="password_confirm" autocomplete="new-password" required
-                               class="input-field w-full px-4 py-2.5 rounded-xl border text-sm <?= !empty($errors['password_confirm']) ? 'input-err' : '' ?>"
+                               class="fld <?= !empty($errors['password_confirm']) ? 'fld--err' : '' ?>"
                                placeholder="Ulangi password">
                         <?php if (!empty($errors['password_confirm'])): ?>
                         <p class="text-xs mt-1 text-red-600"><?= e($errors['password_confirm']) ?></p>
                         <?php endif; ?>
                     </div>
 
-                    <button type="submit"
-                            class="w-full py-3 rounded-2xl text-white font-heading font-semibold text-sm flex items-center justify-center gap-2 transition-all"
-                            style="background:var(--primary)">
+                    <button type="submit" class="k-btn k-btn--primary w-full" style="padding:11px 16px">
                         <i data-lucide="user-plus" class="w-4 h-4"></i>
                         Daftar Sekarang
                     </button>
 
-                    <p class="text-center text-xs" style="color:var(--text-muted)">
+                    <p class="text-center text-sm pt-1" style="color:var(--text-muted)">
                         Sudah punya akun?
-                        <a href="login.php" class="font-semibold" style="color:var(--primary)">Login di sini</a>
+                        <a href="login.php" class="font-semibold underline-offset-2 hover:underline" style="color:var(--primary)">Masuk</a>
                     </p>
                 </form>
             </div>
@@ -300,11 +312,11 @@ function updateStrength(val) {
     if (/[^a-zA-Z0-9]/.test(val)) score++;
 
     const levels = [
-        { w: '0%',   bg: '#E8590C', text: 'Masukkan password' },
+        { w: '0%',   bg: '#F0E2D2', text: 'Masukkan password' },
         { w: '25%',  bg: '#E03131', text: 'Lemah' },
         { w: '50%',  bg: '#F59F00', text: 'Sedang' },
         { w: '75%',  bg: '#2F9E44', text: 'Kuat' },
-        { w: '100%', bg: '#1C7ED6', text: 'Sangat Kuat' },
+        { w: '100%', bg: '#2F9E44', text: 'Sangat kuat' },
     ];
     const lvl = val.length === 0 ? levels[0] : levels[Math.min(score, 4)];
     bar.style.width = lvl.w;

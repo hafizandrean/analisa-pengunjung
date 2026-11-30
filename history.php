@@ -97,20 +97,20 @@ include __DIR__ . '/includes/header.php';
     <div class="flex flex-wrap items-center gap-2.5">
         <?php if ($canExport): ?>
         <!-- Unduh Excel -->
-        <a href="<?= htmlspecialchars($excelUrl) ?>" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition-all" title="Unduh format spreadsheet Microsoft Excel">
+        <a href="<?= htmlspecialchars($excelUrl) ?>" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition" title="Unduh format spreadsheet Microsoft Excel">
             <i data-lucide="sheet" class="w-4 h-4"></i>
             <span><?= __('btn_download_excel') ?></span>
         </a>
 
         <!-- Unduh Laporan PDF -->
-        <a href="<?= htmlspecialchars($pdfUrl) ?>" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold shadow-sm shadow-orange-500/20 transition-all" title="Unduh laporan resmi dalam format PDF">
+        <a href="<?= htmlspecialchars($pdfUrl) ?>" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold shadow-sm shadow-orange-500/20 transition" title="Unduh laporan resmi dalam format PDF">
             <i data-lucide="file-down" class="w-4 h-4"></i>
             <span>Laporan PDF</span>
         </a>
         <?php endif; ?>
 
         <!-- CSV (Opsional) -->
-        <a href="<?= htmlspecialchars($csvUrl) ?>" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition-all" title="Unduh berkas CSV mentah">
+        <a href="<?= htmlspecialchars($csvUrl) ?>" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition" title="Unduh berkas CSV mentah">
             <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
             <span>CSV</span>
         </a>
@@ -118,23 +118,23 @@ include __DIR__ . '/includes/header.php';
 </div>
 
 <!-- Filters Bar -->
-<div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+<div class="k-card">
     <form method="GET" action="history.php" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
         <!-- Rentang Tanggal -->
         <div>
             <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Dari Tanggal</label>
             <input type="date" name="from" value="<?= e($from) ?>"
-                   class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-orange-500">
+                   class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
         </div>
         <div>
             <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Sampai Tanggal</label>
             <input type="date" name="to" value="<?= e($to) ?>"
-                   class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-orange-500">
+                   class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
         </div>
         <!-- Filter Arah -->
         <div>
             <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1"><?= __('filter_direction') ?></label>
-            <select name="direction" onchange="this.form.submit()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-orange-500">
+            <select name="direction" onchange="this.form.submit()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                 <option value=""><?= __('all_directions') ?></option>
                 <option value="IN" <?= $direction === 'IN' ? 'selected' : '' ?>><?= __('dir_in_only') ?></option>
                 <option value="OUT" <?= $direction === 'OUT' ? 'selected' : '' ?>><?= __('dir_out_only') ?></option>
@@ -144,7 +144,7 @@ include __DIR__ . '/includes/header.php';
         <!-- Filter Kamera -->
         <div>
             <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1"><?= __('filter_cctv_cam') ?></label>
-            <select name="camera_id" onchange="this.form.submit()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-orange-500">
+            <select name="camera_id" onchange="this.form.submit()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                 <option value="all"><?= __('all_cameras') ?></option>
                 <?php foreach ($cameras as $cam): ?>
                     <option value="<?= htmlspecialchars($cam['id']) ?>" <?= $cameraId === $cam['id'] ? 'selected' : '' ?>>
@@ -158,15 +158,15 @@ include __DIR__ . '/includes/header.php';
         <div>
             <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1"><?= __('filter_search') ?></label>
             <input type="text" name="search" value="<?= htmlspecialchars($search) ?>" placeholder="<?= __('search_placeholder') ?>"
-                   class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-orange-500">
+                   class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
         </div>
 
         <!-- Tombol Filter -->
         <div class="flex items-end gap-2">
-            <button type="submit" class="flex-1 py-2 px-3 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold transition-all">
+            <button type="submit" class="flex-1 py-2 px-3 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold transition">
                 <?= __('btn_search_data') ?>
             </button>
-            <a href="history.php" class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-semibold transition-all" title="Reset Filter">
+            <a href="history.php" class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-semibold transition" title="Reset Filter">
                 <?= __('btn_reset') ?>
             </a>
         </div>
@@ -174,7 +174,7 @@ include __DIR__ . '/includes/header.php';
 </div>
 
 <!-- Table Card -->
-<div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+<div class="k-card !p-0 overflow-hidden">
     <div class="p-4 border-b border-slate-100 flex items-center justify-between text-xs text-slate-500">
         <span><?= __('showing_records') ?> <strong><?= number_format(count($records)) ?></strong> <?= __('of_records') ?> <strong><?= number_format($total) ?></strong> <?= __('total_guest_records') ?></span>
         <span><?= __('page_label') ?> <strong><?= $page ?></strong> <?= __('of_records') ?> <strong><?= $totalPages ?></strong></span>

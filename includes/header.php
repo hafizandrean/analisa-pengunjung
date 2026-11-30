@@ -124,9 +124,8 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
                              style="transform:scale(<?= $logoScale/100 ?>)">
                     </div>
                 <?php else: ?>
-                    <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                         style="background:linear-gradient(135deg,var(--k-accent),var(--k-primary))">
-                        <i data-lucide="utensils-crossed" class="w-4 h-4 text-white"></i>
+                    <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-white/10">
+                        <i data-lucide="utensils-crossed" class="w-4 h-4" style="color:var(--k-accent)"></i>
                     </div>
                 <?php endif; ?>
                 <div class="overflow-hidden min-w-0">

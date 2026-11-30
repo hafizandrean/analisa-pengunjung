@@ -8,11 +8,11 @@
 
 /* ---- Design Tokens ---- */
 :root {
-  /* Brand */
-  --k-primary:        #E8590C;
-  --k-primary-hover:  #C2410C;
-  --k-primary-soft:   #FFE8CC;
-  --k-accent:         #F59F00;
+  /* Brand — primary digelapkan agar lolos AA (4.5:1) untuk teks putih di atasnya */
+  --k-primary:        #C2410C;
+  --k-primary-hover:  #9A3412;
+  --k-primary-soft:   #FFEDD5;
+  --k-accent:         #F59F00;   /* hanya untuk permukaan gelap (sidebar/panel brand) */
 
   /* Background & Surface */
   --k-bg:             #FFF8F0;
@@ -25,16 +25,16 @@
   --k-text-faint:     #A89080;
 
   /* Semantic */
-  --k-success:        #2F9E44;
-  --k-warning:        #F59F00;
-  --k-danger:         #E03131;
+  --k-success:        #237A33;
+  --k-warning:        #B45309;
+  --k-danger:         #C92A2A;
   --k-info:           #1C7ED6;
 
   /* Keramaian (selalu pakai teks + ikon, bukan warna saja) */
-  --k-crowd-sepi:     #1C7ED6;   /* Sepi */
-  --k-crowd-normal:   #2F9E44;   /* Normal */
-  --k-crowd-ramai:    #F59F00;   /* Ramai */
-  --k-crowd-padat:    #E03131;   /* Padat */
+  --k-crowd-sepi:     #1554A8;   /* Sepi */
+  --k-crowd-normal:   #237A33;   /* Normal */
+  --k-crowd-ramai:    #8A4B08;   /* Ramai */
+  --k-crowd-padat:    #B02525;   /* Padat */
 
   /* Sidebar Owner: cokelat gelap */
   --k-sidebar-owner-bg:      #2B1F18;
@@ -71,6 +71,17 @@ body {
   background: var(--k-bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Angka yang berubah (statistik, jam) tidak boleh menggeser layout */
+.k-stat__value, #topbarClock, .tabular { font-variant-numeric: tabular-nums; }
+
+/* Fokus keyboard yang terlihat di semua kontrol */
+.k-btn:focus-visible, .k-nav-item:focus-visible, .k-input:focus-visible,
+.k-bottom-nav__item:focus-visible {
+  outline: 2px solid var(--k-primary);
+  outline-offset: 2px;
 }
 
 h1, h2, h3, h4, h5, h6,
@@ -79,6 +90,9 @@ h1, h2, h3, h4, h5, h6,
   font-weight: 700;
   line-height: 1.25;
 }
+
+/* Outline tipis pada gambar agar tepinya tidak "kotor" di atas permukaan apa pun */
+img { outline: 1px solid oklch(0 0 0 / .08); outline-offset: -1px; }
 
 /* ---- Layout Utama ---- */
 .k-layout {
@@ -130,7 +144,7 @@ h1, h2, h3, h4, h5, h6,
   font-size: 13px;
   font-weight: 500;
   text-decoration: none;
-  transition: all .15s ease;
+  transition: background-color .15s, color .15s;
   margin-bottom: 2px;
 }
 .k-sidebar--owner .k-nav-item {
@@ -274,6 +288,27 @@ h1, h2, h3, h4, h5, h6,
   flex-wrap: wrap;
 }
 
+/* Ikon judul seksi: satu perlakuan, bukan pelangi warna per kartu */
+.k-section-icon {
+  width: 36px; height: 36px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--k-radius);
+  background: var(--k-primary-soft);
+  color: var(--k-primary);
+}
+
+/* Dialog: elevasi lewat shadow berlapis, bukan border dekoratif */
+.k-modal {
+  background: var(--k-surface);
+  border-radius: var(--k-radius-lg);
+  box-shadow: 0 1px 2px rgba(31,26,23,.06), 0 24px 48px -24px rgba(31,26,23,.35);
+}
+.k-modal--dark {
+  background: #1F1A17; color: #fff;
+  border-radius: var(--k-radius-lg);
+  box-shadow: 0 1px 2px rgba(0,0,0,.4), 0 24px 48px -24px rgba(0,0,0,.7);
+}
+
 /* ---- Trend Badges ---- */
 .k-trend {
   display: inline-flex;
@@ -317,16 +352,16 @@ h1, h2, h3, h4, h5, h6,
   font-weight: 600;
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   cursor: pointer;
-  transition: all .15s ease;
+  transition: background-color .15s, border-color .15s, color .15s, scale .1s;
   border: 1px solid transparent;
   text-decoration: none;
   line-height: 1;
   white-space: nowrap;
 }
+.k-btn:active { scale: .96; }
 .k-btn--primary {
   background: var(--k-primary);
   color: #fff;
-  box-shadow: 0 2px 8px rgba(232,89,12,.25);
 }
 .k-btn--primary:hover { background: var(--k-primary-hover); }
 .k-btn--secondary {
@@ -350,7 +385,7 @@ h1, h2, h3, h4, h5, h6,
   transition: border-color .15s;
   outline: none;
 }
-.k-input:focus { border-color: var(--k-primary); background: var(--k-surface); }
+.k-input:focus { border-color: var(--k-primary); box-shadow: 0 0 0 3px rgba(194,65,12,.14); }
 .k-input--err  { border-color: var(--k-danger) !important; }
 .k-label {
   display: block;

@@ -40,7 +40,7 @@ include __DIR__ . '/includes/header.php';
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <!-- Camera List & Quick Info (1 Col) -->
     <div class="space-y-4">
-        <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm">
+        <div class="k-card">
             <div class="flex items-center justify-between mb-4">
                 <div>
                     <h3 class="text-sm font-bold text-slate-900"><?= __('cam_list') ?></h3>
@@ -48,12 +48,12 @@ include __DIR__ . '/includes/header.php';
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" onclick="openRadarDiscoveryModal()" 
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white rounded-xl text-xs font-semibold shadow-sm shadow-orange-500/20 transition-all">
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white rounded-xl text-xs font-semibold shadow-sm shadow-orange-500/20 transition">
                         <i data-lucide="radar" class="w-3.5 h-3.5 animate-pulse"></i>
                         <span><?= __('btn_scan_network') ?></span>
                     </button>
                     <button type="button" onclick="openQrScannerModal()" title="Pindai QR / Barcode CCTV"
-                            class="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-all border border-slate-200">
+                            class="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-colors border border-slate-200">
                         <i data-lucide="qr-code" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -62,7 +62,7 @@ include __DIR__ . '/includes/header.php';
             <div class="space-y-2">
                 <?php foreach ($cameras as $cam): ?>
                     <a href="cameras.php?id=<?= urlencode($cam['id']) ?>" 
-                       class="block p-3.5 rounded-2xl border transition-all <?= $cam['id'] === $activeCam['id'] ? 'border-orange-500 bg-orange-50/50 shadow-sm' : 'border-slate-100 bg-slate-50 hover:bg-slate-100/70' ?>">
+                       class="block p-3.5 rounded-2xl border transition-colors <?= $cam['id'] === $activeCam['id'] ? 'border-orange-500 bg-orange-50/50 shadow-sm' : 'border-slate-100 bg-slate-50 hover:bg-slate-100/70' ?>">
                         <div class="flex items-center justify-between mb-1">
                             <span class="text-xs font-bold text-slate-800"><?= htmlspecialchars($cam['name']) ?></span>
                             <span class="w-2 h-2 rounded-full <?= $cam['is_active'] ? 'bg-emerald-500' : 'bg-slate-300' ?>"></span>
@@ -79,7 +79,7 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- Detail Kamera Sederhana -->
-        <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm">
+        <div class="k-card">
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3"><?= __('info_camera_header') ?></h3>
             <div class="space-y-2.5 text-xs">
                 <div class="flex justify-between py-1 border-b border-slate-100">
@@ -101,13 +101,13 @@ include __DIR__ . '/includes/header.php';
             <!-- Satu Tombol Saklar Utama: Nyalakan / Matikan Kamera -->
             <div class="pt-4 mt-3 border-t border-slate-100 space-y-2">
                 <button type="button" id="btnToggleStream" onclick="toggleStreamProcess('<?= $activeCam['id'] ?>')" 
-                        class="w-full py-3 px-3 rounded-2xl bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white text-xs font-bold shadow-md shadow-orange-500/20 transition-all flex items-center justify-center gap-2">
+                        class="w-full py-3 px-3 rounded-2xl bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white text-xs font-bold shadow-md shadow-orange-500/20 transition-colors flex items-center justify-center gap-2">
                     <i data-lucide="play" class="w-4 h-4" id="streamBtnIcon"></i>
                     <span id="streamBtnText"><?= __('btn_turn_on_cam') ?></span>
                 </button>
 
                 <button type="button" onclick="deleteCamera('<?= $activeCam['id'] ?>', '<?= htmlspecialchars(addslashes($activeCam['name'])) ?>')" 
-                        class="w-full py-2 px-3 text-[11px] font-semibold text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all flex items-center justify-center gap-1.5">
+                        class="w-full py-2 px-3 text-[11px] font-semibold text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors flex items-center justify-center gap-1.5">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                     <span><?= __('btn_delete_camera') ?></span>
                 </button>
@@ -116,7 +116,7 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Virtual Line Canvas Editor (2 Cols) -->
-    <div class="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+    <div class="lg:col-span-2 k-card k-card--lg space-y-4">
         <!-- Header Atur Garis & Live Status (DI LUAR VIDEO) -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
@@ -175,7 +175,7 @@ include __DIR__ . '/includes/header.php';
                     <span class="text-xs font-mono font-bold text-slate-300 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700" id="popFps">20 FPS</span>
 
                     <!-- Tombol Buka / Tutup Restoran (Manual & Otomatis) -->
-                    <button type="button" id="btnToggleStoreStatus" data-is-open="0" onclick="toggleStoreStatus()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/30 flex items-center gap-1.5" title="Klik untuk membuka/menutup restoran">
+                    <button type="button" id="btnToggleStoreStatus" data-is-open="0" onclick="toggleStoreStatus()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-bold transition-colors shadow-md shadow-emerald-600/30 flex items-center gap-1.5" title="Klik untuk membuka/menutup restoran">
                         <i data-lucide="play" class="w-3.5 h-3.5" id="storeStatusBtnIcon"></i>
                         <span id="storeStatusBtnText"><?= __('btn_open_store') ?></span>
                     </button>
@@ -193,7 +193,7 @@ include __DIR__ . '/includes/header.php';
 
             <!-- Fallback Overlay saat kamera belum dinyalakan -->
             <div id="streamOfflineNotice" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-0">
-                <div class="text-center p-4 bg-slate-900/80 backdrop-blur-md rounded-2xl border border-slate-700/60 max-w-xs shadow-xl">
+                <div class="text-center p-4 bg-slate-900/85 rounded-xl border border-slate-700/60 max-w-xs">
                     <div class="w-10 h-10 mx-auto rounded-xl bg-orange-500/10 text-orange-400 flex items-center justify-center mb-2">
                         <i data-lucide="video" class="w-5 h-5"></i>
                     </div>
@@ -210,7 +210,7 @@ include __DIR__ . '/includes/header.php';
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
             <div class="flex flex-wrap items-center gap-2">
                 <label class="text-xs font-bold text-slate-700 shrink-0"><?= __('direction_in_label') ?></label>
-                <select id="inp_dir" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-orange-500">
+                <select id="inp_dir" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                     <option value="down" <?= ($lineCoords['direction_in'] ?? '') === 'down' ? 'selected' : '' ?>><?= __('dir_down') ?></option>
                     <option value="up" <?= ($lineCoords['direction_in'] ?? '') === 'up' ? 'selected' : '' ?>><?= __('dir_up') ?></option>
                     <option value="left" <?= ($lineCoords['direction_in'] ?? '') === 'left' ? 'selected' : '' ?>><?= __('dir_left') ?></option>
@@ -236,13 +236,13 @@ include __DIR__ . '/includes/header.php';
 
             <div class="flex items-center gap-2">
                 <!-- Tombol Batal/Kembalikan (Hanya muncul jika garis digeser) -->
-                <button type="button" id="btnCancelLine" class="hidden px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 text-xs font-bold transition-all items-center justify-center gap-1.5 border border-slate-200 shadow-sm" title="Kembalikan posisi garis ke semula">
+                <button type="button" id="btnCancelLine" class="hidden px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 text-xs font-bold transition-colors items-center justify-center gap-1.5 border border-slate-200 shadow-sm" title="Kembalikan posisi garis ke semula">
                     <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-slate-500"></i>
                     <span><?= __('btn_cancel') ?></span>
                 </button>
 
                 <!-- Tombol Simpan Posisi Garis (Akan berubah merah menyala jika belum disimpan) -->
-                <button type="button" id="btnSaveLine" class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white text-xs font-bold shadow-md shadow-orange-500/25 transition-all flex items-center justify-center gap-2">
+                <button type="button" id="btnSaveLine" class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white text-xs font-bold shadow-md shadow-orange-500/25 transition-colors flex items-center justify-center gap-2">
                     <i data-lucide="check" class="w-4 h-4" id="saveLineIcon"></i>
                     <span id="saveLineText"><?= __('btn_save_line') ?></span>
                 </button>
@@ -729,11 +729,11 @@ function updateCounterNumbers(stats) {
     if (btnStore && storeText && stats.is_open !== undefined) {
         btnStore.setAttribute('data-is-open', stats.is_open ? '1' : '0');
         if (stats.is_open) {
-            btnStore.className = 'px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 border border-slate-700 hover:border-rose-500/40 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm';
+            btnStore.className = 'px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 border border-slate-700 hover:border-rose-500/40 text-xs font-bold transition-colors flex items-center gap-1.5 shadow-sm';
             storeText.innerText = '<?= __('btn_close_store') ?>';
             if (storeIcon) storeIcon.setAttribute('data-lucide', 'square');
         } else {
-            btnStore.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/30 flex items-center gap-1.5';
+            btnStore.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-bold transition-colors shadow-md shadow-emerald-600/30 flex items-center gap-1.5';
             storeText.innerText = '<?= __('btn_open_store') ?>';
             if (storeIcon) storeIcon.setAttribute('data-lucide', 'play');
         }
@@ -972,7 +972,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <!-- MODAL 1: PENCARIAN JARINGAN OTOMATIS / RADAR DISCOVERY (Persis Foto 2) -->
 <div id="modalRadarDiscovery" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 space-y-6 animate-in fade-in zoom-in-95 duration-200 my-8">
+    <div class="k-modal max-w-lg w-full p-6 sm:p-7 space-y-6 my-8">
         <!-- Header -->
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <button type="button" onclick="closeRadarDiscoveryModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors">
@@ -980,7 +980,7 @@ document.addEventListener('DOMContentLoaded', function() {
             </button>
             <h3 class="text-sm font-bold text-slate-800">Cari Kamera Otomatis</h3>
             <div class="flex items-center gap-1">
-                <button type="button" onclick="openQrScannerModal()" title="Pindai Barcode / QR CCTV" class="p-2 text-slate-600 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-all">
+                <button type="button" onclick="openQrScannerModal()" title="Pindai Barcode / QR CCTV" class="p-2 text-slate-600 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition">
                     <i data-lucide="scan" class="w-5 h-5"></i>
                 </button>
                 <button type="button" onclick="closeRadarDiscoveryModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors">
@@ -1033,7 +1033,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <!-- Scan Action Buttons -->
             <div class="flex items-center justify-center gap-2 pt-1">
                 <button type="button" onclick="startRadarDiscoveryScan()" id="btnRadarRescan" 
-                        class="px-4 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold transition-all flex items-center gap-1.5">
+                        class="px-4 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold transition-colors flex items-center gap-1.5">
                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                     <span>Cari Ulang</span>
                 </button>
@@ -1050,7 +1050,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <!-- IP Camera Indoor / Statis -->
                 <button type="button" onclick="openManualAddWithPreset('HIKVISION')" 
-                        class="group p-3 rounded-2xl border border-slate-200/80 hover:border-orange-500 hover:bg-orange-50/40 transition-all text-center flex flex-col items-center justify-center gap-2 shadow-xs">
+                        class="group p-3 rounded-2xl border border-slate-200/80 hover:border-orange-500 hover:bg-orange-50/40 transition-colors text-center flex flex-col items-center justify-center gap-2 shadow-xs">
                     <div class="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-orange-500 text-slate-600 group-hover:text-white flex items-center justify-center transition-colors">
                         <i data-lucide="camera" class="w-5 h-5"></i>
                     </div>
@@ -1062,7 +1062,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 <!-- IP Camera PTZ 360 -->
                 <button type="button" onclick="openManualAddWithPreset('TAPO')" 
-                        class="group p-3 rounded-2xl border border-slate-200/80 hover:border-orange-500 hover:bg-orange-50/40 transition-all text-center flex flex-col items-center justify-center gap-2 shadow-xs">
+                        class="group p-3 rounded-2xl border border-slate-200/80 hover:border-orange-500 hover:bg-orange-50/40 transition-colors text-center flex flex-col items-center justify-center gap-2 shadow-xs">
                     <div class="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-orange-500 text-slate-600 group-hover:text-white flex items-center justify-center transition-colors">
                         <i data-lucide="aperture" class="w-5 h-5"></i>
                     </div>
@@ -1074,7 +1074,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 <!-- HP Smartphone (DroidCam / IP Webcam) -->
                 <button type="button" onclick="openManualAddWithPreset('DROIDCAM')" 
-                        class="group p-3 rounded-2xl border border-slate-200/80 hover:border-orange-500 hover:bg-orange-50/40 transition-all text-center flex flex-col items-center justify-center gap-2 shadow-xs">
+                        class="group p-3 rounded-2xl border border-slate-200/80 hover:border-orange-500 hover:bg-orange-50/40 transition-colors text-center flex flex-col items-center justify-center gap-2 shadow-xs">
                     <div class="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-orange-500 text-slate-600 group-hover:text-white flex items-center justify-center transition-colors">
                         <i data-lucide="smartphone" class="w-5 h-5"></i>
                     </div>
@@ -1086,7 +1086,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 <!-- Webcam USB -->
                 <button type="button" onclick="openManualAddWithPreset('WEBCAM_USB')" 
-                        class="group p-3 rounded-2xl border border-slate-200/80 hover:border-orange-500 hover:bg-orange-50/40 transition-all text-center flex flex-col items-center justify-center gap-2 shadow-xs">
+                        class="group p-3 rounded-2xl border border-slate-200/80 hover:border-orange-500 hover:bg-orange-50/40 transition-colors text-center flex flex-col items-center justify-center gap-2 shadow-xs">
                     <div class="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-orange-500 text-slate-600 group-hover:text-white flex items-center justify-center transition-colors">
                         <i data-lucide="laptop" class="w-5 h-5"></i>
                     </div>
@@ -1102,7 +1102,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <!-- MODAL 2: PEMINDAI QR CODE & BARCODE KAMERA (Persis Foto 3) -->
 <div id="modalQrScanner" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="bg-slate-900 rounded-3xl max-w-md w-full p-6 text-white border border-slate-800 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
+    <div class="k-modal--dark max-w-md w-full p-6 space-y-5">
         <!-- Header -->
         <div class="flex items-center justify-between border-b border-slate-800 pb-3">
             <button type="button" onclick="closeQrScannerModal()" class="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors">
@@ -1115,7 +1115,7 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>
 
         <!-- Viewfinder Box dengan Target Reticle & Laser Sweep -->
-        <div class="relative w-full aspect-square max-w-[320px] mx-auto bg-black rounded-3xl overflow-hidden border border-slate-800 flex items-center justify-center">
+        <div class="relative w-full aspect-square max-w-[320px] mx-auto bg-black rounded-2xl overflow-hidden border border-slate-800 flex items-center justify-center">
             <!-- Reader HTML5 element container -->
             <div id="qr-reader" class="w-full h-full object-cover"></div>
 
@@ -1143,7 +1143,7 @@ document.addEventListener('DOMContentLoaded', function() {
         <!-- Pill Link -->
         <div class="text-center">
             <button type="button" onclick="closeQrScannerModal(); openManualAddWithPreset('HIKVISION')" 
-                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-800/90 hover:bg-slate-800 text-xs text-slate-300 hover:text-white border border-slate-700/60 transition-all">
+                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-800/90 hover:bg-slate-800 text-xs text-slate-300 hover:text-white border border-slate-700/60 transition">
                 <span>Mau masukkan manual saja? Klik di sini</span>
                 <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
             </button>
@@ -1152,13 +1152,13 @@ document.addEventListener('DOMContentLoaded', function() {
         <!-- Bottom Action Bar -->
         <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800">
             <button type="button" onclick="promptManualSetupCode()" 
-                    class="py-2.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-all flex items-center justify-center gap-2">
+                    class="py-2.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors flex items-center justify-center gap-2">
                 <i data-lucide="keyboard" class="w-4 h-4 text-orange-400"></i>
                 <span>Ketik Kode Kamera</span>
             </button>
 
             <button type="button" onclick="closeQrScannerModal(); openRadarDiscoveryModal()" 
-                    class="py-2.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-all flex items-center justify-center gap-2">
+                    class="py-2.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors flex items-center justify-center gap-2">
                 <i data-lucide="radar" class="w-4 h-4 text-sky-400"></i>
                 <span>Cari Lewat Wi-Fi</span>
             </button>
@@ -1168,7 +1168,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <!-- Modal Tambah CCTV Baru (Sederhana & Mudah Dipahami) -->
 <div id="modalAddCam" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 space-y-4 animate-in fade-in duration-200 my-8">
+    <div class="k-modal max-w-lg w-full p-6 sm:p-7 space-y-4 my-8">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center">
@@ -1196,19 +1196,19 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">Nama Kamera</label>
                     <input type="text" id="new_cam_name" placeholder="Contoh: Pintu Depan" required
-                           class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-orange-500">
+                           class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">Posisi / Tempat</label>
                     <input type="text" id="new_cam_loc" placeholder="Contoh: Depan Kasir" required
-                           class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-orange-500">
+                           class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                 </div>
             </div>
 
             <!-- Pilihan Merek / Tipe Perangkat -->
             <div>
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Jenis / Merek Kamera</label>
-                <select id="cam_preset_select" onchange="applyCctvPreset(this.value)" class="w-full text-xs font-semibold bg-orange-50/40 border border-orange-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-orange-500">
+                <select id="cam_preset_select" onchange="applyCctvPreset(this.value)" class="w-full text-xs font-semibold bg-orange-50/40 border border-orange-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                     <optgroup label="CCTV Toko & Wi-Fi">
                         <option value="HIKVISION">Hikvision / HiLook / Ezviz</option>
                         <option value="DAHUA">Dahua / Imou</option>
@@ -1234,12 +1234,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div>
                         <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Alamat IP Kamera</label>
                         <input type="text" id="builder_ip" value="192.168.1.64" oninput="rebuildUri()" placeholder="Contoh: 192.168.1.50"
-                               class="w-full text-xs font-mono bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:border-orange-500">
+                               class="w-full text-xs font-mono bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Kata Sandi Kamera</label>
                         <input type="password" id="builder_pass" value="admin123" oninput="rebuildUri()" placeholder="Kata Sandi CCTV"
-                               class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:border-orange-500">
+                               class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                     </div>
 
                     <!-- Input Lanjutan (Port, Channel, User) disembunyikan agar rapi -->
@@ -1304,7 +1304,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <button type="button" onclick="document.getElementById('modalAddCam').classList.add('hidden')" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100 transition-colors">
                         Batal
                     </button>
-                    <button type="submit" id="btnSubmitNewCam" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-bold shadow-md shadow-orange-500/20 transition-all flex items-center gap-1.5">
+                    <button type="submit" id="btnSubmitNewCam" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-bold shadow-md shadow-orange-500/20 transition-colors flex items-center gap-1.5">
                         <i data-lucide="check" class="w-4 h-4"></i>
                         <span>Simpan Kamera</span>
                     </button>
@@ -1587,7 +1587,7 @@ async function startRadarDiscoveryScan() {
 
             data.devices.forEach(dev => {
                 const card = document.createElement('div');
-                card.className = 'p-3 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-emerald-400 hover:bg-emerald-50/40 transition-all flex items-center justify-between gap-3 text-left animate-in fade-in slide-in-from-bottom-2';
+                card.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-[var(--k-primary)] hover:bg-[var(--k-primary-soft)] transition-colors flex items-center justify-between gap-3 text-left';
                 
                 let icon = 'video';
                 if (dev.type === 'DROIDCAM' || dev.type === 'IP_WEBCAM_HP') icon = 'smartphone';
@@ -1603,7 +1603,7 @@ async function startRadarDiscoveryScan() {
                             <div class="text-[10px] text-slate-500 font-mono">${dev.ip}:${dev.port} &bull; ${dev.service}</div>
                         </div>
                     </div>
-                    <button type="button" class="shrink-0 px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition-all flex items-center gap-1">
+                    <button type="button" class="shrink-0 px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition-colors flex items-center gap-1">
                         <span>Hubungkan</span>
                         <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                     </button>

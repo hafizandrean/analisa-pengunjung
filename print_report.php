@@ -94,11 +94,11 @@ if ($cameraId) {
         </div>
 
         <div class="flex items-center gap-2">
-            <a href="api/export_excel.php?<?= http_build_query($_GET) ?>" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition-all">
+            <a href="api/export_excel.php?<?= http_build_query($_GET) ?>" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
                 <i data-lucide="sheet" class="w-4 h-4"></i>
                 <span>Unduh Excel (.xls)</span>
             </a>
-            <button onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold shadow-md shadow-orange-500/25 transition-all">
+            <button onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold shadow-md shadow-orange-500/25 transition">
                 <i data-lucide="printer" class="w-4 h-4"></i>
                 <span>Cetak / Simpan PDF</span>
             </button>
@@ -106,7 +106,7 @@ if ($cameraId) {
     </div>
 
     <!-- Printable Paper Sheet -->
-    <div class="max-w-5xl mx-auto bg-white p-8 sm:p-12 rounded-3xl shadow-lg border border-slate-200/80 print:border-none print:shadow-none print:p-0">
+    <div class="max-w-5xl mx-auto bg-white p-8 sm:p-12 rounded-2xl shadow-lg border border-slate-200/80 print:border-none print:shadow-none print:p-0">
         <!-- Letterhead Header -->
         <div class="border-b-2 border-slate-900 pb-6 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-4">

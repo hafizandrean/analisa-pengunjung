@@ -28,9 +28,9 @@ include __DIR__ . '/includes/header.php';
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         <!-- KARTU 1: PENGATURAN WAKTU & OPERASIONAL -->
-        <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-5">
+        <div class="k-card k-card--lg space-y-5">
             <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <div class="w-10 h-10 rounded-2xl bg-orange-50 text-orange-600 flex items-center justify-center">
+                <div class="k-section-icon">
                     <i data-lucide="clock" class="w-5 h-5"></i>
                 </div>
                 <div>
@@ -42,7 +42,7 @@ include __DIR__ . '/includes/header.php';
             <!-- Zona Waktu -->
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5"><?= __('field_timezone') ?></label>
-                <select name="timezone" id="inp_timezone" class="w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 focus:outline-none focus:border-orange-500">
+                <select name="timezone" id="inp_timezone" class="w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                     <option value="Asia/Jakarta" <?= ($settings['timezone'] ?? '') === 'Asia/Jakarta' ? 'selected' : '' ?>>
                         WIB — Waktu Indonesia Barat (Jakarta, Jawa, Sumatera, Pontianak) UTC+7
                     </option>
@@ -88,12 +88,12 @@ include __DIR__ . '/includes/header.php';
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5"><?= __('field_opening_time') ?></label>
                     <input type="time" name="opening_time" value="<?= htmlspecialchars($settings['opening_time'] ?? '10:00') ?>" 
-                           class="w-full text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-orange-500">
+                           class="w-full text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5"><?= __('field_closing_time') ?></label>
                     <input type="time" name="closing_time" value="<?= htmlspecialchars($settings['closing_time'] ?? '22:00') ?>" 
-                           class="w-full text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-orange-500">
+                           class="w-full text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                 </div>
             </div>
 
@@ -108,7 +108,7 @@ include __DIR__ . '/includes/header.php';
                         <?= __('field_auto_hours_note') ?>
                     </p>
                 </div>
-                <select name="auto_operating_hours" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-orange-500 shrink-0">
+                <select name="auto_operating_hours" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)] shrink-0">
                     <option value="1" <?= ($settings['auto_operating_hours'] ?? '1') === '1' ? 'selected' : '' ?>><?= __('auto_active') ?></option>
                     <option value="0" <?= ($settings['auto_operating_hours'] ?? '1') === '0' ? 'selected' : '' ?>><?= __('auto_inactive') ?></option>
                 </select>
@@ -127,7 +127,7 @@ include __DIR__ . '/includes/header.php';
                         <?php endif; ?>
                     </div>
                 </div>
-                <button type="button" onclick="toggleStoreStatusFromSettings()" id="btnToggleSettingsStore" class="px-3.5 py-1.5 rounded-xl <?= ($settings['store_status'] ?? 'closed') === 'open' ? 'bg-slate-800 hover:bg-rose-500/20 text-slate-200 hover:text-rose-400 border border-slate-700' : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/25' ?> text-xs font-bold transition-all flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="toggleStoreStatusFromSettings()" id="btnToggleSettingsStore" class="px-3.5 py-1.5 rounded-xl <?= ($settings['store_status'] ?? 'closed') === 'open' ? 'bg-slate-800 hover:bg-rose-500/20 text-slate-200 hover:text-rose-400 border border-slate-700' : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/25' ?> text-xs font-bold transition-colors flex items-center gap-1.5 shrink-0">
                     <i data-lucide="<?= ($settings['store_status'] ?? 'closed') === 'open' ? 'square' : 'play' ?>" class="w-3.5 h-3.5"></i>
                     <span><?= ($settings['store_status'] ?? 'closed') === 'open' ? __('btn_close_now') : __('btn_open_now') ?></span>
                 </button>
@@ -135,9 +135,9 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- KARTU 2: BAHASA & LOKALISASI -->
-        <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-5">
+        <div class="k-card k-card--lg space-y-5">
             <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <div class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                <div class="k-section-icon">
                     <i data-lucide="globe" class="w-5 h-5"></i>
                 </div>
                 <div>
@@ -150,7 +150,7 @@ include __DIR__ . '/includes/header.php';
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5"><?= __('field_language') ?></label>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <label class="flex items-center gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all <?= ($settings['language'] ?? 'id') === 'id' ? 'border-orange-500 bg-orange-50/40 shadow-sm' : 'border-slate-200 hover:bg-slate-50' ?>">
+                    <label class="flex items-center gap-3 p-3.5 rounded-2xl border cursor-pointer transition-colors <?= ($settings['language'] ?? 'id') === 'id' ? 'border-orange-500 bg-orange-50/40 shadow-sm' : 'border-slate-200 hover:bg-slate-50' ?>">
                         <input type="radio" name="language" value="id" <?= ($settings['language'] ?? 'id') === 'id' ? 'checked' : '' ?> class="text-orange-500 focus:ring-orange-500">
                         <span class="text-xl">🇮🇩</span>
                         <div>
@@ -159,7 +159,7 @@ include __DIR__ . '/includes/header.php';
                         </div>
                     </label>
 
-                    <label class="flex items-center gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all <?= ($settings['language'] ?? 'id') === 'en' ? 'border-orange-500 bg-orange-50/40 shadow-sm' : 'border-slate-200 hover:bg-slate-50' ?>">
+                    <label class="flex items-center gap-3 p-3.5 rounded-2xl border cursor-pointer transition-colors <?= ($settings['language'] ?? 'id') === 'en' ? 'border-orange-500 bg-orange-50/40 shadow-sm' : 'border-slate-200 hover:bg-slate-50' ?>">
                         <input type="radio" name="language" value="en" <?= ($settings['language'] ?? 'id') === 'en' ? 'checked' : '' ?> class="text-orange-500 focus:ring-orange-500">
                         <span class="text-xl">🇬🇧</span>
                         <div>
@@ -182,7 +182,7 @@ include __DIR__ . '/includes/header.php';
                             <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
                             <span><?= __('btn_test_sound') ?></span>
                         </button>
-                        <select name="detection_sound" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-800 focus:outline-none focus:border-orange-500">
+                        <select name="detection_sound" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                             <option value="1" <?= ($settings['detection_sound'] ?? '0') === '1' ? 'selected' : '' ?>><?= __('sound_on') ?></option>
                             <option value="0" <?= ($settings['detection_sound'] ?? '0') === '0' ? 'selected' : '' ?>><?= __('sound_off') ?></option>
                         </select>
@@ -192,9 +192,9 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- KARTU 3: PROFIL & IDENTITAS RESTORAN -->
-        <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+        <div class="k-card k-card--lg space-y-4">
             <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <div class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                <div class="k-section-icon">
                     <i data-lucide="store" class="w-5 h-5"></i>
                 </div>
                 <div>
@@ -224,14 +224,14 @@ include __DIR__ . '/includes/header.php';
                     
                     <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-2.5">
                         <!-- Tombol Pilih File -->
-                        <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition-all shadow-sm shadow-orange-500/25 flex items-center gap-1.5">
+                        <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition-colors shadow-sm shadow-orange-500/25 flex items-center gap-1.5">
                             <i data-lucide="upload" class="w-3.5 h-3.5"></i>
                             <span><?= __('btn_choose_logo') ?></span>
                             <input type="file" id="inp_restaurant_logo" name="restaurant_logo_file" accept="image/png,image/jpeg,image/svg+xml,image/webp" class="hidden" onchange="previewLogoFile(this)">
                         </label>
 
                         <!-- Tombol Hapus Logo / Kembalikan ke Default -->
-                        <button type="button" id="btnRemoveLogo" onclick="removeLogoAction()" class="<?= !$hasCustomLogo ? 'hidden' : '' ?> px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 hover:border-rose-200 text-xs font-semibold transition-all flex items-center gap-1">
+                        <button type="button" id="btnRemoveLogo" onclick="removeLogoAction()" class="<?= !$hasCustomLogo ? 'hidden' : '' ?> px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 hover:border-rose-200 text-xs font-semibold transition-colors flex items-center gap-1">
                             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                             <span><?= __('btn_remove_logo') ?></span>
                         </button>
@@ -269,7 +269,7 @@ include __DIR__ . '/includes/header.php';
                     <!-- 2. Bentuk Bingkai Logo -->
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1"><?= __('logo_shape_label') ?></label>
-                        <select name="logo_shape" id="inp_logo_shape" onchange="updateLogoAppearance()" class="w-full text-xs font-semibold bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-slate-800 focus:outline-none focus:border-orange-500">
+                        <select name="logo_shape" id="inp_logo_shape" onchange="updateLogoAppearance()" class="w-full text-xs font-semibold bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                             <option value="rounded-xl" <?= ($settings['logo_shape'] ?? 'rounded-xl') === 'rounded-xl' ? 'selected' : '' ?>><?= __('shape_rounded') ?></option>
                             <option value="rounded-full" <?= ($settings['logo_shape'] ?? 'rounded-xl') === 'rounded-full' ? 'selected' : '' ?>><?= __('shape_circle') ?></option>
                         </select>
@@ -278,7 +278,7 @@ include __DIR__ . '/includes/header.php';
                     <!-- 3. Warna Latar Belakang Logo -->
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1"><?= __('logo_bg_label') ?></label>
-                        <select name="logo_bg" id="inp_logo_bg" onchange="updateLogoAppearance()" class="w-full text-xs font-semibold bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-slate-800 focus:outline-none focus:border-orange-500">
+                        <select name="logo_bg" id="inp_logo_bg" onchange="updateLogoAppearance()" class="w-full text-xs font-semibold bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                             <option value="white" <?= ($settings['logo_bg'] ?? 'white') === 'white' ? 'selected' : '' ?>><?= __('bg_white') ?></option>
                             <option value="dark" <?= ($settings['logo_bg'] ?? 'white') === 'dark' ? 'selected' : '' ?>><?= __('bg_dark') ?></option>
                             <option value="transparent" <?= ($settings['logo_bg'] ?? 'white') === 'transparent' ? 'selected' : '' ?>><?= __('bg_transparent') ?></option>
@@ -291,26 +291,26 @@ include __DIR__ . '/includes/header.php';
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1"><?= __('field_restaurant_name') ?></label>
                     <input type="text" name="restaurant_name" value="<?= htmlspecialchars($settings['restaurant_name'] ?? 'Ayam Bang Jungko') ?>" 
-                           class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-800 focus:outline-none focus:border-orange-500">
+                           class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1"><?= __('field_branch_name') ?></label>
                     <input type="text" name="branch_name" value="<?= htmlspecialchars($settings['branch_name'] ?? 'Cabang Utama') ?>" 
-                           class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-800 focus:outline-none focus:border-orange-500">
+                           class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                 </div>
             </div>
 
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1"><?= __('field_tagline') ?></label>
                 <input type="text" name="restaurant_tagline" value="<?= htmlspecialchars($settings['restaurant_tagline'] ?? 'Spesialis Ayam Goreng & Bakar') ?>" 
-                       class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-800 focus:outline-none focus:border-orange-500">
+                       class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
             </div>
         </div>
 
         <!-- KARTU 4: KAPASITAS MEJA & TARGET OPERASIONAL -->
-        <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+        <div class="k-card k-card--lg space-y-4">
             <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <div class="k-section-icon">
                     <i data-lucide="target" class="w-5 h-5"></i>
                 </div>
                 <div>
@@ -324,7 +324,7 @@ include __DIR__ . '/includes/header.php';
                     <label class="block text-xs font-bold text-slate-700 mb-1"><?= __('field_dine_in_capacity') ?></label>
                     <div class="relative">
                         <input type="number" name="capacity_dine_in" value="<?= htmlspecialchars($settings['capacity_dine_in'] ?? '50') ?>" min="1" 
-                               class="w-full text-xs font-bold font-mono bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-800 focus:outline-none focus:border-orange-500 pr-14">
+                               class="w-full text-xs font-bold font-mono bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)] pr-14">
                         <span class="absolute right-3 top-2 text-[11px] font-semibold text-slate-400"><?= __('unit_seats') ?></span>
                     </div>
                     <p class="text-[10px] text-slate-400 mt-1"><?= __('desc_seats') ?></p>
@@ -334,7 +334,7 @@ include __DIR__ . '/includes/header.php';
                     <label class="block text-xs font-bold text-slate-700 mb-1"><?= __('field_daily_target') ?></label>
                     <div class="relative">
                         <input type="number" name="daily_target" value="<?= htmlspecialchars($settings['daily_target'] ?? '300') ?>" min="1" 
-                               class="w-full text-xs font-bold font-mono bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-800 focus:outline-none focus:border-orange-500 pr-14">
+                               class="w-full text-xs font-bold font-mono bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)] pr-14">
                         <span class="absolute right-3 top-2 text-[11px] font-semibold text-slate-400"><?= __('unit_people') ?></span>
                     </div>
                     <p class="text-[10px] text-slate-400 mt-1"><?= __('desc_target') ?></p>
@@ -350,7 +350,7 @@ include __DIR__ . '/includes/header.php';
             ✓ <?= __('saved_success') ?>
         </div>
 
-        <button type="submit" id="btnSaveSettings" class="ml-auto px-6 py-3 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white text-xs font-bold rounded-2xl shadow-lg shadow-orange-500/25 transition-all flex items-center gap-2">
+        <button type="submit" id="btnSaveSettings" class="ml-auto px-6 py-3 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white text-xs font-bold rounded-2xl shadow-lg shadow-orange-500/25 transition-colors flex items-center gap-2">
             <i data-lucide="check" class="w-4 h-4"></i>
             <span><?= __('save_all_settings') ?></span>
         </button>

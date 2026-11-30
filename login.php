@@ -118,10 +118,12 @@ try {
         h1, h2, h3, .font-heading { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
 
         :root {
-            --primary: #E8590C;
-            --primary-hover: #C2410C;
-            --primary-soft: #FFE8CC;
+            --primary: #C2410C;
+            --primary-hover: #9A3412;
+            --primary-soft: #FFEDD5;
             --accent: #F59F00;
+            --sidebar-bg: #2B1F18;
+            --faint: #8A7566;
             --bg: #FFF8F0;
             --surface: #FFFFFF;
             --border: #F0E2D2;
@@ -129,17 +131,32 @@ try {
             --text-muted: #6B5E55;
         }
 
-        .role-card { transition: all .2s ease; cursor: pointer; }
-        .role-card:has(input:checked) {
-            border-color: var(--primary) !important;
-            background: #FFF3EB !important;
-            box-shadow: 0 0 0 3px rgba(232,89,12,.12);
+        /* Field: satu gaya untuk semua input, focus state nyata */
+        .fld {
+            width: 100%; padding: 10px 14px; border-radius: 8px;
+            border: 1px solid var(--border); background: var(--surface);
+            color: var(--text); font-size: 14px;
+            transition: border-color .15s, box-shadow .15s;
         }
-        .role-card:has(input[value="developer"]:checked) {
-            border-color: #4263EB !important;
-            background: #EEF2FF !important;
-            box-shadow: 0 0 0 3px rgba(66,99,235,.12);
+        .fld::placeholder { color: var(--faint); }
+        .fld:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(194,65,12,.14); }
+        .fld--icon { padding-left: 38px; }
+
+        /* Pemilih peran: satu sinyal untuk state terpilih; border tetap 1px supaya tidak bergeser */
+        .role-card {
+            display: flex; align-items: center; gap: 8px;
+            padding: 10px 12px; border-radius: 8px;
+            border: 1px solid var(--border); background: var(--surface);
+            cursor: pointer; user-select: none;
+            transition: border-color .15s, background-color .15s;
         }
+        .role-card:hover { border-color: #D9C4AE; }
+        .role-card:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+        .role-card:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(194,65,12,.16); }
+        .role-card__icon { color: var(--text-muted); display: flex; }
+        .role-card__label { font-size: 13px; font-weight: 600; color: var(--text); }
+        .role-card:has(input:checked) .role-card__icon,
+        .role-card:has(input:checked) .role-card__label { color: var(--primary); }
 
         /* Password strength bar */
         .strength-bar { height: 4px; border-radius: 2px; transition: width .3s, background .3s; }
@@ -152,25 +169,19 @@ try {
 <body class="min-h-screen flex" style="background:var(--bg)">
 
     <!-- Desktop: Kolom Kiri — Brand Panel -->
-    <div class="hidden lg:flex flex-col justify-between w-[420px] shrink-0 p-10 relative overflow-hidden"
-         style="background:linear-gradient(145deg, #2B1F18 0%, #1a1210 100%)">
-        <!-- Dekorasi -->
-        <div class="absolute top-0 right-0 w-64 h-64 rounded-full opacity-10"
-             style="background:radial-gradient(circle, var(--primary), transparent); transform:translate(30%,-30%)"></div>
-        <div class="absolute bottom-0 left-0 w-48 h-48 rounded-full opacity-10"
-             style="background:radial-gradient(circle, var(--accent), transparent); transform:translate(-30%,30%)"></div>
+    <div class="hidden lg:flex flex-col justify-between w-[420px] shrink-0 p-10"
+         style="background:var(--sidebar-bg)">
 
         <!-- Logo + Nama -->
         <div>
             <div class="flex items-center gap-3 mb-12">
                 <?php if (!empty($restaurantLogo) && file_exists(__DIR__ . '/' . $restaurantLogo)): ?>
-                    <div class="w-12 h-12 rounded-2xl bg-white/10 overflow-hidden flex items-center justify-center">
-                        <img src="<?= e($restaurantLogo) ?>" alt="Logo" class="w-full h-full object-contain p-1">
+                    <div class="w-11 h-11 rounded-xl bg-white/10 overflow-hidden flex items-center justify-center shrink-0">
+                        <img src="<?= e($restaurantLogo) ?>" alt="" class="w-full h-full object-contain p-1">
                     </div>
                 <?php else: ?>
-                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center"
-                         style="background:linear-gradient(135deg, var(--accent), var(--primary))">
-                        <i data-lucide="utensils-crossed" class="w-6 h-6 text-white"></i>
+                    <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-white/10">
+                        <i data-lucide="utensils-crossed" class="w-5 h-5" style="color:var(--accent)"></i>
                     </div>
                 <?php endif; ?>
                 <div>
@@ -180,9 +191,9 @@ try {
             </div>
 
             <div class="space-y-6">
-                <h2 class="font-heading font-black text-4xl leading-tight" style="color:#fff">
-                    Pantau Pengunjung<br>
-                    <span style="color:var(--accent)">Secara Real-time</span>
+                <h2 class="font-heading font-extrabold text-[2rem] leading-[1.15]" style="color:#fff;text-wrap:balance">
+                    Pantau pengunjung<br>
+                    <span style="color:var(--accent)">secara real-time</span>
                 </h2>
                 <p class="text-sm leading-relaxed" style="color:#a89080">
                     Sistem penghitung pengunjung berbasis CCTV & AI untuk membantu Anda memahami pola kunjungan dan mengoptimalkan operasional restoran.
@@ -197,7 +208,7 @@ try {
                     ['file-text', 'Ekspor laporan PDF otomatis'],
                     ['activity', 'Monitoring kesehatan sistem CCTV'],
                 ] as [$icon, $text]): ?>
-                <div class="flex items-center gap-3 text-sm" style="color:#c0a090">
+                <div class="flex items-center gap-3 text-sm" style="color:#C0A090">
                     <i data-lucide="<?= $icon ?>" class="w-4 h-4 shrink-0" style="color:var(--accent)"></i>
                     <?= $text ?>
                 </div>
@@ -206,8 +217,8 @@ try {
         </div>
 
         <!-- Footer brand -->
-        <div class="text-xs" style="color:#5a4030">
-            © <?= date('Y') ?> <?= e($restaurantName) ?> • UU PDP No. 27/2022
+        <div class="text-xs" style="color:#A89080">
+            © <?= date('Y') ?> <?= e($restaurantName) ?> &middot; UU PDP No. 27/2022
         </div>
     </div>
 
@@ -217,10 +228,15 @@ try {
 
             <!-- Mobile: Brand -->
             <div class="lg:hidden text-center mb-8">
-                <div class="inline-flex items-center justify-center w-16 h-16 rounded-3xl mb-3"
-                     style="background:linear-gradient(135deg, var(--accent), var(--primary))">
-                    <i data-lucide="utensils-crossed" class="w-8 h-8 text-white"></i>
+                <?php if (!empty($restaurantLogo) && file_exists(__DIR__ . '/' . $restaurantLogo)): ?>
+                <div class="inline-flex w-14 h-14 rounded-xl mb-3 overflow-hidden bg-white">
+                    <img src="<?= e($restaurantLogo) ?>" alt="" class="w-full h-full object-contain p-1.5">
                 </div>
+                <?php else: ?>
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-xl mb-3" style="background:var(--primary)">
+                    <i data-lucide="utensils-crossed" class="w-7 h-7 text-white"></i>
+                </div>
+                <?php endif; ?>
                 <h1 class="font-heading font-black text-2xl" style="color:var(--text)"><?= e($restaurantName) ?></h1>
                 <p class="text-sm mt-1" style="color:var(--text-muted)">KONTIVA — Sistem Analitik Pengunjung</p>
             </div>
@@ -243,51 +259,29 @@ try {
             <?php endif; ?>
 
             <!-- Form Card -->
-            <div class="rounded-3xl p-7 shadow-xl border" style="background:var(--surface);border-color:var(--border)">
-                <h2 class="font-heading font-bold text-xl mb-1" style="color:var(--text)">Masuk ke Sistem</h2>
-                <p class="text-xs mb-6" style="color:var(--text-muted)">Pilih peran Anda, lalu masukkan kredensial.</p>
+            <div class="rounded-2xl p-6 border" style="background:var(--surface);border-color:var(--border);box-shadow:0 1px 2px rgba(31,26,23,.04),0 12px 32px -16px rgba(31,26,23,.18)">
+                <h2 class="font-heading font-bold text-lg mb-1" style="color:var(--text);text-wrap:balance">Masuk ke sistem</h2>
+                <p class="text-sm mb-6" style="color:var(--text-muted)">Pilih peran akun, lalu masukkan kredensial.</p>
 
-                <form method="POST" id="loginForm" class="space-y-5" novalidate>
+                <form method="POST" id="loginForm" class="space-y-4" novalidate>
                     <?= csrf_field() ?>
 
                     <!-- Pemilihan Role -->
                     <div>
-                        <label class="block text-xs font-semibold mb-2" style="color:var(--text)">Masuk sebagai</label>
-                        <div class="grid grid-cols-3 gap-2.5">
-                            <!-- Owner -->
-                            <label class="role-card flex flex-col items-center gap-2 p-3 rounded-2xl border-2 cursor-pointer select-none"
-                                   style="border-color:var(--border)">
-                                <input type="radio" name="role_selected" value="owner" class="sr-only"
-                                       <?= $selectedRole === 'owner' ? 'checked' : '' ?>>
-                                <div class="w-9 h-9 rounded-xl flex items-center justify-center"
-                                     style="background:var(--primary-soft)">
-                                    <i data-lucide="store" class="w-4 h-4" style="color:var(--primary)"></i>
-                                </div>
-                                <div class="font-heading font-bold text-xs" style="color:var(--text)">Owner</div>
+                        <span class="block text-xs font-semibold mb-2" style="color:var(--text)">Masuk sebagai</span>
+                        <div class="grid grid-cols-3 gap-2">
+                            <?php foreach ([
+                                ['owner',     'Owner',  'store'],
+                                ['kasir',     'Admin',  'receipt'],
+                                ['developer', 'Tim IT', 'monitor'],
+                            ] as [$val, $lbl, $icon]): ?>
+                            <label class="role-card">
+                                <input type="radio" name="role_selected" value="<?= $val ?>" class="sr-only"
+                                       <?= $selectedRole === $val ? 'checked' : '' ?>>
+                                <span class="role-card__icon"><i data-lucide="<?= $icon ?>" class="w-4 h-4"></i></span>
+                                <span class="role-card__label"><?= $lbl ?></span>
                             </label>
-
-                            <!-- Admin (kasir) -->
-                            <label class="role-card flex flex-col items-center gap-2 p-3 rounded-2xl border-2 cursor-pointer select-none"
-                                   style="border-color:var(--border)">
-                                <input type="radio" name="role_selected" value="kasir" class="sr-only"
-                                       <?= $selectedRole === 'kasir' ? 'checked' : '' ?>>
-                                <div class="w-9 h-9 rounded-xl flex items-center justify-center"
-                                     style="background:var(--primary-soft)">
-                                    <i data-lucide="receipt" class="w-4 h-4" style="color:var(--primary)"></i>
-                                </div>
-                                <div class="font-heading font-bold text-xs" style="color:var(--text)">Admin</div>
-                            </label>
-
-                            <!-- Tim IT (developer) -->
-                            <label class="role-card flex flex-col items-center gap-2 p-3 rounded-2xl border-2 cursor-pointer select-none"
-                                   style="border-color:var(--border)">
-                                <input type="radio" name="role_selected" value="developer" class="sr-only"
-                                       <?= $selectedRole === 'developer' ? 'checked' : '' ?>>
-                                <div class="w-9 h-9 rounded-xl flex items-center justify-center bg-indigo-100">
-                                    <i data-lucide="monitor" class="w-4 h-4 text-indigo-600"></i>
-                                </div>
-                                <div class="font-heading font-bold text-xs" style="color:var(--text)">Tim IT</div>
-                            </label>
+                            <?php endforeach; ?>
                         </div>
                     </div>
 
@@ -304,9 +298,7 @@ try {
                                    value="<?= $filledIdentifier ?>"
                                    autocomplete="username"
                                    placeholder="email@domain.com atau username"
-                                   class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm focus:outline-none transition-all"
-                                   style="background:#FAFAF9;border-color:var(--border);color:var(--text)"
-                                   required>
+                                   class="fld fld--icon" required>
                         </div>
                     </div>
 
@@ -322,9 +314,7 @@ try {
                             <input type="password" id="password" name="password"
                                    autocomplete="current-password"
                                    placeholder="••••••••"
-                                   class="w-full pl-10 pr-11 py-2.5 rounded-xl border text-sm focus:outline-none transition-all"
-                                   style="background:#FAFAF9;border-color:var(--border);color:var(--text)"
-                                   required>
+                                   class="fld fld--icon" style="padding-right:44px" required>
                             <button type="button" onclick="togglePassword()"
                                     class="absolute inset-y-0 right-0 flex items-center pr-3.5 transition-colors"
                                     style="color:var(--text-muted)"
@@ -335,17 +325,267 @@ try {
                     </div>
 
                     <!-- Tombol Masuk -->
-                    <button type="submit" id="btnSubmit"
-                            class="w-full py-3 rounded-2xl text-white font-heading font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow-md"
-                            style="background:var(--primary)">
+                    <button type="submit" id="btnSubmit" class="k-btn k-btn--primary w-full" style="padding:11px 16px">
                         <i data-lucide="log-in" class="w-4 h-4"></i>
                         <span>Masuk</span>
                     </button>
 
                     <!-- Link Register -->
-                    <p class="text-center text-xs" style="color:var(--text-muted)">
+                    <p class="text-center text-sm pt-1" style="color:var(--text-muted)">
                         Belum punya akun?
-                        <a href="register.php" class="font-semibold transition-colors" style="color:var(--primary)">Daftar akun baru</a>
+                        <a href="register.php" class="font-semibold underline-offset-2 hover:underline" style="color:var(--primary)">Daftar</a>
+                    </p>
+                </form>
+            </div>
+
+            <!-- Footer -->
+            <p class="text-center text-xs mt-6" style="color:var(--text-muted)">
+                Data bersifat agregat — tidak menyimpan citra pengunjung (UU PDP No. 27/2022)
+            </p>
+        </div>
+    </div>
+
+<script>
+lucide.createIcons();
+
+// Toggle password visibility
+function togglePassword() {
+    const inp = document.getElementById('password');
+    const icon = document.getElementById('eyeIcon');
+    if (inp.type === 'password') {
+        inp.type = 'text';
+        icon.setAttribute('data-lucide', 'eye-off');
+    } else {
+        inp.type = 'password';
+        icon.setAttribute('data-lucide', 'eye');
+    }
+    lucide.createIcons();
+}
+
+</script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800&family=Inter:wght@400;500;600&display=swap');
+        *, body { font-family: 'Inter', system-ui, sans-serif; }
+        h1, h2, h3, .font-heading { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+
+        :root {
+            --primary: #C2410C;
+            --primary-hover: #9A3412;
+            --primary-soft: #FFEDD5;
+            --accent: #F59F00;
+            --sidebar-bg: #2B1F18;
+            --faint: #8A7566;
+            --bg: #FFF8F0;
+            --surface: #FFFFFF;
+            --border: #F0E2D2;
+            --text: #1F1A17;
+            --text-muted: #6B5E55;
+        }
+
+        /* Field: satu gaya untuk semua input, focus state nyata */
+        .fld {
+            width: 100%; padding: 10px 14px; border-radius: 8px;
+            border: 1px solid var(--border); background: var(--surface);
+            color: var(--text); font-size: 14px;
+            transition: border-color .15s, box-shadow .15s;
+        }
+        .fld::placeholder { color: var(--faint); }
+        .fld:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(194,65,12,.14); }
+        .fld--icon { padding-left: 38px; }
+
+        /* Pemilih peran: satu sinyal untuk state terpilih; border tetap 1px supaya tidak bergeser */
+        .role-card {
+            display: flex; align-items: center; gap: 8px;
+            padding: 10px 12px; border-radius: 8px;
+            border: 1px solid var(--border); background: var(--surface);
+            cursor: pointer; user-select: none;
+            transition: border-color .15s, background-color .15s;
+        }
+        .role-card:hover { border-color: #D9C4AE; }
+        .role-card:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+        .role-card:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(194,65,12,.16); }
+        .role-card__icon { color: var(--text-muted); display: flex; }
+        .role-card__label { font-size: 13px; font-weight: 600; color: var(--text); }
+        .role-card:has(input:checked) .role-card__icon,
+        .role-card:has(input:checked) .role-card__label { color: var(--primary); }
+
+        /* Password strength bar */
+        .strength-bar { height: 4px; border-radius: 2px; transition: width .3s, background .3s; }
+
+        /* Toast */
+        .toast { animation: slideIn .3s ease; }
+        @keyframes slideIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen flex" style="background:var(--bg)">
+
+    <!-- Desktop: Kolom Kiri — Brand Panel -->
+    <div class="hidden lg:flex flex-col justify-between w-[420px] shrink-0 p-10"
+         style="background:var(--sidebar-bg)">
+
+        <!-- Logo + Nama -->
+        <div>
+            <div class="flex items-center gap-3 mb-12">
+                <?php if (!empty($restaurantLogo) && file_exists(__DIR__ . '/' . $restaurantLogo)): ?>
+                    <div class="w-11 h-11 rounded-xl bg-white/10 overflow-hidden flex items-center justify-center shrink-0">
+                        <img src="<?= e($restaurantLogo) ?>" alt="" class="w-full h-full object-contain p-1">
+                    </div>
+                <?php else: ?>
+                    <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-white/10">
+                        <i data-lucide="utensils-crossed" class="w-5 h-5" style="color:var(--accent)"></i>
+                    </div>
+                <?php endif; ?>
+                <div>
+                    <div class="font-heading font-bold text-white text-sm"><?= e($restaurantName) ?></div>
+                    <div class="text-xs" style="color:#F59F00">KONTIVA Analytics</div>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <h2 class="font-heading font-extrabold text-[2rem] leading-[1.15]" style="color:#fff;text-wrap:balance">
+                    Pantau pengunjung<br>
+                    <span style="color:var(--accent)">secara real-time</span>
+                </h2>
+                <p class="text-sm leading-relaxed" style="color:#a89080">
+                    Sistem penghitung pengunjung berbasis CCTV & AI untuk membantu Anda memahami pola kunjungan dan mengoptimalkan operasional restoran.
+                </p>
+            </div>
+
+            <!-- Feature list -->
+            <div class="mt-10 space-y-3">
+                <?php foreach ([
+                    ['bar-chart-3', 'Dashboard ringkasan pengunjung real-time'],
+                    ['shield-check', 'Data privasi — tidak menyimpan foto wajah'],
+                    ['file-text', 'Ekspor laporan PDF otomatis'],
+                    ['activity', 'Monitoring kesehatan sistem CCTV'],
+                ] as [$icon, $text]): ?>
+                <div class="flex items-center gap-3 text-sm" style="color:#C0A090">
+                    <i data-lucide="<?= $icon ?>" class="w-4 h-4 shrink-0" style="color:var(--accent)"></i>
+                    <?= $text ?>
+                </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+
+        <!-- Footer brand -->
+        <div class="text-xs" style="color:#A89080">
+            © <?= date('Y') ?> <?= e($restaurantName) ?> &middot; UU PDP No. 27/2022
+        </div>
+    </div>
+
+    <!-- Kolom Kanan — Form Login -->
+    <div class="flex-1 flex items-center justify-center p-6 lg:p-12">
+        <div class="w-full max-w-md">
+
+            <!-- Mobile: Brand -->
+            <div class="lg:hidden text-center mb-8">
+                <?php if (!empty($restaurantLogo) && file_exists(__DIR__ . '/' . $restaurantLogo)): ?>
+                <div class="inline-flex w-14 h-14 rounded-xl mb-3 overflow-hidden bg-white">
+                    <img src="<?= e($restaurantLogo) ?>" alt="" class="w-full h-full object-contain p-1.5">
+                </div>
+                <?php else: ?>
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-xl mb-3" style="background:var(--primary)">
+                    <i data-lucide="utensils-crossed" class="w-7 h-7 text-white"></i>
+                </div>
+                <?php endif; ?>
+                <h1 class="font-heading font-black text-2xl" style="color:var(--text)"><?= e($restaurantName) ?></h1>
+                <p class="text-sm mt-1" style="color:var(--text-muted)">KONTIVA — Sistem Analitik Pengunjung</p>
+            </div>
+
+            <!-- Notif sistem -->
+            <?php if ($notif): ?>
+            <div class="toast flex items-center gap-3 p-3.5 rounded-2xl mb-5 text-sm border
+                <?= $notif['type'] === 'warn' ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-blue-50 border-blue-200 text-blue-800' ?>">
+                <i data-lucide="<?= $notif['type'] === 'warn' ? 'alert-triangle' : 'info' ?>" class="w-4 h-4 shrink-0"></i>
+                <span><?= e($notif['text']) ?></span>
+            </div>
+            <?php endif; ?>
+
+            <!-- Error -->
+            <?php if ($error): ?>
+            <div class="toast flex items-center gap-3 p-3.5 rounded-2xl mb-5 text-sm border bg-red-50 border-red-200 text-red-700">
+                <i data-lucide="x-circle" class="w-4 h-4 shrink-0"></i>
+                <span><?= e($error) ?></span>
+            </div>
+            <?php endif; ?>
+
+            <!-- Form Card -->
+            <div class="rounded-2xl p-6 border" style="background:var(--surface);border-color:var(--border);box-shadow:0 1px 2px rgba(31,26,23,.04),0 12px 32px -16px rgba(31,26,23,.18)">
+                <h2 class="font-heading font-bold text-lg mb-1" style="color:var(--text);text-wrap:balance">Masuk ke sistem</h2>
+                <p class="text-sm mb-6" style="color:var(--text-muted)">Pilih peran akun, lalu masukkan kredensial.</p>
+
+                <form method="POST" id="loginForm" class="space-y-4" novalidate>
+                    <?= csrf_field() ?>
+
+                    <!-- Pemilihan Role -->
+                    <div>
+                        <span class="block text-xs font-semibold mb-2" style="color:var(--text)">Masuk sebagai</span>
+                        <div class="grid grid-cols-3 gap-2">
+                            <?php foreach ([
+                                ['owner',     'Owner',  'store'],
+                                ['kasir',     'Admin',  'receipt'],
+                                ['developer', 'Tim IT', 'monitor'],
+                            ] as [$val, $lbl, $icon]): ?>
+                            <label class="role-card">
+                                <input type="radio" name="role_selected" value="<?= $val ?>" class="sr-only"
+                                       <?= $selectedRole === $val ? 'checked' : '' ?>>
+                                <span class="role-card__icon"><i data-lucide="<?= $icon ?>" class="w-4 h-4"></i></span>
+                                <span class="role-card__label"><?= $lbl ?></span>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <!-- Email / Username -->
+                    <div>
+                        <label for="identifier" class="block text-xs font-semibold mb-1.5" style="color:var(--text)">
+                            Email atau Username
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5" style="color:var(--text-muted)">
+                                <i data-lucide="user" class="w-4 h-4"></i>
+                            </span>
+                            <input type="text" id="identifier" name="identifier"
+                                   value="<?= $filledIdentifier ?>"
+                                   autocomplete="username"
+                                   placeholder="email@domain.com atau username"
+                                   class="fld fld--icon" required>
+                        </div>
+                    </div>
+
+                    <!-- Password -->
+                    <div>
+                        <label for="password" class="block text-xs font-semibold mb-1.5" style="color:var(--text)">
+                            Password
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5" style="color:var(--text-muted)">
+                                <i data-lucide="lock" class="w-4 h-4"></i>
+                            </span>
+                            <input type="password" id="password" name="password"
+                                   autocomplete="current-password"
+                                   placeholder="••••••••"
+                                   class="fld fld--icon" style="padding-right:44px" required>
+                            <button type="button" onclick="togglePassword()"
+                                    class="absolute inset-y-0 right-0 flex items-center pr-3.5 transition-colors"
+                                    style="color:var(--text-muted)"
+                                    aria-label="Tampilkan/sembunyikan password">
+                                <i data-lucide="eye" class="w-4 h-4" id="eyeIcon"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Masuk -->
+                    <button type="submit" id="btnSubmit" class="k-btn k-btn--primary w-full" style="padding:11px 16px">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>Masuk</span>
+                    </button>
+
+                    <!-- Link Register -->
+                    <p class="text-center text-sm pt-1" style="color:var(--text-muted)">
+                        Belum punya akun?
+                        <a href="register.php" class="font-semibold underline-offset-2 hover:underline" style="color:var(--primary)">Daftar</a>
                     </p>
                 </form>
             </div>
