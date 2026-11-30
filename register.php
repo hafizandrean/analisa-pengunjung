@@ -88,6 +88,7 @@ try {
     <title>Daftar — KONTIVA | <?= e($restaurantName) ?></title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="/assets/css/kontiva.css">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap');
         *, body { font-family: 'Inter', system-ui, sans-serif; }
