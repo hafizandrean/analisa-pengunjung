@@ -1,3 +1,4 @@
+/* Design pass: unslop was created by Damir Sokolovsky (@heydamir) - https://heydamir.design/unslop (CC BY 4.0) */
 /* ============================================================
    KONTIVA — Design Tokens & Global Styles
    assets/css/kontiva.css
@@ -43,10 +44,10 @@
   --k-sidebar-owner-active:  #E8590C;
 
   /* Sidebar Developer: navy gelap */
-  --k-sidebar-dev-bg:        #0F172A;
-  --k-sidebar-dev-border:    #1E293B;
-  --k-sidebar-dev-text:      #94A3B8;
-  --k-sidebar-dev-active:    #4263EB;
+  --k-sidebar-dev-bg:        #241A15;
+  --k-sidebar-dev-border:    #38291F;
+  --k-sidebar-dev-text:      #C6AB91;
+  --k-sidebar-dev-active:    #C2410C;
 
   /* Radius */
   --k-radius-sm:    8px;
@@ -87,29 +88,38 @@ body {
 h1, h2, h3, h4, h5, h6,
 .font-heading {
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
 }
+
+/* Bobot maksimum 600: Tailwind bold/extrabold/black dilunakkan di area konten */
+#kMain .font-bold, #kMain .font-extrabold, #kMain .font-black { font-weight: 600; }
+
+/* Pil teks (badge) jadi kotak lembut; titik status kosong tetap bulat */
+#kMain .rounded-full:not(:empty) { border-radius: 6px; }
 
 /* Outline tipis pada gambar agar tepinya tidak "kotor" di atas permukaan apa pun */
 img { outline: 1px solid oklch(0 0 0 / .08); outline-offset: -1px; }
 
 /* ---- Layout Utama ---- */
+/* Sidebar & topbar fixed; hanya area konten yang ikut scroll window. */
 .k-layout {
-  display: flex;
   min-height: 100vh;
 }
 
 /* ---- Sidebar ---- */
 .k-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
   width: 240px;
-  flex-shrink: 0;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 45;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  position: sticky;
-  top: 0;
-  transition: transform .3s ease;
+  overflow: hidden;
+  transition: width .25s ease, transform .25s ease;
 }
 
 .k-sidebar--owner {
@@ -129,8 +139,8 @@ img { outline: 1px solid oklch(0 0 0 / .08); outline-offset: -1px; }
 .k-sidebar--owner .k-sidebar__brand { border-bottom-color: var(--k-sidebar-owner-border); }
 .k-sidebar--developer .k-sidebar__brand { border-bottom-color: var(--k-sidebar-dev-border); }
 
-.k-sidebar__nav { flex: 1; padding: 12px; }
-.k-sidebar__footer { padding: 12px; border-top-width: 1px; border-top-style: solid; }
+.k-sidebar__nav { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 12px; }
+.k-sidebar__footer { flex-shrink: 0; padding: 12px; border-top-width: 1px; border-top-style: solid; }
 .k-sidebar--owner .k-sidebar__footer { border-top-color: var(--k-sidebar-owner-border); }
 .k-sidebar--developer .k-sidebar__footer { border-top-color: var(--k-sidebar-dev-border); }
 
@@ -139,10 +149,11 @@ img { outline: 1px solid oklch(0 0 0 / .08); outline-offset: -1px; }
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
+  padding: 8px 12px;
+  min-height: 34px;
   border-radius: var(--k-radius);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   text-decoration: none;
   transition: background-color .15s, color .15s;
   margin-bottom: 2px;
@@ -157,7 +168,7 @@ img { outline: 1px solid oklch(0 0 0 / .08); outline-offset: -1px; }
 .k-sidebar--owner .k-nav-item.active {
   background: var(--k-sidebar-owner-active);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(232,89,12,.3);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
 }
 .k-sidebar--developer .k-nav-item {
   color: var(--k-sidebar-dev-text);
@@ -169,42 +180,45 @@ img { outline: 1px solid oklch(0 0 0 / .08); outline-offset: -1px; }
 .k-sidebar--developer .k-nav-item.active {
   background: var(--k-sidebar-dev-active);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(66,99,235,.3);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
 }
 
 .k-nav-label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  padding: 14px 12px 6px;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 24px 12px 8px;
 }
 .k-sidebar--owner .k-nav-label { color: rgba(212,184,154,.4); }
 .k-sidebar--developer .k-nav-label { color: rgba(148,163,184,.4); }
 
 /* ---- Content Area ---- */
+/* margin-left = lebar sidebar, padding-top = tinggi topbar (keduanya fixed). */
 .k-content {
-  flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 100vh;
-  overflow-x: hidden;
+  margin-left: 240px;
+  padding-top: 60px;
+  transition: margin-left .25s ease;
 }
 
 /* ---- Topbar ---- */
 .k-topbar {
+  position: fixed;
+  top: 0;
+  left: 240px;
+  right: 0;
   height: 60px;
+  z-index: 40;
   background: var(--k-surface);
   border-bottom: 1px solid var(--k-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 24px;
-  position: sticky;
-  top: 0;
-  z-index: 30;
   box-shadow: var(--k-shadow-sm);
+  transition: left .25s ease;
 }
 
 /* Developer role badge */
@@ -213,18 +227,18 @@ img { outline: 1px solid oklch(0 0 0 / .08); outline-offset: -1px; }
   align-items: center;
   gap: 5px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .03em;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 .k-role-badge--owner {
   background: var(--k-primary-soft);
   color: var(--k-primary);
 }
 .k-role-badge--developer {
-  background: #EEF2FF;
-  color: #4263EB;
+  background: #F3EDE6;
+  color: #5A4C41;
 }
 .k-role-badge--kasir {
   background: var(--k-surface-alt, #F4EFE9);
@@ -263,19 +277,21 @@ img { outline: 1px solid oklch(0 0 0 / .08); outline-offset: -1px; }
   min-width: 0;
 }
 .k-stat__label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--k-text-muted);
   display: flex;
   align-items: center;
   gap: 6px;
 }
+.k-stat__value,
+.k-table td,
+[data-figure] { font-variant-numeric: tabular-nums; }
+
 .k-stat__value {
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-size: 28px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--k-text);
   line-height: 1;
 }
@@ -315,7 +331,7 @@ img { outline: 1px solid oklch(0 0 0 / .08); outline-offset: -1px; }
   align-items: center;
   gap: 3px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   padding: 2px 8px;
   border-radius: 999px;
 }
@@ -329,7 +345,7 @@ img { outline: 1px solid oklch(0 0 0 / .08); outline-offset: -1px; }
   align-items: center;
   gap: 5px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   padding: 4px 10px;
   border-radius: 999px;
   border-width: 1px;
@@ -401,9 +417,9 @@ img { outline: 1px solid oklch(0 0 0 / .08); outline-offset: -1px; }
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
 }
 .k-badge--info    { background:#EFF6FF; color:var(--k-info); }
 .k-badge--success { background:#F0FDF4; color:var(--k-success); }
@@ -417,9 +433,7 @@ img { outline: 1px solid oklch(0 0 0 / .08); outline-offset: -1px; }
   padding: 10px 14px;
   text-align: left;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .06em;
-  text-transform: uppercase;
+  font-weight: 500;
   color: var(--k-text-muted);
   background: var(--k-bg);
   border-bottom: 1px solid var(--k-border);
@@ -528,16 +542,86 @@ img { outline: 1px solid oklch(0 0 0 / .08); outline-offset: -1px; }
 .k-bottom-nav__item.active { color: var(--k-primary); }
 .k-bottom-nav__item svg { width: 20px; height: 20px; }
 
+/* ---- Sidebar collapse (rail 72px) — desktop saja ---- */
+@media (min-width: 1024px) {
+  .k-sidebar-backdrop { display: none; }
+  body.k-rail .k-sidebar { width: 72px; }
+  body.k-rail .k-content { margin-left: 72px; }
+  body.k-rail .k-topbar { left: 72px; }
+  body.k-rail .k-brand-text,
+  body.k-rail .k-nav-label,
+  body.k-rail .k-nav-item span,
+  body.k-rail .k-user-meta { display: none; }
+  body.k-rail .k-sidebar__brand { padding-left: 12px; padding-right: 12px; }
+  body.k-rail .k-sidebar__brand > div { justify-content: center; }
+  body.k-rail .k-nav-item { justify-content: center; padding-left: 0; padding-right: 0; }
+  body.k-rail .k-sidebar__footer > div {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px;
+  }
+}
+
 /* ---- Responsive ---- */
 @media (max-width: 1023px) {
-  .k-sidebar { display: none; }
+  /* Sidebar jadi drawer overlay, default tertutup */
+  .k-sidebar {
+    width: 240px;
+    transform: translateX(-100%);
+    box-shadow: var(--k-shadow-lg);
+  }
+  body.k-nav-open .k-sidebar { transform: none; }
+
+  .k-sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 44;
+    background: rgba(31, 26, 23, .45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  body.k-nav-open .k-sidebar-backdrop { opacity: 1; pointer-events: auto; }
+
+  .k-content { margin-left: 0; }
+  .k-topbar { left: 0; }
   .k-bottom-nav { display: block; }
   .k-page { padding: 16px; padding-bottom: 76px; }
   .k-topbar { padding: 0 16px; }
 }
 
 @media (max-width: 639px) {
-  .k-stat__value { font-size: 22px; }
+  .k-stat__value,
+.k-table td,
+[data-figure] { font-variant-numeric: tabular-nums; }
+
+.k-stat__value { font-size: 22px; }
+}
+
+/* ---- Lenis (smooth scroll) ---- */
+/* Wajib dari lenis.css: biarkan body tumbuh, scroll tetap di window. */
+html.lenis, html.lenis body { height: auto; }
+/* Area scroll sendiri tidak boleh diambil alih Lenis. */
+.lenis [data-lenis-prevent] { overscroll-behavior: contain; }
+
+/* ---- Animasi GSAP: judul per kata & hover kartu ---- */
+.k-word { display: inline-block; }
+/* Pakai properti `translate`, bukan `transform`, agar tidak bentrok dengan
+   transform inline yang ditulis GSAP saat animasi masuk. */
+.k-card, .k-stat { transition: box-shadow .16s ease, border-color .16s ease; }
+.k-card:hover, .k-stat:hover { border-color: #E3D2C0; }
+
+/* Kode bahasa pengganti emoji bendera */
+.k-lang-code {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: var(--k-text-muted);
+  border: 1px solid var(--k-border);
+  border-radius: 6px;
+  padding: 2px 6px;
+  line-height: 1.4;
 }
 
 /* ---- Prefers Reduced Motion ---- */

@@ -33,8 +33,8 @@ http_response_code(403);
         </div>
 
         <!-- Error Code -->
-        <div class="text-8xl font-black mb-2" style="color:#E8590C;font-family:'Plus Jakarta Sans',sans-serif">403</div>
-        <h1 class="text-2xl font-bold text-gray-900 mb-2">Akses Ditolak</h1>
+        <div class="text-8xl font-semibold mb-2" style="color:#E8590C;font-family:'Plus Jakarta Sans',sans-serif">403</div>
+        <h1 class="text-2xl font-semibold text-gray-900 mb-2">Akses Ditolak</h1>
         <p class="text-gray-500 mb-8 text-sm leading-relaxed">
             Anda tidak memiliki izin untuk mengakses halaman ini.<br>
             <?php if ($user): ?>

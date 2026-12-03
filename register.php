@@ -144,11 +144,11 @@ try {
                 </div>
                 <?php endif; ?>
                 <div>
-                    <div class="font-heading font-bold text-white text-sm"><?= e($restaurantName) ?></div>
+                    <div class="font-heading font-semibold text-white text-sm"><?= e($restaurantName) ?></div>
                     <div class="text-xs" style="color:#F59F00">KONTIVA Analytics</div>
                 </div>
             </div>
-            <h2 class="font-heading font-extrabold text-[2rem] leading-[1.15] text-white mb-4" style="text-wrap:balance">
+            <h2 class="font-heading font-semibold text-[2rem] leading-[1.15] text-white mb-4" style="text-wrap:balance">
                 Bergabung<br>dengan <span style="color:var(--accent)">KONTIVA</span>
             </h2>
             <p class="text-sm leading-relaxed" style="color:#a89080">
@@ -180,7 +180,7 @@ try {
                     <i data-lucide="scan-line" class="w-7 h-7 text-white"></i>
                 </div>
                 <?php endif; ?>
-                <h1 class="font-heading font-black text-2xl" style="color:var(--text)"><?= e($restaurantName) ?></h1>
+                <h1 class="font-heading font-semibold text-2xl" style="color:var(--text)"><?= e($restaurantName) ?></h1>
             </div>
 
             <?php if ($success): ?>
@@ -188,7 +188,7 @@ try {
                 <div class="inline-flex items-center justify-center w-16 h-16 rounded-xl mb-4" style="background:#DCFCE7">
                     <i data-lucide="check" class="w-8 h-8" style="color:#2F9E44"></i>
                 </div>
-                <h2 class="font-heading font-bold text-lg mb-2" style="color:var(--text)">Akun berhasil dibuat</h2>
+                <h2 class="font-heading font-semibold text-lg mb-2" style="color:var(--text)">Akun berhasil dibuat</h2>
                 <p class="text-sm mb-6" style="color:var(--text-muted)">
                     Silakan login dengan email dan password yang baru Anda buat.
                 </p>
@@ -207,7 +207,7 @@ try {
             <?php endif; ?>
 
             <div class="rounded-2xl p-6 border" style="background:var(--surface);border-color:var(--border);box-shadow:0 1px 2px rgba(31,26,23,.04),0 12px 32px -16px rgba(31,26,23,.18)">
-                <h2 class="font-heading font-bold text-lg mb-1" style="color:var(--text);text-wrap:balance">Daftar akun</h2>
+                <h2 class="font-heading font-semibold text-lg mb-1" style="color:var(--text);text-wrap:balance">Daftar akun</h2>
                 <p class="text-sm mb-6" style="color:var(--text-muted)">Pilih peran, lalu isi email dan password.</p>
 
                 <form method="POST" class="space-y-4" novalidate>

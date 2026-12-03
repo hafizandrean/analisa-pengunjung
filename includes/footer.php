@@ -48,6 +48,11 @@
     <!-- Toast Container -->
     <div class="k-toast-container" id="kToastContainer" aria-live="polite" aria-atomic="false"></div>
 
+    <!-- Vendor: GSAP + ScrollTrigger + Lenis (file dist dari node_modules, tanpa bundler) -->
+    <script src="/node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="/node_modules/gsap/dist/ScrollTrigger.min.js"></script>
+    <script src="/node_modules/lenis/dist/lenis.min.js"></script>
+
     <!-- Scripts -->
     <script>
     // ---- Real-time clock ----
@@ -84,6 +89,114 @@
         container.appendChild(toast);
         setTimeout(() => toast.remove(), duration);
     }
+
+    // ---- Sidebar toggle: desktop = rail 72px (persist), mobile = drawer overlay ----
+    (function() {
+        const body     = document.body;
+        const toggle   = document.getElementById('kSidebarToggle');
+        const backdrop = document.getElementById('kSidebarBackdrop');
+        if (!toggle) return;
+
+        const isMobile = () => window.innerWidth < 1024;
+        const sync = () => toggle.setAttribute('aria-expanded',
+            String(isMobile() ? body.classList.contains('k-nav-open') : !body.classList.contains('k-rail')));
+
+        function flip() {
+            if (isMobile()) {
+                body.classList.toggle('k-nav-open');
+            } else {
+                const rail = body.classList.toggle('k-rail');
+                try { localStorage.setItem('kSidebarCollapsed', rail ? '1' : '0'); } catch (e) {}
+            }
+            sync();
+        }
+
+        toggle.addEventListener('click', flip);
+        if (backdrop) backdrop.addEventListener('click', flip);
+
+        // Esc menutup drawer mobile
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && isMobile() && body.classList.contains('k-nav-open')) flip();
+        });
+
+        // Resize melewati breakpoint: bersihkan state milik mode lain
+        let wasMobile = isMobile();
+        window.addEventListener('resize', () => {
+            const nowMobile = isMobile();
+            if (nowMobile !== wasMobile) {
+                body.classList.remove(nowMobile ? 'k-rail' : 'k-nav-open');
+                wasMobile = nowMobile;
+            }
+            sync();
+        });
+
+        sync();
+    })();
+
+    // ---- Lenis smooth scroll (SATU instance untuk seluruh aplikasi) ----
+    // Sinkron ScrollTrigger sesuai dokumentasi Lenis. Sidebar & topbar fixed tidak terpengaruh.
+    (function() {
+        if (typeof Lenis === 'undefined' || typeof gsap === 'undefined') return;
+        // Hormati prefers-reduced-motion: pakai scroll native.
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const lenis = new Lenis({ autoRaf: false });
+        window.kLenis = lenis;
+
+        if (typeof ScrollTrigger !== 'undefined') {
+            gsap.registerPlugin(ScrollTrigger);
+            lenis.on('scroll', ScrollTrigger.update);
+        }
+        gsap.ticker.add(t => lenis.raf(t * 1000));
+        gsap.ticker.lagSmoothing(0);
+    })();
+
+    // ---- GSAP + ScrollTrigger: judul per kata & kartu masuk bertahap ----
+    // Tanpa CSS opacity:0 → konten tetap terlihat kalau JS/GSAP gagal dimuat.
+    (function() {
+        if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        gsap.registerPlugin(ScrollTrigger);
+
+        // 1) Judul halaman: pecah per kata (splitter sendiri, bukan SplitText)
+        const title = document.querySelector('#kMain h2');
+        if (title && !title.children.length) {
+            const text = title.textContent.trim();
+            const words = text.split(/\s+/);
+            title.setAttribute('aria-label', text);
+            title.textContent = '';
+            words.forEach((word, i) => {
+                const span = document.createElement('span');
+                span.className = 'k-word';
+                span.textContent = word;
+                span.setAttribute('aria-hidden', 'true');
+                title.appendChild(span);
+                if (i < words.length - 1) title.appendChild(document.createTextNode(' '));
+            });
+            gsap.from(title.querySelectorAll('.k-word'), {
+                y: 14, opacity: 0, duration: .5, ease: 'power2.out', stagger: .045,
+                scrollTrigger: { trigger: title, start: 'top 92%', once: true }
+            });
+        }
+
+        // 2) Kartu: fade + naik sedikit, bertahap (stagger) saat masuk viewport.
+        //    Elemen tersembunyi (modal tertutup) dilewati.
+        //    Set awal hanya dijalankan bila GSAP ada → tanpa JS konten tetap terlihat.
+        const cards = Array.from(document.querySelectorAll('#kMain .k-card, #kMain .k-stat'))
+            .filter(el => el.offsetParent !== null);
+
+        if (cards.length) {
+            gsap.set(cards, { y: 12, opacity: 0 });
+            ScrollTrigger.batch(cards, {
+                start: 'top 92%',
+                once: true,
+                onEnter: batch => gsap.to(batch, {
+                    y: 0, opacity: 1, duration: .45, ease: 'power2.out', stagger: .06, overwrite: true
+                })
+            });
+        }
+    })();
 
     // ---- Lucide icons ----
     if (typeof lucide !== 'undefined') lucide.createIcons();

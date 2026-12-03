@@ -14,7 +14,7 @@ include __DIR__ . '/includes/header.php';
 <div class="space-y-5">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-            <h2 class="text-xl font-heading font-bold" style="color:var(--k-text)">Kelola Akun</h2>
+            <h2 class="text-xl font-heading font-semibold" style="color:var(--k-text)">Kelola Akun</h2>
             <p class="text-sm mt-0.5" style="color:var(--k-text-muted)">Kelola pengguna sistem KONTIVA</p>
         </div>
         <a href="register.php" class="k-btn k-btn--primary k-btn--sm">
@@ -30,13 +30,13 @@ include __DIR__ . '/includes/header.php';
                     <i data-lucide="key" class="w-5 h-5 text-green-600"></i>
                 </div>
                 <div>
-                    <div class="font-heading font-bold text-sm">Password Sementara</div>
+                    <div class="font-heading font-semibold text-sm">Password Sementara</div>
                     <div class="text-xs" style="color:var(--k-text-muted)">Tampilkan sekali kepada pengguna</div>
                 </div>
             </div>
-            <div id="tempPassDisplay" class="font-mono text-lg font-bold text-center py-3 rounded-xl mb-4"
+            <div id="tempPassDisplay" class="font-mono text-lg font-semibold text-center py-3 rounded-xl mb-4"
                  style="background:var(--k-bg);border:2px dashed var(--k-border);color:var(--k-primary);letter-spacing:.1em"></div>
-            <p class="text-xs mb-4" style="color:var(--k-text-muted)">⚠ Salin password ini sekarang. Tidak akan ditampilkan lagi setelah modal ini ditutup.</p>
+            <p class="text-xs mb-4" style="color:var(--k-text-muted)">Salin password ini sekarang. Tidak akan ditampilkan lagi setelah modal ini ditutup.</p>
             <div class="flex gap-2">
                 <button onclick="navigator.clipboard?.writeText(document.getElementById('tempPassDisplay').textContent);showToast('Password disalin!','success')"
                         class="k-btn k-btn--secondary flex-1 k-btn--sm">

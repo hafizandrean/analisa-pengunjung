@@ -89,7 +89,7 @@ include __DIR__ . '/includes/header.php';
 <!-- Title & Action Buttons -->
 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div>
-        <h2 class="text-2xl font-bold tracking-tight text-slate-900"><?= __('hist_title') ?></h2>
+        <h2 class="text-2xl font-semibold tracking-tight text-slate-900"><?= __('hist_title') ?></h2>
         <p class="text-xs text-slate-500 mt-1"><?= __('hist_subtitle') ?></p>
     </div>
 
@@ -122,18 +122,18 @@ include __DIR__ . '/includes/header.php';
     <form method="GET" action="history.php" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
         <!-- Rentang Tanggal -->
         <div>
-            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Dari Tanggal</label>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Dari Tanggal</label>
             <input type="date" name="from" value="<?= e($from) ?>"
                    class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
         </div>
         <div>
-            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Sampai Tanggal</label>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Sampai Tanggal</label>
             <input type="date" name="to" value="<?= e($to) ?>"
                    class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
         </div>
         <!-- Filter Arah -->
         <div>
-            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1"><?= __('filter_direction') ?></label>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1"><?= __('filter_direction') ?></label>
             <select name="direction" onchange="this.form.submit()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                 <option value=""><?= __('all_directions') ?></option>
                 <option value="IN" <?= $direction === 'IN' ? 'selected' : '' ?>><?= __('dir_in_only') ?></option>
@@ -143,7 +143,7 @@ include __DIR__ . '/includes/header.php';
 
         <!-- Filter Kamera -->
         <div>
-            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1"><?= __('filter_cctv_cam') ?></label>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1"><?= __('filter_cctv_cam') ?></label>
             <select name="camera_id" onchange="this.form.submit()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                 <option value="all"><?= __('all_cameras') ?></option>
                 <?php foreach ($cameras as $cam): ?>
@@ -156,7 +156,7 @@ include __DIR__ . '/includes/header.php';
 
         <!-- Pencarian Kata Kunci -->
         <div>
-            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1"><?= __('filter_search') ?></label>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1"><?= __('filter_search') ?></label>
             <input type="text" name="search" value="<?= htmlspecialchars($search) ?>" placeholder="<?= __('search_placeholder') ?>"
                    class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
         </div>
@@ -183,7 +183,7 @@ include __DIR__ . '/includes/header.php';
     <div class="overflow-x-auto">
         <table class="w-full text-left text-xs">
             <thead>
-                <tr class="bg-slate-50/80 border-b border-slate-100 text-slate-500 uppercase font-semibold text-[10px]">
+                <tr class="bg-slate-50/80 border-b border-slate-100 text-slate-500 font-semibold text-[10px]">
                     <th class="py-3 px-4"><?= __('th_visit_time') ?></th>
                     <th class="py-3 px-4"><?= __('th_cctv_name') ?></th>
                     <th class="py-3 px-4"><?= __('th_cross_direction') ?></th>
@@ -212,11 +212,11 @@ include __DIR__ . '/includes/header.php';
                             <td class="py-3 px-4">
                                 <?php if ($r['direction'] === 'IN'): ?>
                                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i> <?= __('badge_in') ?> (IN)
+                                        <i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i> <?= __('badge_in') ?>
                                     </span>
                                 <?php else: ?>
                                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                                        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> <?= __('badge_out') ?> (OUT)
+                                        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> <?= __('badge_out') ?>
                                     </span>
                                 <?php endif; ?>
                             </td>
@@ -229,7 +229,7 @@ include __DIR__ . '/includes/header.php';
                                 </span>
                             </td>
                             <td class="py-3 px-4 text-center">
-                                <span class="text-[10px] font-semibold text-slate-500 uppercase bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
+                                <span class="text-[10px] font-semibold text-slate-500 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
                                     <?= htmlspecialchars($r['source_mode']) ?>
                                 </span>
                             </td>

@@ -119,12 +119,12 @@ try {
         h1, h2, h3, .font-heading { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
 
         :root {
-            --primary: #C2410C;
-            --primary-hover: #9A3412;
+            --primary: #B23C0B;
+            --primary-hover: #93300A;
             --primary-soft: #FFEDD5;
             --accent: #F59F00;
             --sidebar-bg: #2B1F18;
-            --faint: #8A7566;
+            --faint: #7A6A5C;
             --bg: #FFF8F0;
             --surface: #FFFFFF;
             --border: #F0E2D2;
@@ -135,11 +135,11 @@ try {
         /* Field: satu gaya untuk semua input, focus state nyata */
         .fld {
             width: 100%; padding: 10px 14px; border-radius: 8px;
-            border: 1px solid var(--border); background: var(--surface);
+            border: 1px solid #DFCDB8; background: var(--surface);
             color: var(--text); font-size: 14px;
             transition: border-color .15s, box-shadow .15s;
         }
-        .fld::placeholder { color: var(--faint); }
+        .fld::placeholder { color: #7A6A5C; }
         .fld:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(194,65,12,.14); }
         .fld--icon { padding-left: 38px; }
 
@@ -147,7 +147,7 @@ try {
         .role-card {
             display: flex; align-items: center; gap: 8px;
             padding: 10px 12px; border-radius: 8px;
-            border: 1px solid var(--border); background: var(--surface);
+            border: 1px solid #DFCDB8; background: var(--surface);
             cursor: pointer; user-select: none;
             transition: border-color .15s, background-color .15s;
         }
@@ -155,9 +155,9 @@ try {
         .role-card:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
         .role-card:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(194,65,12,.16); }
         .role-card__icon { color: var(--text-muted); display: flex; }
-        .role-card__label { font-size: 13px; font-weight: 600; color: var(--text); }
+        .role-card__label { font-size: 13px; font-weight: 500; color: var(--text); }
         .role-card:has(input:checked) .role-card__icon,
-        .role-card:has(input:checked) .role-card__label { color: var(--primary); }
+        .role-card:has(input:checked) .role-card__label { color: #7C2D06; }
 
         /* Password strength bar */
         .strength-bar { height: 4px; border-radius: 2px; transition: width .3s, background .3s; }
@@ -167,15 +167,15 @@ try {
         @keyframes slideIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
     </style>
 </head>
-<body class="min-h-screen flex" style="background:var(--bg)">
+<body class="min-h-[100dvh] flex" style="background:var(--bg)">
 
     <!-- Desktop: Kolom Kiri — Brand Panel -->
-    <div class="hidden lg:flex flex-col justify-between w-[420px] shrink-0 p-10"
+    <div class="hidden lg:flex flex-col justify-center gap-14 w-[420px] shrink-0 p-10"
          style="background:var(--sidebar-bg)">
 
         <!-- Logo + Nama -->
         <div>
-            <div class="flex items-center gap-3 mb-12">
+            <div class="flex items-center gap-3">
                 <?php if (!empty($restaurantLogo) && file_exists(__DIR__ . '/' . $restaurantLogo)): ?>
                     <div class="w-11 h-11 rounded-xl bg-white/10 overflow-hidden flex items-center justify-center shrink-0">
                         <img src="<?= e($restaurantLogo) ?>" alt="" class="w-full h-full object-contain p-1">
@@ -186,30 +186,29 @@ try {
                     </div>
                 <?php endif; ?>
                 <div>
-                    <div class="font-heading font-bold text-white text-sm"><?= e($restaurantName) ?></div>
-                    <div class="text-xs" style="color:#F59F00">KONTIVA Analytics</div>
+                    <div class="font-heading font-semibold text-white text-sm"><?= e($restaurantName) ?></div>
+                    <div class="text-xs" style="color:#C6AB91">KONTIVA Analytics</div>
                 </div>
             </div>
 
             <div class="space-y-6">
-                <h2 class="font-heading font-extrabold text-[2rem] leading-[1.15]" style="color:#fff;text-wrap:balance">
-                    Pantau pengunjung<br>
-                    <span style="color:var(--accent)">secara real-time</span>
+                <h2 class="font-heading font-semibold text-[1.75rem] leading-[1.2]" style="color:#fff;text-wrap:balance">
+                    Pantau pengunjung<br>secara real-time
                 </h2>
-                <p class="text-sm leading-relaxed" style="color:#a89080">
+                <p class="text-sm leading-relaxed" style="color:#B9A493">
                     Sistem penghitung pengunjung berbasis CCTV & AI untuk membantu Anda memahami pola kunjungan dan mengoptimalkan operasional restoran.
                 </p>
             </div>
 
             <!-- Feature list -->
-            <div class="mt-10 space-y-3">
+            <div class="mt-8 space-y-3">
                 <?php foreach ([
-                    ['bar-chart-3', 'Dashboard ringkasan pengunjung real-time'],
-                    ['shield-check', 'Data privasi — tidak menyimpan foto wajah'],
-                    ['file-text', 'Ekspor laporan PDF otomatis'],
-                    ['activity', 'Monitoring kesehatan sistem CCTV'],
+                    ['bar-chart-3', 'Ringkasan pengunjung per jam'],
+                    ['shield-check', 'Tidak menyimpan foto wajah'],
+                    ['file-text', 'Ekspor laporan PDF'],
+                    ['activity', 'Status kamera dan worker AI'],
                 ] as [$icon, $text]): ?>
-                <div class="flex items-center gap-3 text-sm" style="color:#C0A090">
+                <div class="flex items-center gap-3 text-sm" style="color:#CDBAA8">
                     <i data-lucide="<?= $icon ?>" class="w-4 h-4 shrink-0" style="color:var(--accent)"></i>
                     <?= $text ?>
                 </div>
@@ -218,13 +217,13 @@ try {
         </div>
 
         <!-- Footer brand -->
-        <div class="text-xs" style="color:#A89080">
-            © <?= date('Y') ?> <?= e($restaurantName) ?> &middot; UU PDP No. 27/2022
+        <div class="text-xs" style="color:#B9A493">
+            © <?= date('Y') ?> <?= e($restaurantName) ?>
         </div>
     </div>
 
     <!-- Kolom Kanan — Form Login -->
-    <div class="flex-1 flex items-center justify-center p-6 lg:p-12">
+    <div class="flex-1 flex flex-col items-center justify-center gap-4 p-6 lg:p-12">
         <div class="w-full max-w-md">
 
             <!-- Mobile: Brand -->
@@ -238,7 +237,7 @@ try {
                     <i data-lucide="utensils-crossed" class="w-7 h-7 text-white"></i>
                 </div>
                 <?php endif; ?>
-                <h1 class="font-heading font-black text-2xl" style="color:var(--text)"><?= e($restaurantName) ?></h1>
+                <h1 class="font-heading font-semibold text-2xl" style="color:var(--text)"><?= e($restaurantName) ?></h1>
                 <p class="text-sm mt-1" style="color:var(--text-muted)">KONTIVA — Sistem Analitik Pengunjung</p>
             </div>
 
@@ -261,15 +260,15 @@ try {
 
             <!-- Form Card -->
             <div class="rounded-2xl p-6 border" style="background:var(--surface);border-color:var(--border);box-shadow:0 1px 2px rgba(31,26,23,.04),0 12px 32px -16px rgba(31,26,23,.18)">
-                <h2 class="font-heading font-bold text-lg mb-1" style="color:var(--text);text-wrap:balance">Masuk ke sistem</h2>
-                <p class="text-sm mb-6" style="color:var(--text-muted)">Pilih peran akun, lalu masukkan kredensial.</p>
+                <h2 class="font-heading font-semibold text-lg mb-1" style="color:var(--text);text-wrap:balance">Masuk ke sistem</h2>
+                
 
-                <form method="POST" id="loginForm" class="space-y-4" novalidate>
+                <form method="POST" id="loginForm" class="space-y-5" novalidate>
                     <?= csrf_field() ?>
 
                     <!-- Pemilihan Role -->
                     <div>
-                        <span class="block text-xs font-semibold mb-2" style="color:var(--text)">Masuk sebagai</span>
+                        <span class="block text-xs font-medium mb-2" style="color:var(--text)">Masuk sebagai</span>
                         <div class="grid grid-cols-3 gap-2">
                             <?php foreach ([
                                 ['owner',     'Owner',  'store'],
@@ -288,7 +287,7 @@ try {
 
                     <!-- Email / Username -->
                     <div>
-                        <label for="identifier" class="block text-xs font-semibold mb-1.5" style="color:var(--text)">
+                        <label for="identifier" class="block text-xs font-medium mb-1.5" style="color:var(--text)">
                             Email atau Username
                         </label>
                         <div class="relative">
@@ -305,7 +304,7 @@ try {
 
                     <!-- Password -->
                     <div>
-                        <label for="password" class="block text-xs font-semibold mb-1.5" style="color:var(--text)">
+                        <label for="password" class="block text-xs font-medium mb-1.5" style="color:var(--text)">
                             Password
                         </label>
                         <div class="relative">
@@ -334,14 +333,14 @@ try {
                     <!-- Link Register -->
                     <p class="text-center text-sm pt-1" style="color:var(--text-muted)">
                         Belum punya akun?
-                        <a href="register.php" class="font-semibold underline-offset-2 hover:underline" style="color:var(--primary)">Daftar</a>
+                        <a href="register.php" class="font-medium underline-offset-2 hover:underline" style="color:var(--primary)">Daftar</a>
                     </p>
                 </form>
             </div>
 
             <!-- Footer -->
             <p class="text-center text-xs mt-6" style="color:var(--text-muted)">
-                Data bersifat agregat — tidak menyimpan citra pengunjung (UU PDP No. 27/2022)
+                Data agregat, tanpa citra pengunjung (UU PDP No. 27/2022)
             </p>
         </div>
     </div>
