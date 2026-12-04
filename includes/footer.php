@@ -70,6 +70,17 @@
         updateClock();
     })();
 
+    // ---- Token tema untuk grafik (Chart.js tidak bisa memakai var() langsung) ----
+    window.kTheme = function() {
+        const s = getComputedStyle(document.documentElement);
+        const v = n => s.getPropertyValue(n).trim();
+        return {
+            in: v('--k-chart-in'), out: v('--k-chart-out'), grid: v('--k-chart-grid'),
+            text: v('--k-text'), muted: v('--k-text-muted'), accent: v('--k-primary-ink'),
+            surface: v('--k-surface')
+        };
+    };
+
     // ---- Toast helper (global) ----
     function showToast(message, type = 'info', duration = 3500) {
         const container = document.getElementById('kToastContainer');
@@ -84,6 +95,152 @@
         container.appendChild(toast);
         setTimeout(() => toast.remove(), duration);
     }
+
+    // ---- Sidebar: satu tombol di kanan atas sidebar (desktop = rail, mobile = tutup drawer),
+    //      satu hamburger di topbar yang hanya tampil saat sidebar jadi drawer. ----
+    (function() {
+        const body     = document.body;
+        const toggle   = document.getElementById('kSidebarToggle');   // di dalam sidebar
+        const menu     = document.getElementById('kNavToggle');       // topbar, mobile
+        const backdrop = document.getElementById('kSidebarBackdrop');
+        if (!toggle) return;
+
+        const isMobile = () => window.innerWidth < 1024;
+        const sync = () => {
+            const open = isMobile() ? body.classList.contains('k-nav-open') : !body.classList.contains('k-rail');
+            toggle.setAttribute('aria-expanded', String(open));
+            toggle.setAttribute('aria-label', open ? 'Perkecil menu' : 'Perbesar menu');
+            if (menu) {
+                menu.setAttribute('aria-expanded', String(body.classList.contains('k-nav-open')));
+                menu.setAttribute('aria-label', body.classList.contains('k-nav-open') ? 'Tutup menu' : 'Buka menu');
+            }
+        };
+
+        function flip() {
+            if (isMobile()) {
+                body.classList.toggle('k-nav-open');
+            } else {
+                const rail = body.classList.toggle('k-rail');
+                try { localStorage.setItem('kSidebarCollapsed', rail ? '1' : '0'); } catch (e) {}
+            }
+            sync();
+        }
+
+        toggle.addEventListener('click', flip);
+        if (menu) menu.addEventListener('click', flip);
+        if (backdrop) backdrop.addEventListener('click', flip);
+
+        // Esc menutup drawer mobile
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && isMobile() && body.classList.contains('k-nav-open')) flip();
+        });
+
+        // Resize melewati breakpoint: bersihkan state milik mode lain
+        let wasMobile = isMobile();
+        window.addEventListener('resize', () => {
+            const nowMobile = isMobile();
+            if (nowMobile !== wasMobile) {
+                body.classList.remove(nowMobile ? 'k-rail' : 'k-nav-open');
+                wasMobile = nowMobile;
+            }
+            sync();
+        });
+
+        sync();
+    })();
+
+    // ---- Lenis smooth scroll (SATU instance untuk seluruh aplikasi) ----
+    // Sinkron ScrollTrigger sesuai dokumentasi Lenis. Sidebar & topbar fixed tidak terpengaruh.
+    (function() {
+        if (typeof Lenis === 'undefined' || typeof gsap === 'undefined') return;
+        // Hormati prefers-reduced-motion: pakai scroll native.
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const lenis = new Lenis({ autoRaf: false });
+        window.kLenis = lenis;
+
+        if (typeof ScrollTrigger !== 'undefined') {
+            gsap.registerPlugin(ScrollTrigger);
+            lenis.on('scroll', ScrollTrigger.update);
+        }
+        gsap.ticker.add(t => lenis.raf(t * 1000));
+        gsap.ticker.lagSmoothing(0);
+    })();
+
+    // ---- GSAP + ScrollTrigger: judul per kata & kartu masuk bertahap ----
+    // Tanpa CSS opacity:0 → konten tetap terlihat kalau JS/GSAP gagal dimuat.
+    (function() {
+        if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        gsap.registerPlugin(ScrollTrigger);
+
+        // 1) Judul halaman: pecah per kata (splitter sendiri, bukan SplitText)
+        const title = document.querySelector('#kMain h2');
+        if (title && !title.children.length) {
+            const text = title.textContent.trim();
+            const words = text.split(/\s+/);
+            title.setAttribute('aria-label', text);
+            title.textContent = '';
+            words.forEach((word, i) => {
+                const span = document.createElement('span');
+                span.className = 'k-word';
+                span.textContent = word;
+                span.setAttribute('aria-hidden', 'true');
+                title.appendChild(span);
+                if (i < words.length - 1) title.appendChild(document.createTextNode(' '));
+            });
+            gsap.from(title.querySelectorAll('.k-word'), {
+                y: 14, opacity: 0, duration: .5, ease: 'power2.out', stagger: .045,
+                scrollTrigger: { trigger: title, start: 'top 92%', once: true }
+            });
+        }
+
+        // 2) Kartu: fade + naik sedikit, bertahap (stagger) saat masuk viewport.
+        //    Elemen tersembunyi (modal tertutup) dilewati.
+        //    Set awal hanya dijalankan bila GSAP ada → tanpa JS konten tetap terlihat.
+        const cards = Array.from(document.querySelectorAll('#kMain .k-card, #kMain .k-stat'))
+            .filter(el => el.offsetParent !== null);
+
+        if (cards.length) {
+            gsap.set(cards, { y: 12, opacity: 0 });
+            ScrollTrigger.batch(cards, {
+                start: 'top 92%',
+                once: true,
+                onEnter: batch => gsap.to(batch, {
+                    y: 0, opacity: 1, duration: .45, ease: 'power2.out', stagger: .06, overwrite: true
+                })
+            });
+        }
+    })();
+
+    // ---- Tema terang/gelap ----
+    (function() {
+        const root   = document.documentElement;
+        const toggle = document.getElementById('kThemeToggle');
+        const mq     = window.matchMedia('(prefers-color-scheme: dark)');
+
+        function apply(theme, persist) {
+            root.dataset.theme = theme;
+            if (persist) { try { localStorage.setItem('kontiva-theme', theme); } catch (e) {} }
+            if (toggle) toggle.setAttribute('aria-pressed', String(theme === 'dark'));
+            // Grafik menggambar ulang saat tema berubah
+            window.dispatchEvent(new CustomEvent('kontiva:themechange', { detail: { theme } }));
+        }
+
+        if (toggle) toggle.addEventListener('click', () => {
+            apply(root.dataset.theme === 'dark' ? 'light' : 'dark', true);
+        });
+
+        // Ikut selera OS selama pengguna belum memilih sendiri
+        mq.addEventListener('change', e => {
+            let saved = null;
+            try { saved = localStorage.getItem('kontiva-theme'); } catch (err) {}
+            if (!saved) apply(e.matches ? 'dark' : 'light', false);
+        });
+
+        apply(root.dataset.theme === 'dark' ? 'dark' : 'light', false);
+    })();
 
     // ---- Lucide icons ----
     if (typeof lucide !== 'undefined') lucide.createIcons();

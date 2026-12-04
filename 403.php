@@ -19,23 +19,25 @@ http_response_code(403);
     <title>403 — Akses Ditolak | KONTIVA</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="/assets/css/kontiva.css">
+    <?php include __DIR__ . '/includes/theme_boot.php'; ?>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500&display=swap');
         body { font-family: 'Inter', system-ui, sans-serif; }
         h1,h2,h3 { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
     </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4" style="background:#FFF8F0">
+<body class="min-h-screen flex items-center justify-center p-4" style="background:var(--k-bg)">
     <div class="max-w-md w-full text-center">
         <!-- Icon -->
-        <div class="inline-flex items-center justify-center w-24 h-24 rounded-2xl mb-6" style="background:#FFE8CC">
-            <i data-lucide="shield-off" class="w-12 h-12" style="color:#E8590C"></i>
+        <div class="inline-flex items-center justify-center w-24 h-24 rounded-lg mb-6" style="background:var(--k-primary-soft)">
+            <i data-lucide="shield-off" class="w-12 h-12" style="color:var(--k-primary-ink)"></i>
         </div>
 
         <!-- Error Code -->
-        <div class="text-8xl font-black mb-2" style="color:#E8590C;font-family:'Plus Jakarta Sans',sans-serif">403</div>
-        <h1 class="text-2xl font-bold text-gray-900 mb-2">Akses Ditolak</h1>
-        <p class="text-gray-500 mb-8 text-sm leading-relaxed">
+        <div class="text-8xl font-semibold mb-2" style="color:var(--k-primary-ink);font-family:'Plus Jakarta Sans',sans-serif">403</div>
+        <h1 class="text-2xl font-semibold mb-2" style="color:var(--k-text)">Akses Ditolak</h1>
+        <p class="mb-8 text-sm leading-relaxed" style="color:var(--k-text-muted)">
             Anda tidak memiliki izin untuk mengakses halaman ini.<br>
             <?php if ($user): ?>
                 Akun Anda (<strong><?= htmlspecialchars($user['full_name'] ?? $user['email'] ?? '') ?></strong>)
@@ -49,21 +51,21 @@ http_response_code(403);
         <div class="flex flex-col sm:flex-row gap-3 justify-center">
             <?php if ($user): ?>
                 <a href="<?= $backUrl ?>"
-                   class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl text-white font-semibold text-sm transition"
-                   style="background:#E8590C">
+                   class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg text-white font-semibold text-sm transition"
+                   style="background:var(--k-primary)">
                     <i data-lucide="home" class="w-4 h-4"></i>
                     Kembali ke Dashboard
                 </a>
             <?php endif; ?>
             <a href="login.php"
-               class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl font-semibold text-sm transition-colors border"
-               style="background:#fff;border-color:#F0E2D2;color:#6B5E55">
+               class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-semibold text-sm transition-colors border"
+               style="background:var(--k-surface);border-color:var(--k-border);color:var(--k-text-muted)">
                 <i data-lucide="log-in" class="w-4 h-4"></i>
                 <?= $user ? 'Ganti Akun' : 'Login' ?>
             </a>
         </div>
 
-        <p class="mt-8 text-xs" style="color:#6B5E55">KONTIVA — Ayam Bang Jungko Visitor Analytics</p>
+        <p class="mt-8 text-xs" style="color:var(--k-text-muted)">KONTIVA — Ayam Bang Jungko Visitor Analytics</p>
     </div>
     <script>lucide.createIcons();</script>
 </body>

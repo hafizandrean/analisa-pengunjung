@@ -194,6 +194,7 @@ include __DIR__ . '/includes/header.php';
 
 <script>
 document.addEventListener('DOMContentLoaded', async function() {
+    const t = window.kTheme();
     try {
         const dateParam = '<?= $selectedDate ?>';
         const res = await fetch(`api/analytics.php?type=hourly&date=${dateParam}`);
@@ -204,7 +205,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         const ins = data.map(d => d.count_in);
 
         const ctx = document.getElementById('analyticsHourlyChart').getContext('2d');
-        new Chart(ctx, {
+        const chart = new Chart(ctx, {
             type: 'line',
             data: {
                 labels: labels,
@@ -212,19 +213,19 @@ document.addEventListener('DOMContentLoaded', async function() {
                     {
                         label: '<?= __('legend_total_traffic') ?>',
                         data: totals,
-                        borderColor: '#f97316',
-                        backgroundColor: 'rgba(249, 115, 22, 0.1)',
-                        fill: true,
-                        tension: 0.4,
-                        borderWidth: 2.5,
-                        pointBackgroundColor: '#ea580c',
-                        pointRadius: 4
+                        borderColor: t.in,
+                        backgroundColor: 'transparent',
+                        fill: false,
+                        tension: 0.3,
+                        borderWidth: 2,
+                        pointBackgroundColor: t.in,
+                        pointRadius: 3
                     },
                     {
                         label: '<?= __('legend_visitors_in') ?>',
                         data: ins,
-                        borderColor: '#10b981',
-                        borderDash: [5, 5],
+                        borderColor: t.out,
+                        borderDash: [4, 4],
                         borderWidth: 2,
                         fill: false,
                         tension: 0.3,
@@ -238,14 +239,27 @@ document.addEventListener('DOMContentLoaded', async function() {
                 plugins: {
                     legend: {
                         position: 'top',
-                        labels: { boxWidth: 12, font: { size: 11 } }
+                        labels: { boxWidth: 10, boxHeight: 10, color: t.muted, font: { size: 11 } }
                     }
                 },
                 scales: {
-                    x: { grid: { display: false } },
-                    y: { beginAtZero: true, grid: { color: '#f1f5f9' } }
+                    x: { grid: { display: false }, ticks: { color: t.muted } },
+                    y: { beginAtZero: true, grid: { color: t.grid }, ticks: { color: t.muted } }
                 }
             }
+        });
+
+        // Ikut tema saat tombol tema ditekan
+        window.addEventListener('kontiva:themechange', () => {
+            const n = window.kTheme();
+            chart.data.datasets[0].borderColor = n.in;
+            chart.data.datasets[0].pointBackgroundColor = n.in;
+            chart.data.datasets[1].borderColor = n.out;
+            chart.options.scales.y.grid.color = n.grid;
+            chart.options.scales.y.ticks.color = n.muted;
+            chart.options.scales.x.ticks.color = n.muted;
+            chart.options.plugins.legend.labels.color = n.muted;
+            chart.update('none');
         });
     } catch (e) {
         console.error(e);

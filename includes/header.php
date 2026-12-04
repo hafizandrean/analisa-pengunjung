@@ -97,6 +97,7 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
 ?><!DOCTYPE html>
 <html lang="id">
 <head>
+    <?php include __DIR__ . '/theme_boot.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= isset($pageTitle) ? e($pageTitle) . ' — ' : '' ?>KONTIVA | <?= e($restaurantName) ?></title>
@@ -117,7 +118,7 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
     <aside class="k-sidebar <?= $sidebarClass ?>" id="kSidebar" role="navigation" aria-label="Navigasi utama">
         <!-- Brand -->
         <div class="k-sidebar__brand">
-            <div class="flex items-center gap-3">
+            <div class="k-sidebar__brand-main">
                 <?php if (!empty($restaurantLogo) && file_exists(__DIR__ . '/../' . $restaurantLogo)): ?>
                     <div class="w-9 h-9 <?= $logoShape ?> overflow-hidden shrink-0 flex items-center justify-center bg-white/10">
                         <img src="<?= e($restaurantLogo) ?>" alt="Logo" class="w-full h-full object-contain p-1"
@@ -128,11 +129,20 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
                         <i data-lucide="utensils-crossed" class="w-4 h-4" style="color:var(--k-accent)"></i>
                     </div>
                 <?php endif; ?>
-                <div class="overflow-hidden min-w-0">
-                    <div class="text-sm font-heading font-bold text-white leading-tight truncate"><?= e($restaurantName) ?></div>
-                    <div class="text-[10px] font-semibold truncate" style="color:var(--k-accent)">KONTIVA Analytics</div>
+                <div class="k-brand-text overflow-hidden min-w-0">
+                    <div class="text-sm font-heading font-semibold text-white leading-tight truncate"><?= e($restaurantName) ?></div>
+                    <div class="text-[10px] font-medium truncate" style="color:var(--k-accent)">KONTIVA Analytics</div>
                 </div>
             </div>
+            <!-- Buka-tutup sidebar: kanan atas sidebar, bukan di navbar -->
+            <button type="button" id="kSidebarToggle"
+                    class="k-sidebar__toggle"
+                    aria-controls="kSidebar"
+                    aria-expanded="true"
+                    aria-label="Perkecil menu">
+                <i data-lucide="panel-left-close" class="w-4 h-4 k-tg-open" aria-hidden="true"></i>
+                <i data-lucide="panel-left-open" class="w-4 h-4 k-tg-closed" aria-hidden="true"></i>
+            </button>
         </div>
 
         <!-- Navigation -->
@@ -184,17 +194,19 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
         <!-- Topbar -->
         <header class="k-topbar" role="banner">
             <div class="flex items-center gap-3">
-                <!-- Mobile: Hamburger -->
-                <button class="lg:hidden p-2 rounded-xl transition-colors"
-                        style="color:var(--k-text-muted)"
-                        onclick="document.getElementById('mobileSidebar').classList.toggle('hidden')"
-                        aria-label="Buka menu">
-                    <i data-lucide="menu" class="w-5 h-5"></i>
+                <!-- Hamburger: hanya muncul saat sidebar jadi drawer (<1024px) -->
+                <button type="button" id="kNavToggle"
+                        class="k-topbar__menu p-2"
+                        style="color:var(--k-text-muted);border-radius:var(--k-radius-sm)"
+                        aria-label="Buka menu"
+                        aria-controls="kSidebar"
+                        aria-expanded="false">
+                    <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
                 </button>
 
                 <!-- Status & Clock -->
                 <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold"
-                      style="background:#F0FDF4;color:var(--k-success);border:1px solid #BBF7D0">
+                      style="background:var(--k-success-soft);color:var(--k-success);border:1px solid color-mix(in srgb,var(--k-success) 30%,transparent)">
                     <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
                     Sistem Aktif
                 </span>
@@ -215,14 +227,24 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
                     <span><?= date('d M Y') ?></span>
                 </span>
 
+                <!-- Tema terang/gelap -->
+                <button type="button" id="kThemeToggle"
+                        class="p-2"
+                        style="color:var(--k-text-muted);border-radius:var(--k-radius-sm);border:1px solid var(--k-border)"
+                        aria-label="Ganti tema terang atau gelap"
+                        aria-pressed="false">
+                    <i data-lucide="sun" class="w-4 h-4 k-theme-light" aria-hidden="true"></i>
+                    <i data-lucide="moon" class="w-4 h-4 k-theme-dark" aria-hidden="true"></i>
+                </button>
+
                 <!-- Role Badge -->
                 <span class="k-role-badge k-role-badge--<?= $userRole ?>">
                     <?= e(role_label($userRole)) ?>
                 </span>
 
                 <!-- Avatar -->
-                <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white"
-                     style="background:<?= $userRole === 'developer' ? '#4263EB' : 'var(--k-primary)' ?>">
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-white"
+                     style="background:var(--k-primary)">
                     <?= e($initials) ?>
                 </div>
             </div>

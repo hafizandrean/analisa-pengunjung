@@ -166,8 +166,8 @@ include __DIR__ . '/includes/header.php';
                 <p class="text-xs text-slate-500 mt-0.5"><?= __('chart_hourly_subtitle') ?></p>
             </div>
             <div class="flex items-center gap-3 text-xs font-medium">
-                <span class="flex items-center gap-1.5" style="color:var(--k-success)"><span class="w-3 h-3 rounded-sm" style="background:var(--k-success)"></span> <?= __('badge_in') ?> (IN)</span>
-                <span class="flex items-center gap-1.5" style="color:var(--k-text-muted)"><span class="w-3 h-3 rounded-sm" style="background:var(--k-text-muted)"></span> <?= __('badge_out') ?> (OUT)</span>
+                <span class="flex items-center gap-1.5" style="color:var(--k-text)"><span class="w-3 h-3 rounded-[3px]" style="background:var(--k-primary)"></span> <?= __('badge_in') ?></span>
+                <span class="flex items-center gap-1.5" style="color:var(--k-text-muted)"><span class="w-3 h-3 rounded-[3px]" style="background:var(--k-chart-out)"></span> <?= __('badge_out') ?></span>
             </div>
         </div>
         <div class="h-72 w-full">
@@ -314,6 +314,19 @@ include __DIR__ . '/includes/header.php';
 <script>
 document.addEventListener('DOMContentLoaded', async function() {
     const selectedCam = '<?= htmlspecialchars($selectedCamera) ?>';
+    const kCharts = [];
+    const t = window.kTheme();
+
+    // Warna grafik dibaca dari token, jadi ikut tema terang/gelap.
+    function paint(chart) {
+        const c = window.kTheme();
+        chart.data.datasets.forEach((d, i) => { d.backgroundColor = i === 0 ? c.in : c.out; });
+        chart.options.scales.y.grid.color = c.grid;
+        chart.options.scales.y.ticks.color = c.muted;
+        chart.options.scales.x.ticks.color = c.muted;
+        chart.update('none');
+    }
+    window.addEventListener('kontiva:themechange', () => kCharts.forEach(paint));
 
     // 1. Fetch & Render Hourly Chart
     try {
@@ -325,7 +338,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         const outData = hourlyData.map(d => d.count_out);
 
         const ctxH = document.getElementById('hourlyChart').getContext('2d');
-        new Chart(ctxH, {
+        kCharts.push(new Chart(ctxH, {
             type: 'bar',
             data: {
                 labels: labels,
@@ -333,14 +346,14 @@ document.addEventListener('DOMContentLoaded', async function() {
                     {
                         label: 'Masuk (IN)',
                         data: inData,
-                        backgroundColor: '#2F9E44',
-                        borderRadius: 6,
+                        backgroundColor: t.in,
+                        borderRadius: 2,
                     },
                     {
                         label: 'Keluar (OUT)',
                         data: outData,
-                        backgroundColor: '#8A7566',
-                        borderRadius: 6,
+                        backgroundColor: t.out,
+                        borderRadius: 2,
                     }
                 ]
             },
@@ -351,11 +364,11 @@ document.addEventListener('DOMContentLoaded', async function() {
                     legend: { display: false }
                 },
                 scales: {
-                    x: { grid: { display: false } },
-                    y: { beginAtZero: true, grid: { color: '#F0E2D2' } }
+                    x: { grid: { display: false }, ticks: { color: t.muted } },
+                    y: { beginAtZero: true, grid: { color: t.grid }, ticks: { color: t.muted } }
                 }
             }
-        });
+        }));
     } catch (e) {
         console.error('Error loading hourly chart:', e);
     }
@@ -369,15 +382,15 @@ document.addEventListener('DOMContentLoaded', async function() {
         const dTotals = dailyData.map(d => d.total);
 
         const ctxD = document.getElementById('dailyChart').getContext('2d');
-        new Chart(ctxD, {
+        kCharts.push(new Chart(ctxD, {
             type: 'bar',
             data: {
                 labels: dLabels,
                 datasets: [{
                     label: 'Total Pengunjung',
                     data: dTotals,
-                    backgroundColor: '#C2410C',
-                    borderRadius: 8,
+                    backgroundColor: t.in,
+                    borderRadius: 2,
                 }]
             },
             options: {
@@ -387,11 +400,11 @@ document.addEventListener('DOMContentLoaded', async function() {
                     legend: { display: false }
                 },
                 scales: {
-                    x: { grid: { display: false } },
-                    y: { beginAtZero: true, grid: { color: '#F0E2D2' } }
+                    x: { grid: { display: false }, ticks: { color: t.muted } },
+                    y: { beginAtZero: true, grid: { color: t.grid }, ticks: { color: t.muted } }
                 }
             }
-        });
+        }));
     } catch (e) {
         console.error('Error loading daily chart:', e);
     }

@@ -113,51 +113,54 @@ try {
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="stylesheet" href="/assets/css/kontiva.css">
+    <?php include __DIR__ . '/includes/theme_boot.php'; ?>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800&family=Inter:wght@400;500;600&display=swap');
         *, body { font-family: 'Inter', system-ui, sans-serif; }
         h1, h2, h3, .font-heading { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
 
+        /* Semua warna ikut token kontiva.css supaya tema gelap berlaku di sini juga */
         :root {
-            --primary: #C2410C;
-            --primary-hover: #9A3412;
-            --primary-soft: #FFEDD5;
-            --accent: #F59F00;
-            --sidebar-bg: #2B1F18;
-            --faint: #8A7566;
-            --bg: #FFF8F0;
-            --surface: #FFFFFF;
-            --border: #F0E2D2;
-            --text: #1F1A17;
-            --text-muted: #6B5E55;
+            --primary: var(--k-primary);
+            --primary-hover: var(--k-primary-hover);
+            --primary-soft: var(--k-primary-soft);
+            --accent: var(--k-accent);
+            --sidebar-bg: var(--k-sidebar-owner-bg);
+            --faint: var(--k-text-muted);
+            --bg: var(--k-bg);
+            --surface: var(--k-surface);
+            --border: var(--k-border);
+            --text: var(--k-text);
+            --text-muted: var(--k-text-muted);
+            --field-border: color-mix(in srgb, var(--k-text) 18%, var(--k-border));
         }
 
         /* Field: satu gaya untuk semua input, focus state nyata */
         .fld {
             width: 100%; padding: 10px 14px; border-radius: 8px;
-            border: 1px solid var(--border); background: var(--surface);
+            border: 1px solid var(--field-border); background: var(--surface);
             color: var(--text); font-size: 14px;
             transition: border-color .15s, box-shadow .15s;
         }
-        .fld::placeholder { color: var(--faint); }
-        .fld:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(194,65,12,.14); }
+        .fld::placeholder { color: var(--text-muted); }
+        .fld:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-primary) 18%, transparent); }
         .fld--icon { padding-left: 38px; }
 
         /* Pemilih peran: satu sinyal untuk state terpilih; border tetap 1px supaya tidak bergeser */
         .role-card {
             display: flex; align-items: center; gap: 8px;
             padding: 10px 12px; border-radius: 8px;
-            border: 1px solid var(--border); background: var(--surface);
+            border: 1px solid var(--field-border); background: var(--surface);
             cursor: pointer; user-select: none;
             transition: border-color .15s, background-color .15s;
         }
-        .role-card:hover { border-color: #D9C4AE; }
+        .role-card:hover { border-color: var(--k-text-faint); }
         .role-card:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
-        .role-card:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(194,65,12,.16); }
+        .role-card:has(input:focus-visible) { box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-primary) 20%, transparent); }
         .role-card__icon { color: var(--text-muted); display: flex; }
         .role-card__label { font-size: 13px; font-weight: 600; color: var(--text); }
         .role-card:has(input:checked) .role-card__icon,
-        .role-card:has(input:checked) .role-card__label { color: var(--primary); }
+        .role-card:has(input:checked) .role-card__label { color: var(--k-primary-ink); }
 
         /* Password strength bar */
         .strength-bar { height: 4px; border-radius: 2px; transition: width .3s, background .3s; }
@@ -177,17 +180,17 @@ try {
         <div>
             <div class="flex items-center gap-3 mb-12">
                 <?php if (!empty($restaurantLogo) && file_exists(__DIR__ . '/' . $restaurantLogo)): ?>
-                    <div class="w-11 h-11 rounded-xl bg-white/10 overflow-hidden flex items-center justify-center shrink-0">
+                    <div class="w-11 h-11 rounded-lg bg-white/10 overflow-hidden flex items-center justify-center shrink-0">
                         <img src="<?= e($restaurantLogo) ?>" alt="" class="w-full h-full object-contain p-1">
                     </div>
                 <?php else: ?>
-                    <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-white/10">
+                    <div class="w-11 h-11 rounded-lg flex items-center justify-center shrink-0 bg-white/10">
                         <i data-lucide="utensils-crossed" class="w-5 h-5" style="color:var(--accent)"></i>
                     </div>
                 <?php endif; ?>
                 <div>
-                    <div class="font-heading font-bold text-white text-sm"><?= e($restaurantName) ?></div>
-                    <div class="text-xs" style="color:#F59F00">KONTIVA Analytics</div>
+                    <div class="font-heading font-semibold text-white text-sm"><?= e($restaurantName) ?></div>
+                    <div class="text-xs" style="color:var(--k-sidebar-owner-text)">KONTIVA Analytics</div>
                 </div>
             </div>
 
@@ -196,7 +199,7 @@ try {
                     Pantau pengunjung<br>
                     <span style="color:var(--accent)">secara real-time</span>
                 </h2>
-                <p class="text-sm leading-relaxed" style="color:#a89080">
+                <p class="text-sm leading-relaxed" style="color:var(--k-sidebar-owner-text)">
                     Sistem penghitung pengunjung berbasis CCTV & AI untuk membantu Anda memahami pola kunjungan dan mengoptimalkan operasional restoran.
                 </p>
             </div>
@@ -209,7 +212,7 @@ try {
                     ['file-text', 'Ekspor laporan PDF otomatis'],
                     ['activity', 'Monitoring kesehatan sistem CCTV'],
                 ] as [$icon, $text]): ?>
-                <div class="flex items-center gap-3 text-sm" style="color:#C0A090">
+                <div class="flex items-center gap-3 text-sm" style="color:var(--k-sidebar-owner-text)">
                     <i data-lucide="<?= $icon ?>" class="w-4 h-4 shrink-0" style="color:var(--accent)"></i>
                     <?= $text ?>
                 </div>
@@ -218,8 +221,8 @@ try {
         </div>
 
         <!-- Footer brand -->
-        <div class="text-xs" style="color:#A89080">
-            © <?= date('Y') ?> <?= e($restaurantName) ?> &middot; UU PDP No. 27/2022
+        <div class="text-xs" style="color:var(--k-sidebar-owner-text)">
+            © <?= date('Y') ?> <?= e($restaurantName) ?>
         </div>
     </div>
 
@@ -230,11 +233,11 @@ try {
             <!-- Mobile: Brand -->
             <div class="lg:hidden text-center mb-8">
                 <?php if (!empty($restaurantLogo) && file_exists(__DIR__ . '/' . $restaurantLogo)): ?>
-                <div class="inline-flex w-14 h-14 rounded-xl mb-3 overflow-hidden bg-white">
+                <div class="inline-flex w-14 h-14 rounded-lg mb-3 overflow-hidden bg-white">
                     <img src="<?= e($restaurantLogo) ?>" alt="" class="w-full h-full object-contain p-1.5">
                 </div>
                 <?php else: ?>
-                <div class="inline-flex items-center justify-center w-14 h-14 rounded-xl mb-3" style="background:var(--primary)">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-lg mb-3" style="background:var(--primary)">
                     <i data-lucide="utensils-crossed" class="w-7 h-7 text-white"></i>
                 </div>
                 <?php endif; ?>
@@ -244,7 +247,7 @@ try {
 
             <!-- Notif sistem -->
             <?php if ($notif): ?>
-            <div class="toast flex items-center gap-3 p-3.5 rounded-2xl mb-5 text-sm border
+            <div class="toast flex items-center gap-3 p-3.5 rounded-lg mb-5 text-sm border
                 <?= $notif['type'] === 'warn' ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-blue-50 border-blue-200 text-blue-800' ?>">
                 <i data-lucide="<?= $notif['type'] === 'warn' ? 'alert-triangle' : 'info' ?>" class="w-4 h-4 shrink-0"></i>
                 <span><?= e($notif['text']) ?></span>
@@ -253,16 +256,16 @@ try {
 
             <!-- Error -->
             <?php if ($error): ?>
-            <div class="toast flex items-center gap-3 p-3.5 rounded-2xl mb-5 text-sm border bg-red-50 border-red-200 text-red-700">
+            <div class="toast flex items-center gap-3 p-3.5 rounded-lg mb-5 text-sm border bg-red-50 border-red-200 text-red-700">
                 <i data-lucide="x-circle" class="w-4 h-4 shrink-0"></i>
                 <span><?= e($error) ?></span>
             </div>
             <?php endif; ?>
 
             <!-- Form Card -->
-            <div class="rounded-2xl p-6 border" style="background:var(--surface);border-color:var(--border);box-shadow:0 1px 2px rgba(31,26,23,.04),0 12px 32px -16px rgba(31,26,23,.18)">
-                <h2 class="font-heading font-bold text-lg mb-1" style="color:var(--text);text-wrap:balance">Masuk ke sistem</h2>
-                <p class="text-sm mb-6" style="color:var(--text-muted)">Pilih peran akun, lalu masukkan kredensial.</p>
+            <div class="rounded-lg p-6 border" style="background:var(--surface);border-color:var(--border)">
+                <h2 class="font-heading font-semibold text-lg mb-1" style="color:var(--text);text-wrap:balance">Masuk ke sistem</h2>
+                
 
                 <form method="POST" id="loginForm" class="space-y-4" novalidate>
                     <?= csrf_field() ?>

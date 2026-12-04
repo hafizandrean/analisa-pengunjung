@@ -89,39 +89,43 @@ try {
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="stylesheet" href="/assets/css/kontiva.css">
+    <?php include __DIR__ . '/includes/theme_boot.php'; ?>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap');
         *, body { font-family: 'Inter', system-ui, sans-serif; }
         h1, h2, h3, .font-heading { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+        /* Token kontiva.css — tema gelap berlaku di sini juga */
         :root {
-            --primary: #C2410C; --primary-hover: #9A3412; --primary-soft: #FFEDD5;
-            --accent: #F59F00; --bg: #FFF8F0; --surface: #FFFFFF;
-            --border: #F0E2D2; --text: #1F1A17; --text-muted: #6B5E55;
-            --sidebar-bg: #2B1F18; --faint: #8A7566;
+            --primary: var(--k-primary); --primary-hover: var(--k-primary-hover);
+            --primary-soft: var(--k-primary-soft); --accent: var(--k-accent);
+            --bg: var(--k-bg); --surface: var(--k-surface);
+            --border: var(--k-border); --text: var(--k-text); --text-muted: var(--k-text-muted);
+            --sidebar-bg: var(--k-sidebar-owner-bg); --faint: var(--k-text-muted);
+            --field-border: color-mix(in srgb, var(--k-text) 18%, var(--k-border));
         }
         .fld {
             width: 100%; padding: 10px 14px; border-radius: 8px;
-            border: 1px solid var(--border); background: var(--surface);
+            border: 1px solid var(--field-border); background: var(--surface);
             color: var(--text); font-size: 14px;
             transition: border-color .15s, box-shadow .15s;
         }
         .fld::placeholder { color: var(--faint); }
-        .fld:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(194,65,12,.14); }
-        .fld--err { border-color: #E03131; }
+        .fld:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-primary) 18%, transparent); }
+        .fld--err { border-color: var(--k-danger); }
         .role-card {
             display: flex; align-items: center; gap: 8px;
             padding: 10px 12px; border-radius: 8px;
-            border: 1px solid var(--border); background: var(--surface);
+            border: 1px solid var(--field-border); background: var(--surface);
             cursor: pointer; user-select: none;
             transition: border-color .15s, background-color .15s;
         }
-        .role-card:hover { border-color: #D9C4AE; }
+        .role-card:hover { border-color: var(--k-text-faint); }
         .role-card:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
-        .role-card:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(194,65,12,.16); }
+        .role-card:has(input:focus-visible) { box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-primary) 20%, transparent); }
         .role-card__icon { color: var(--text-muted); display: flex; }
         .role-card__label { font-size: 13px; font-weight: 600; color: var(--text); }
         .role-card:has(input:checked) .role-card__icon,
-        .role-card:has(input:checked) .role-card__label { color: var(--primary); }
+        .role-card:has(input:checked) .role-card__label { color: var(--k-primary-ink); }
         .strength-bar { height:4px; border-radius:2px; transition: width .3s, background .3s; }
         @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms !important;}}
     </style>

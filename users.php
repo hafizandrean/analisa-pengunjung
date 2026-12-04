@@ -26,7 +26,7 @@ include __DIR__ . '/includes/header.php';
     <div id="tempPassModal" class="fixed inset-0 flex items-center justify-center z-50 hidden" style="background:rgba(0,0,0,.4)">
         <div class="k-card k-card--lg max-w-sm w-full mx-4" style="border-color:var(--k-border)">
             <div class="flex items-center gap-3 mb-4">
-                <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:#DCFCE7">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:var(--k-success-soft)">
                     <i data-lucide="key" class="w-5 h-5 text-green-600"></i>
                 </div>
                 <div>

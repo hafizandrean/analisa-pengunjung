@@ -74,7 +74,7 @@ include __DIR__ . '/includes/header.php';
 
     <?php if ($success): ?>
     <div class="flex items-center gap-3 p-4 rounded-2xl text-sm"
-         style="background:#F0FDF4;border:1px solid #BBF7D0;color:var(--k-success)">
+         style="background:var(--k-success-soft);border:1px solid color-mix(in srgb,var(--k-success) 30%,transparent);color:var(--k-success)">
         <i data-lucide="check-circle" class="w-4 h-4 shrink-0"></i>
         <span><?= e($success) ?></span>
     </div>
@@ -82,7 +82,7 @@ include __DIR__ . '/includes/header.php';
 
     <?php if ($error): ?>
     <div class="flex items-center gap-3 p-4 rounded-2xl text-sm"
-         style="background:#FFF1F2;border:1px solid #FECDD3;color:var(--k-danger)">
+         style="background:var(--k-danger-soft);border:1px solid color-mix(in srgb,var(--k-danger) 30%,transparent);color:var(--k-danger)">
         <i data-lucide="x-circle" class="w-4 h-4 shrink-0"></i>
         <span><?= e($error) ?></span>
     </div>
