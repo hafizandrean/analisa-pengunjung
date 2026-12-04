@@ -13,11 +13,19 @@ for f in assets/css/tokens.css assets/css/components.css assets/css/kontiva.css;
 done
 
 # 2) setiap dokumen HTML memuat tokens → components → kontiva, dan theme_boot sebelum </head>
-for f in includes/header.php login.php register.php 403.php; do
+for f in includes/header.php includes/auth_layout.php 403.php; do
   ord=$(grep -o 'assets/css/\(tokens\|components\|kontiva\)\.css' "$f" | tr '\n' ' ')
   [ "$ord" = "assets/css/tokens.css assets/css/components.css assets/css/kontiva.css " ]; chk $? "$f urutan stylesheet"
   grep -q "theme_boot.php" "$f"; chk $? "$f memuat theme_boot"
 done
+
+# 2b) login & register memakai SATU kerangka, tanpa framework CSS tambahan
+for f in login.php register.php; do
+  grep -q "includes/auth_layout.php" "$f"; chk $? "$f memakai auth_layout"
+  grep -q 'k-radio-list' "$f"; chk $? "$f memakai radio-list peran"
+  ! grep -q 'cdn.tailwindcss.com' "$f"; chk $? "$f tanpa Tailwind CDN"
+done
+grep -q 'art_counting_line.php' includes/auth_layout.php; chk $? "auth_layout memakai garis hitung"
 
 # 3) tidak ada sisa konflik / font lama
 ! grep -rq '^<<<<<<<\|^>>>>>>>' --include=*.php --include=*.css . ; chk $? "tanpa marker konflik"

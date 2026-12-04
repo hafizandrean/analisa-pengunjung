@@ -96,3 +96,44 @@ Status = titik + teks "Sistem aktif" (bukan pil) · tanggal + jam satu baris tek
 - UI-2: `auth_layout.php` + `art_counting_line.php`, login/register satu kerangka, radio-list peran, tombol tema di halaman auth.
 - UI-3: dashboard hero sudah ada komponennya tapi halaman `index.php` belum memakainya; empty-state grafik; halaman role lain; 403/404 pakai garis hitung; chart ikut `kontiva:themechange`.
 - UI-4: hapus `.k-role-badge`, `.k-section-icon`, jembatan Tailwind, `@import` sisa; uji AA tiap halaman; checklist S1–S9.
+---
+
+## UI-2 — Kerangka auth tunggal, garis hitung, radio-list peran (SELESAI)
+
+### Satu kerangka untuk dua halaman
+- `includes/auth_layout.php` memegang seluruh dokumen (head, `theme_boot`, 3 stylesheet, panel brand, tombol tema, footer privasi/©, script bersama).
+- `login.php` dan `register.php` hanya mengisi slot: `$authTitle`, `$authHeadline`, `$authAlerts`, `$authBody`, `$authSwitch`, `$authScript`. Logika auth, CSRF, validasi, query, redirect **tidak disentuh** (baris 1–106 login, 1–82 register dipertahankan apa adanya).
+- Baris 365 (login) + 336 (register) → **171 + 198** baris; markup duplikat hilang.
+
+### Komposisi (spec §6)
+- Desktop ≥900px: grid `5fr 7fr` (terukur 520/728 px di 1280). Kiri = form di atas background, tanpa kartu, rata kiri, maks 400px (terukur tepat 400). Logo asli + "Ayam Bang Jungko · KONTIVA" di kiri atas; catatan privasi + © di bawah.
+- Kanan = panel warna brand (`--k-sidebar-owner-bg`), ornamen garis hitung bleed keluar tepi (kotak SVG -36px di atas viewport), satu headline display: *"Berapa orang yang lewat pintu hari ini?"* Tanpa paragraf, tanpa bullet.
+- <900px: panel brand jadi banner 140px di atas form (terukur 140), headline 17px, tanpa overflow horizontal di 375 dan 768.
+- Tombol tema (matahari/bulan) `position: fixed` pojok kanan atas, `aria-pressed` disinkronkan, `localStorage['kontiva-theme']` — mekanisme sama dengan topbar.
+- Form: label di atas input, input radius 4px tanpa ikon di dalamnya, tombol tampil/sembunyikan password berupa **teks** di baris label, tombol utama datar warna sama di kedua halaman, keadaan memproses (tombol mati + teks "Memeriksa…"/"Mendaftar…"), error inline per field (register) dan alert atas (login).
+- Radio-list peran vertikal (`name="role_selected"` di login, `name="role"` di register — nama field lama dipertahankan): tiap baris = nama peran + kalimat akses nyata dari RBAC; terpilih = bar aksen kiri 3px + latar tipis + cincin terisi di kanan (penanda non-warna).
+- Tailwind CDN dihapus dari login & register (markup tidak lagi memakai utilitas); Lucide tetap untuk ikon tombol tema.
+
+### Ornamen garis hitung
+`includes/art_counting_line.php` — SVG inline: garis putus-putus mendatar (ambang pintu), titik berongga di atas, titik terisi di bawah, chevron arah masuk/keluar samar. Warna `currentColor` (jalan di dua tema), loop geser 40px/26s, `prefers-reduced-motion: reduce` → animasi mati. Siap dipakai ulang di empty state grafik dan 403/404 (UI-3).
+
+### Verifikasi (server :8010)
+- `sh tests/ui_smoke.sh` → exit 0 (chek baru: login & register memakai `auth_layout`, memakai `k-radio-list`, tanpa Tailwind CDN, `auth_layout` memakai garis hitung).
+- Grid 5:7, inner form 400px, banner mobile 140px, `scrollWidth == innerWidth` di 375/768/1280, panel form scroll di viewport 577px (710 vs 577) sehingga CTA tetap terjangkau, muat penuh di 800px.
+- Render terukur: 42 titik + 8 chevron, `animation: cl-drift 26s`, 0 ikon di dalam input, 3 radio berdeskripsi, tombol primary `#C2410C` + teks putih (5.18:1).
+- POST register dengan data salah (token CSRF valid) → 3 error inline + 3 field merah, **tidak ada baris DB** (validasi gagal sebelum INSERT). POST dengan token salah → "Token keamanan tidak valid".
+- `?pesan=keluar` → alert info tampil di atas form.
+- Nama field yang dikirim sudah dicek di HTML hasil render: `role_selected`×3, `_csrf_token`, `identifier`, `password`; register: `role`×3, `email`, `password`, `password_confirm`.
+
+### Checklist slop yang sudah tertutup di fase ini
+- S1 (panel kiri headline+paragraf+4 bullet, kartu putih di tengah): hilang — panel kiri hanya brandmark + form, tanpa kartu.
+- S3 (pil untuk non-status): tidak ada pil di halaman auth.
+- S5 (ikon di dalam input, tombol berikon): input tanpa ikon; tombol utama tanpa ikon.
+- S6 (copy generik "Masuk ke sistem", "real-time", "mengoptimalkan"): diganti kalimat konkret.
+- S9 (login vs register beda logo/warna tombol/layout): satu kerangka, satu tombol, satu panel kanan.
+
+### Berkas berubah
+`includes/auth_layout.php` (baru) · `includes/art_counting_line.php` (baru) · `login.php` · `register.php` · `assets/css/components.css` (komponen auth, garis hitung, radio-list) · `tests/ui_smoke.sh`.
+
+### Belum (UI-3)
+`index.php` dan halaman role lain belum memakai komponen baru; grafik kosong masih sumbu 0–1.0; 403/404 belum memakai garis hitung; chart belum mendengar `kontiva:themechange`.

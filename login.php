@@ -104,262 +104,68 @@ try {
     $restaurantName = 'Ayam Bang Jungko';
     $restaurantLogo = '';
 }
-?><!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login — KONTIVA | <?= e($restaurantName) ?></title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Styles: tokens → komponen → layout -->
-    <link rel="stylesheet" href="/assets/css/tokens.css">
-    <link rel="stylesheet" href="/assets/css/components.css">
-    <link rel="stylesheet" href="/assets/css/kontiva.css">
-    <?php include __DIR__ . '/includes/theme_boot.php'; ?>
-    <style>
-        *, body { font-family: var(--k-font-body); }
-        h1, h2, h3, .font-heading { font-family: var(--k-font-display); }
 
-        /* Semua warna ikut token kontiva.css supaya tema gelap berlaku di sini juga */
-        :root {
-            --primary: var(--k-primary);
-            --primary-hover: var(--k-primary-hover);
-            --primary-soft: var(--k-primary-soft);
-            --accent: var(--k-accent);
-            --sidebar-bg: var(--k-sidebar-owner-bg);
-            --faint: var(--k-text-muted);
-            --bg: var(--k-bg);
-            --surface: var(--k-surface);
-            --border: var(--k-border);
-            --text: var(--k-text);
-            --text-muted: var(--k-text-muted);
-            --field-border: color-mix(in srgb, var(--k-text) 18%, var(--k-border));
-        }
+// --- Tampilan: satu kerangka auth_layout, halaman hanya mengisi form ---
+$authTitle    = 'Masuk';
+$authHeadline = 'Berapa orang yang lewat pintu hari ini?';
+$authName     = $restaurantName;
+$authLogo     = $restaurantLogo;
+$authAlerts   = [];
+if ($notif) $authAlerts[] = ['type' => 'info',  'text' => $notif['text']];
+if ($error) $authAlerts[] = ['type' => 'error', 'text' => $error];
 
-        /* Field: satu gaya untuk semua input, focus state nyata */
-        .fld {
-            width: 100%; padding: 10px 14px; border-radius: 8px;
-            border: 1px solid var(--field-border); background: var(--surface);
-            color: var(--text); font-size: 14px;
-            transition: border-color .15s, box-shadow .15s;
-        }
-        .fld::placeholder { color: var(--text-muted); }
-        .fld:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-primary) 18%, transparent); }
-        .fld--icon { padding-left: 38px; }
+$roles = [
+    ['owner',     'Owner',  'Lihat pengunjung dan unduh laporan'],
+    ['kasir',     'Admin',  'Pantau pengunjung hari ini dan riwayat'],
+    ['developer', 'Tim IT', 'Kelola kamera, akun, log, dan pengaturan'],
+];
 
-        /* Pemilih peran: satu sinyal untuk state terpilih; border tetap 1px supaya tidak bergeser */
-        .role-card {
-            display: flex; align-items: center; gap: 8px;
-            padding: 10px 12px; border-radius: 8px;
-            border: 1px solid var(--field-border); background: var(--surface);
-            cursor: pointer; user-select: none;
-            transition: border-color .15s, background-color .15s;
-        }
-        .role-card:hover { border-color: var(--k-text-faint); }
-        .role-card:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
-        .role-card:has(input:focus-visible) { box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-primary) 20%, transparent); }
-        .role-card__icon { color: var(--text-muted); display: flex; }
-        .role-card__label { font-size: 13px; font-weight: 500; color: var(--text); }
-        .role-card:has(input:checked) .role-card__icon,
-        .role-card:has(input:checked) .role-card__label { color: var(--k-primary-ink); }
+ob_start(); ?>
+<h1 class="auth__title">Masuk</h1>
+<p class="auth__intro">Pilih peran, lalu masukkan akun Anda.</p>
 
-        /* Password strength bar */
-        .strength-bar { height: 4px; border-radius: 2px; transition: width .3s, background .3s; }
+<form method="POST" id="loginForm" novalidate data-busy>
+    <?= csrf_field() ?>
 
-        /* Toast */
-        .toast { animation: slideIn .3s ease; }
-        @keyframes slideIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
-    </style>
-</head>
-<body class="min-h-[100dvh] flex" style="background:var(--bg)">
-
-    <!-- Desktop: Kolom Kiri — Brand Panel -->
-    <div class="hidden lg:flex flex-col justify-center gap-14 w-[420px] shrink-0 p-10"
-         style="background:var(--sidebar-bg)">
-
-        <!-- Logo + Nama -->
-        <div>
-            <div class="flex items-center gap-3">
-                <?php if (!empty($restaurantLogo) && file_exists(__DIR__ . '/' . $restaurantLogo)): ?>
-                    <div class="w-11 h-11 rounded-lg bg-white/10 overflow-hidden flex items-center justify-center shrink-0">
-                        <img src="<?= e($restaurantLogo) ?>" alt="" class="w-full h-full object-contain p-1">
-                    </div>
-                <?php else: ?>
-                    <div class="w-11 h-11 rounded-lg flex items-center justify-center shrink-0 bg-white/10">
-                        <i data-lucide="utensils-crossed" class="w-5 h-5" style="color:var(--accent)"></i>
-                    </div>
-                <?php endif; ?>
-                <div>
-                    <div class="font-heading font-semibold text-white text-sm"><?= e($restaurantName) ?></div>
-                    <div class="text-xs" style="color:var(--k-sidebar-owner-text)">KONTIVA Analytics</div>
-                </div>
-            </div>
-
-            <div class="space-y-6">
-                <h2 class="font-heading font-semibold text-[1.75rem] leading-[1.2]" style="color:#fff;text-wrap:balance">
-                    Pantau pengunjung<br>secara real-time
-                </h2>
-                <p class="text-sm leading-relaxed" style="color:var(--k-sidebar-owner-text)">
-                    Sistem penghitung pengunjung berbasis CCTV & AI untuk membantu Anda memahami pola kunjungan dan mengoptimalkan operasional restoran.
-                </p>
-            </div>
-
-            <!-- Feature list -->
-            <div class="mt-8 space-y-3">
-                <?php foreach ([
-                    ['bar-chart-3', 'Ringkasan pengunjung per jam'],
-                    ['shield-check', 'Tidak menyimpan foto wajah'],
-                    ['file-text', 'Ekspor laporan PDF'],
-                    ['activity', 'Status kamera dan worker AI'],
-                ] as [$icon, $text]): ?>
-                <div class="flex items-center gap-3 text-sm" style="color:var(--k-sidebar-owner-text)">
-                    <i data-lucide="<?= $icon ?>" class="w-4 h-4 shrink-0" style="color:var(--accent)"></i>
-                    <?= $text ?>
-                </div>
-                <?php endforeach; ?>
-            </div>
-        </div>
-
-        <!-- Footer brand -->
-        <div class="text-xs" style="color:var(--k-sidebar-owner-text)">
-            © <?= date('Y') ?> <?= e($restaurantName) ?>
+    <div class="auth__field">
+        <span class="k-label" id="roleLabel">Masuk sebagai</span>
+        <div class="k-radio-list" role="radiogroup" aria-labelledby="roleLabel">
+            <?php foreach ($roles as [$val, $lbl, $desc]): ?>
+            <label class="k-radio">
+                <input type="radio" name="role_selected" value="<?= $val ?>"
+                       <?= $selectedRole === $val ? 'checked' : '' ?>>
+                <span>
+                    <span class="k-radio__label"><?= $lbl ?></span>
+                    <span class="k-radio__desc"><?= $desc ?></span>
+                </span>
+            </label>
+            <?php endforeach; ?>
         </div>
     </div>
 
-    <!-- Kolom Kanan — Form Login -->
-    <div class="flex-1 flex flex-col items-center justify-center gap-4 p-6 lg:p-12">
-        <div class="w-full max-w-md">
-
-            <!-- Mobile: Brand -->
-            <div class="lg:hidden text-center mb-8">
-                <?php if (!empty($restaurantLogo) && file_exists(__DIR__ . '/' . $restaurantLogo)): ?>
-                <div class="inline-flex w-14 h-14 rounded-lg mb-3 overflow-hidden bg-white">
-                    <img src="<?= e($restaurantLogo) ?>" alt="" class="w-full h-full object-contain p-1.5">
-                </div>
-                <?php else: ?>
-                <div class="inline-flex items-center justify-center w-14 h-14 rounded-lg mb-3" style="background:var(--primary)">
-                    <i data-lucide="utensils-crossed" class="w-7 h-7 text-white"></i>
-                </div>
-                <?php endif; ?>
-                <h1 class="font-heading font-semibold text-2xl" style="color:var(--text)"><?= e($restaurantName) ?></h1>
-                <p class="text-sm mt-1" style="color:var(--text-muted)">KONTIVA — Sistem Analitik Pengunjung</p>
-            </div>
-
-            <!-- Notif sistem -->
-            <?php if ($notif): ?>
-            <div class="toast flex items-center gap-3 p-3.5 rounded-lg mb-5 text-sm border
-                <?= $notif['type'] === 'warn' ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-blue-50 border-blue-200 text-blue-800' ?>">
-                <i data-lucide="<?= $notif['type'] === 'warn' ? 'alert-triangle' : 'info' ?>" class="w-4 h-4 shrink-0"></i>
-                <span><?= e($notif['text']) ?></span>
-            </div>
-            <?php endif; ?>
-
-            <!-- Error -->
-            <?php if ($error): ?>
-            <div class="toast flex items-center gap-3 p-3.5 rounded-lg mb-5 text-sm border bg-red-50 border-red-200 text-red-700">
-                <i data-lucide="x-circle" class="w-4 h-4 shrink-0"></i>
-                <span><?= e($error) ?></span>
-            </div>
-            <?php endif; ?>
-
-            <!-- Form Card -->
-            <div class="rounded-lg p-6 border" style="background:var(--surface);border-color:var(--border)">
-                <h2 class="font-heading font-semibold text-lg mb-1" style="color:var(--text);text-wrap:balance">Masuk ke sistem</h2>
-                
-
-                <form method="POST" id="loginForm" class="space-y-5" novalidate>
-                    <?= csrf_field() ?>
-
-                    <!-- Pemilihan Role -->
-                    <div>
-                        <span class="block text-xs font-medium mb-2" style="color:var(--text)">Masuk sebagai</span>
-                        <div class="grid grid-cols-3 gap-2">
-                            <?php foreach ([
-                                ['owner',     'Owner',  'store'],
-                                ['kasir',     'Admin',  'receipt'],
-                                ['developer', 'Tim IT', 'monitor'],
-                            ] as [$val, $lbl, $icon]): ?>
-                            <label class="role-card">
-                                <input type="radio" name="role_selected" value="<?= $val ?>" class="sr-only"
-                                       <?= $selectedRole === $val ? 'checked' : '' ?>>
-                                <span class="role-card__icon"><i data-lucide="<?= $icon ?>" class="w-4 h-4"></i></span>
-                                <span class="role-card__label"><?= $lbl ?></span>
-                            </label>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
-
-                    <!-- Email / Username -->
-                    <div>
-                        <label for="identifier" class="block text-xs font-medium mb-1.5" style="color:var(--text)">
-                            Email atau Username
-                        </label>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5" style="color:var(--text-muted)">
-                                <i data-lucide="user" class="w-4 h-4"></i>
-                            </span>
-                            <input type="text" id="identifier" name="identifier"
-                                   value="<?= $filledIdentifier ?>"
-                                   autocomplete="username"
-                                   placeholder="email@domain.com atau username"
-                                   class="fld fld--icon" required>
-                        </div>
-                    </div>
-
-                    <!-- Password -->
-                    <div>
-                        <label for="password" class="block text-xs font-medium mb-1.5" style="color:var(--text)">
-                            Password
-                        </label>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5" style="color:var(--text-muted)">
-                                <i data-lucide="lock" class="w-4 h-4"></i>
-                            </span>
-                            <input type="password" id="password" name="password"
-                                   autocomplete="current-password"
-                                   placeholder="••••••••"
-                                   class="fld fld--icon" style="padding-right:44px" required>
-                            <button type="button" onclick="togglePassword()"
-                                    class="absolute inset-y-0 right-0 flex items-center pr-3.5 transition-colors"
-                                    style="color:var(--text-muted)"
-                                    aria-label="Tampilkan/sembunyikan password">
-                                <i data-lucide="eye" class="w-4 h-4" id="eyeIcon"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Tombol Masuk -->
-                    <button type="submit" id="btnSubmit" class="k-btn k-btn--primary w-full" style="padding:11px 16px">
-                        <i data-lucide="log-in" class="w-4 h-4"></i>
-                        <span>Masuk</span>
-                    </button>
-
-                    <!-- Link Register -->
-                    <p class="text-center text-sm pt-1" style="color:var(--text-muted)">
-                        Belum punya akun?
-                        <a href="register.php" class="font-medium underline-offset-2 hover:underline" style="color:var(--primary)">Daftar</a>
-                    </p>
-                </form>
-            </div>
-
-            <!-- Footer -->
-            <p class="text-center text-xs mt-6" style="color:var(--text-muted)">
-                Data agregat, tanpa citra pengunjung (UU PDP No. 27/2022)
-            </p>
-        </div>
+    <div class="auth__field">
+        <label for="identifier" class="k-label">Email atau username</label>
+        <input type="text" id="identifier" name="identifier"
+               value="<?= $filledIdentifier ?>"
+               autocomplete="username" autocapitalize="none" spellcheck="false"
+               placeholder="nama@email.com" class="k-input" required>
     </div>
-<script>
-lucide.createIcons();
 
-function togglePassword() {
-    const inp = document.getElementById('password');
-    const icon = document.getElementById('eyeIcon');
-    const show = inp.type === 'password';
-    inp.type = show ? 'text' : 'password';
-    icon.setAttribute('data-lucide', show ? 'eye-off' : 'eye');
-    lucide.createIcons();
-}
-</script>
-</body>
-</html>
+    <div class="auth__field">
+        <div class="auth__labelrow">
+            <label for="password" class="k-label" style="margin-bottom:0">Password</label>
+            <button type="button" class="auth__pwbtn" data-pw-toggle="password"
+                    aria-pressed="false" aria-controls="password">Tampilkan</button>
+        </div>
+        <input type="password" id="password" name="password" autocomplete="current-password"
+               class="k-input" required>
+    </div>
+
+    <button type="submit" class="k-btn k-btn--primary k-btn--block"
+            style="margin-top:20px" data-busy-label="Memeriksa…">Masuk</button>
+</form>
+<?php $authBody = ob_get_clean();
+
+$authSwitch = '<p class="auth__switch">Belum punya akun? <a href="register.php">Daftar</a></p>';
+
+require __DIR__ . '/includes/auth_layout.php';
