@@ -53,3 +53,46 @@ Aksen sekunder dari logo (`assets/uploads/logo_1792546044.jpg`): merah `#CC1020`
 6. `includes/auth_layout.php` + `includes/art_counting_line.php`; login/register jadi slot form; radio-list peran vertikal.
 7. Dashboard: hero "Pengunjung Hari Ini" + stat-strip 3 metrik satu panel; empty-state grafik; tabel hairline mono.
 8. Halaman lain pakai komponen sama; migrasi 403 + print_report; hapus CSS mati; uji 375/768/1280.
+---
+
+## UI-1 — Token, komponen, layout shell, dark mode (SELESAI)
+
+Dikerjakan di branch `raka` (branch `feat/ui-redesign` sudah di-merge lalu dihapus; konflik stash lama diselesaikan dengan mengambil sisi terbaru).
+
+### Struktur CSS (3 file, urutan muat mengikat)
+| File | Isi |
+|---|---|
+| `assets/css/tokens.css` | `@import` Google Fonts, `:root`, `[data-theme="dark"]`, jembatan utilitas Tailwind lama, `color-scheme`, font-display/body/mono, radius `--k-radius-sm:4px` / `--k-radius-lg:8px` |
+| `assets/css/components.css` | page-header, hero, stat-strip, panel, tabel hairline, badge (status), delta teks, status dot, radio-list, menu avatar, tombol (primary/secondary/ghost), input, toast, empty-state, skeleton |
+| `assets/css/kontiva.css` | reset & base, kerangka layout (sidebar/topbar/content/bottom-nav), rail, responsif, cetak, reduced-motion |
+
+Semua halaman memuat urutan itu (`includes/header.php:106`, `login.php`, `register.php`, `403.php`). `print_report.php` tetap mandiri + selalu terang.
+
+### Tipografi
+Bricolage Grotesque (display: judul, angka besar, tombol) · Figtree (body) · JetBrains Mono (`[data-figure]`, `.k-mono`, Track ID, confidence, jam). Dimuat sekali di `tokens.css`; `@import` duplikat di login/register/403 dihapus. Angka pakai `tabular-nums`.
+
+### Sidebar
+- Tombol toggle di **kanan atas sidebar** (`#kSidebarToggle`), hamburger topbar (`#kNavToggle`) hanya untuk drawer <1024px. Tidak ada toggle di kanan topbar.
+- Ikon chevron arah: kiri = tutup (terbuka), kanan = buka (rail).
+- State di `localStorage['kontiva-sidebar']` = `rail|full`, kelas `.k-rail` di `<html>` agar tidak ada flash; `aria-expanded`/`aria-label` disinkronkan, Esc menutup drawer, transisi 0.25s, reduced-motion → `transition: none`.
+- Rail: brand jadi kolom (logo di atas, toggle di bawah, rata tengah), label & nama user disembunyikan.
+
+### Dark mode
+`data-theme` di `<html>` dari `includes/theme_boot.php` (inline, di `<head>` sebelum CSS) → tersimpan `localStorage['kontiva-theme']` → selera OS → terang. Tombol topbar `#kThemeToggle` semua role (login/register dapat di UI-2). Event `kontiva:themechange` disiapkan untuk Chart.js. `settings.php` belum punya opsi tema, jadi belum ada mekanisme kembar.
+
+### Topbar (semua role)
+Status = titik + teks "Sistem aktif" (bukan pil) · tanggal + jam satu baris teks mono, bulan Indonesia ("05 Des 2026") · role tidak lagi jadi chip: masuk ke menu avatar (`<details>` native: nama, peran, Profil, Keluar).
+
+### Verifikasi (server :8010)
+- `sh tests/ui_smoke.sh` → semua ok (stylesheet berurutan, theme_boot ada, tanpa marker konflik, `php -l` seluruh file, 4 URL tanpa Fatal/Parse error, token gelap + blok cetak ada).
+- Browser 1280 & 375: font Bricolage/Figtree/JetBrains termuat (`document.fonts.check`), rail 240→72→240 px dengan margin konten ikut, drawer mobile -240→0, `aria-label` ikut berubah, `scrollWidth == innerWidth` (tanpa overflow horizontal).
+- Mode gelap: `body` `#14100E` di dashboard, login, dan 403 — tanpa kilatan saat reload.
+- Catatan alat: transisi CSS dibekukan di tab headless, jadi pengukuran lebar dilakukan dengan transisi dimatikan.
+
+### Berkas berubah
+`assets/css/tokens.css` (baru) · `assets/css/components.css` (baru) · `assets/css/kontiva.css` · `includes/header.php` · `includes/footer.php` · `includes/theme_boot.php` · `login.php` · `register.php` · `403.php` · `print_report.php` · `tests/ui_smoke.sh` (baru) · `package.json`/`package-lock.json` + `docs/PROGRESS_UI.md` (dari commit unslop yang di-merge).
+
+### Belum (fase berikut)
+- UI-2: `auth_layout.php` + `art_counting_line.php`, login/register satu kerangka, radio-list peran, tombol tema di halaman auth.
+- UI-3: dashboard hero sudah ada komponennya tapi halaman `index.php` belum memakainya; empty-state grafik; halaman role lain; 403/404 pakai garis hitung; chart ikut `kontiva:themechange`.
+- UI-4: hapus `.k-role-badge`, `.k-section-icon`, jembatan Tailwind, `@import` sisa; uji AA tiap halaman; checklist S1–S9.

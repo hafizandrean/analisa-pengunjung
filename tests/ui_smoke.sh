@@ -1,0 +1,42 @@
+#!/bin/sh
+# Uji asap UI-1: style termuat berurutan, anti-flash tema ada, tidak ada fatal PHP.
+# Pakai: sh tests/ui_smoke.sh [url-dasar]     (default http://localhost:8010)
+set -e
+BASE="${1:-http://localhost:8010}"
+cd "$(dirname "$0")/.."
+fail=0
+chk() { if [ $1 -eq 0 ]; then printf 'ok   %s\n' "$2"; else printf 'FAIL %s\n' "$2"; fail=1; fi; }
+
+# 1) tiga stylesheet ada
+for f in assets/css/tokens.css assets/css/components.css assets/css/kontiva.css; do
+  [ -s "$f" ]; chk $? "$f ada"
+done
+
+# 2) setiap dokumen HTML memuat tokens → components → kontiva, dan theme_boot sebelum </head>
+for f in includes/header.php login.php register.php 403.php; do
+  ord=$(grep -o 'assets/css/\(tokens\|components\|kontiva\)\.css' "$f" | tr '\n' ' ')
+  [ "$ord" = "assets/css/tokens.css assets/css/components.css assets/css/kontiva.css " ]; chk $? "$f urutan stylesheet"
+  grep -q "theme_boot.php" "$f"; chk $? "$f memuat theme_boot"
+done
+
+# 3) tidak ada sisa konflik / font lama
+! grep -rq '^<<<<<<<\|^>>>>>>>' --include=*.php --include=*.css . ; chk $? "tanpa marker konflik"
+! grep -Eq "font-family: *'(Plus Jakarta Sans|Inter)'" assets/css/kontiva.css assets/css/components.css ; chk $? "komponen tidak set font lama sebagai utama"
+
+# 4) semua PHP lolos php -l
+phpfail=0
+for f in $(git ls-files '*.php'); do php -l "$f" >/dev/null 2>&1 || { phpfail=1; echo "  gagal: $f"; }; done
+chk $phpfail "php -l semua file"
+
+# 5) server menjawab tanpa Fatal/Parse error
+for u in /login.php /register.php /403.php /assets/css/tokens.css; do
+  body=$(curl -s "$BASE$u")
+  case "$body" in *"Fatal error"*|*"Parse error"*) r=1;; *) r=0;; esac
+  chk $r "GET $u bersih"
+done
+
+# 6) mode gelap punya token (data-theme] + print memaksa terang
+grep -q 'data-theme="dark"' assets/css/tokens.css; chk $? "token mode gelap"
+grep -q '@media print' assets/css/kontiva.css; chk $? "blok cetak"
+
+exit $fail

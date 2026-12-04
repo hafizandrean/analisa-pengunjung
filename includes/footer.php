@@ -104,6 +104,7 @@
     // ---- Sidebar: satu tombol di kanan atas sidebar (desktop = rail, mobile = tutup drawer),
     //      satu hamburger di topbar yang hanya tampil saat sidebar jadi drawer. ----
     (function() {
+        const root     = document.documentElement;
         const body     = document.body;
         const toggle   = document.getElementById('kSidebarToggle');   // di dalam sidebar
         const menu     = document.getElementById('kNavToggle');       // topbar, mobile
@@ -112,9 +113,9 @@
 
         const isMobile = () => window.innerWidth < 1024;
         const sync = () => {
-            const open = isMobile() ? body.classList.contains('k-nav-open') : !body.classList.contains('k-rail');
+            const open = isMobile() ? body.classList.contains('k-nav-open') : !root.classList.contains('k-rail');
             toggle.setAttribute('aria-expanded', String(open));
-            toggle.setAttribute('aria-label', open ? 'Perkecil menu' : 'Perbesar menu');
+            toggle.setAttribute('aria-label', open ? 'Tutup sidebar' : 'Buka sidebar');
             if (menu) {
                 menu.setAttribute('aria-expanded', String(body.classList.contains('k-nav-open')));
                 menu.setAttribute('aria-label', body.classList.contains('k-nav-open') ? 'Tutup menu' : 'Buka menu');
@@ -125,8 +126,8 @@
             if (isMobile()) {
                 body.classList.toggle('k-nav-open');
             } else {
-                const rail = body.classList.toggle('k-rail');
-                try { localStorage.setItem('kSidebarCollapsed', rail ? '1' : '0'); } catch (e) {}
+                const rail = root.classList.toggle('k-rail');
+                try { localStorage.setItem('kontiva-sidebar', rail ? 'rail' : 'full'); } catch (e) {}
             }
             sync();
         }
@@ -145,7 +146,7 @@
         window.addEventListener('resize', () => {
             const nowMobile = isMobile();
             if (nowMobile !== wasMobile) {
-                body.classList.remove(nowMobile ? 'k-rail' : 'k-nav-open');
+                (nowMobile ? root : body).classList.remove('k-rail', 'k-nav-open');
                 wasMobile = nowMobile;
             }
             sync();

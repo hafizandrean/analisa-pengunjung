@@ -19,12 +19,14 @@ http_response_code(403);
     <title>403 — Akses Ditolak | KONTIVA</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Styles: tokens → komponen → layout -->
+    <link rel="stylesheet" href="/assets/css/tokens.css">
+    <link rel="stylesheet" href="/assets/css/components.css">
     <link rel="stylesheet" href="/assets/css/kontiva.css">
     <?php include __DIR__ . '/includes/theme_boot.php'; ?>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500&display=swap');
-        body { font-family: 'Inter', system-ui, sans-serif; }
-        h1,h2,h3 { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+        body { font-family: var(--k-font-body); }
+        h1,h2,h3 { font-family: var(--k-font-display); }
     </style>
 </head>
 <body class="min-h-screen flex items-center justify-center p-4" style="background:var(--k-bg)">
@@ -35,7 +37,7 @@ http_response_code(403);
         </div>
 
         <!-- Error Code -->
-        <div class="text-8xl font-semibold mb-2" style="color:var(--k-primary-ink);font-family:'Plus Jakarta Sans',sans-serif">403</div>
+        <div class="text-8xl font-semibold mb-2" style="color:var(--k-primary-ink);font-family:var(--k-font-display)">403</div>
         <h1 class="text-2xl font-semibold mb-2" style="color:var(--k-text)">Akses Ditolak</h1>
         <p class="mb-8 text-sm leading-relaxed" style="color:var(--k-text-muted)">
             Anda tidak memiliki izin untuk mengakses halaman ini.<br>

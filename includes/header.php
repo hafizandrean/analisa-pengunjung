@@ -89,6 +89,10 @@ if (strpos($currentUser['full_name'] ?? '', ' ') !== false) {
     $initials = strtoupper($parts[0][0] . ($parts[1][0] ?? ''));
 }
 
+// Tanggal dalam bahasa Indonesia (tanpa ext-intl)
+$todayLabel = strtr(date('d M Y'), ['Jan'=>'Jan','Feb'=>'Feb','Mar'=>'Mar','Apr'=>'Apr','May'=>'Mei',
+    'Jun'=>'Jun','Jul'=>'Jul','Aug'=>'Agu','Sep'=>'Sep','Oct'=>'Okt','Nov'=>'Nov','Dec'=>'Des']);
+
 // Waktu zone code
 $tzCode = 'WIB';
 if (str_contains($timezoneLabel, 'WITA')) $tzCode = 'WITA';
@@ -102,7 +106,9 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= isset($pageTitle) ? e($pageTitle) . ' — ' : '' ?>KONTIVA | <?= e($restaurantName) ?></title>
 
-    <!-- Styles -->
+    <!-- Styles: tokens → komponen → layout -->
+    <link rel="stylesheet" href="/assets/css/tokens.css">
+    <link rel="stylesheet" href="/assets/css/components.css">
     <link rel="stylesheet" href="/assets/css/kontiva.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Chart.js -->
@@ -111,16 +117,16 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 
     <?php if (isset($extraHead)) echo $extraHead; ?>
-</head>
-<body class="k-layout" style="background:var(--k-bg)">
     <script>
-    // Terapkan status sidebar sebelum paint (anti-flash). Mobile selalu tertutup.
+    // Status sidebar diterapkan sebelum paint (anti-flash). Mobile selalu tertutup.
     try {
-        if (window.innerWidth >= 1024 && localStorage.getItem('kSidebarCollapsed') === '1') {
-            document.body.classList.add('k-rail');
+        if (window.innerWidth >= 1024 && localStorage.getItem('kontiva-sidebar') === 'rail') {
+            document.documentElement.classList.add('k-rail');
         }
     } catch (e) {}
     </script>
+</head>
+<body class="k-layout" style="background:var(--k-bg)">
 
     <div class="k-sidebar-backdrop" id="kSidebarBackdrop" aria-hidden="true"></div>
 
@@ -140,8 +146,8 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
                     </div>
                 <?php endif; ?>
                 <div class="k-brand-text overflow-hidden min-w-0">
-                    <div class="text-sm font-heading font-semibold text-white leading-tight truncate"><?= e($restaurantName) ?></div>
-                    <div class="text-[10px] font-medium truncate" style="color:var(--k-accent)">KONTIVA Analytics</div>
+                    <div class="text-[13px] font-heading font-semibold text-white leading-tight truncate"><?= e($restaurantName) ?></div>
+                    <div class="text-[11px] leading-tight truncate" style="color:var(--k-accent)">KONTIVA</div>
                 </div>
             </div>
             <!-- Buka-tutup sidebar: kanan atas sidebar, bukan di navbar -->
@@ -149,9 +155,9 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
                     class="k-sidebar__toggle"
                     aria-controls="kSidebar"
                     aria-expanded="true"
-                    aria-label="Perkecil menu">
-                <i data-lucide="panel-left-close" class="w-4 h-4 k-tg-open" aria-hidden="true"></i>
-                <i data-lucide="panel-left-open" class="w-4 h-4 k-tg-closed" aria-hidden="true"></i>
+                    aria-label="Tutup sidebar">
+                <i data-lucide="chevron-left" class="w-4 h-4 k-tg-open" aria-hidden="true"></i>
+                <i data-lucide="chevron-right" class="w-4 h-4 k-tg-closed" aria-hidden="true"></i>
             </button>
         </div>
 
@@ -214,49 +220,48 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
                     <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
                 </button>
 
-                <!-- Status & Clock -->
-                <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold"
-                      style="background:var(--k-success-soft);color:var(--k-success);border:1px solid color-mix(in srgb,var(--k-success) 30%,transparent)">
-                    <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
-                    Sistem Aktif
+                <!-- Status sistem + waktu: teks polos, bukan pil -->
+                <span class="k-status k-status--on hidden sm:inline-flex" title="Sistem berjalan normal">
+                    <span class="k-status__dot" aria-hidden="true"></span>
+                    Sistem aktif
                 </span>
-                <div class="flex items-center gap-1.5 text-xs font-mono font-semibold px-2.5 py-1.5 rounded-xl"
-                     style="background:var(--k-bg);border:1px solid var(--k-border);color:var(--k-text)">
-                    <i data-lucide="clock" class="w-3.5 h-3.5" style="color:var(--k-primary)"></i>
+                <span class="hidden sm:inline text-xs k-mono" style="color:var(--k-text-muted)">
+                    <span id="topbarDate"><?= $todayLabel ?></span> ·
                     <span id="topbarClock"><?= date('H:i:s') ?></span>
-                    <span class="text-[10px] font-sans font-semibold px-1.5 py-0.5 rounded-md"
-                          style="background:var(--k-primary-soft);color:var(--k-primary)"><?= $tzCode ?></span>
-                </div>
+                    <span style="color:var(--k-text-faint)"><?= $tzCode ?></span>
+                </span>
             </div>
 
-            <div class="flex items-center gap-2.5">
-                <!-- Tanggal -->
-                <span class="hidden sm:flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl"
-                      style="background:var(--k-bg);border:1px solid var(--k-border);color:var(--k-text-muted)">
-                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
-                    <span><?= date('d M Y') ?></span>
-                </span>
-
+            <div class="flex items-center gap-1.5">
                 <!-- Tema terang/gelap -->
                 <button type="button" id="kThemeToggle"
                         class="p-2"
-                        style="color:var(--k-text-muted);border-radius:var(--k-radius-sm);border:1px solid var(--k-border)"
+                        title="Ganti tema terang atau gelap"
+                        style="color:var(--k-text-muted);border-radius:var(--k-radius-sm);background:transparent"
                         aria-label="Ganti tema terang atau gelap"
                         aria-pressed="false">
                     <i data-lucide="sun" class="w-4 h-4 k-theme-light" aria-hidden="true"></i>
                     <i data-lucide="moon" class="w-4 h-4 k-theme-dark" aria-hidden="true"></i>
                 </button>
 
-                <!-- Role Badge -->
-                <span class="k-role-badge k-role-badge--<?= $userRole ?>">
-                    <?= e(role_label($userRole)) ?>
-                </span>
-
-                <!-- Avatar -->
-                <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-white"
-                     style="background:var(--k-primary)">
-                    <?= e($initials) ?>
-                </div>
+                <!-- Menu akun: nama, peran, Profil, Keluar (native details, tanpa JS) -->
+                <details class="k-avatar-menu">
+                    <summary aria-label="Menu akun">
+                        <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-white"
+                              style="background:var(--k-primary)">
+                            <?= e($initials) ?>
+                        </span>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5" style="color:var(--k-text-faint)" aria-hidden="true"></i>
+                    </summary>
+                    <div class="k-avatar-menu__panel">
+                        <div class="k-avatar-menu__who">
+                            <div class="k-avatar-menu__name"><?= e($currentUser['full_name'] ?? 'Tamu') ?></div>
+                            <div class="k-avatar-menu__role"><?= e(role_label($userRole)) ?></div>
+                        </div>
+                        <a href="/profile.php" class="k-avatar-menu__item">Profil</a>
+                        <a href="/logout.php" class="k-avatar-menu__item">Keluar</a>
+                    </div>
+                </details>
             </div>
         </header>
 

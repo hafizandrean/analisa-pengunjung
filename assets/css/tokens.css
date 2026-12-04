@@ -1,0 +1,211 @@
+/* ============================================================
+   KONTIVA — tokens.css · font, warna, radius, shadow, mode gelap
+   Dimuat PERTAMA. Tidak berisi aturan layout/komponen.
+   ============================================================ */
+
+/* Design pass: unslop was created by Damir Sokolovsky (@heydamir) - https://heydamir.design/unslop (CC BY 4.0) */
+/* ============================================================
+   KONTIVA — Design Tokens & Global Styles
+   assets/css/tokens.css
+   ============================================================ */
+
+/* ---- Google Fonts ----
+   Satu-satunya tempat font dimuat. Halaman cukup memuat tokens.css. */
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+/* ---- Design Tokens ---- */
+:root {
+  /* Tipografi: display (judul/angka besar) · body · mono (ID, confidence, jam) */
+  --k-font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --k-font-body:    'Figtree', 'Inter', system-ui, -apple-system, sans-serif;
+  --k-font-mono:    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Brand — primary digelapkan agar lolos AA (4.5:1) untuk teks putih di atasnya */
+  --k-primary:        #C2410C;
+  --k-primary-hover:  #9A3412;
+  --k-primary-ink:    #C2410C;   /* aksen sebagai teks/ikon; mode gelap memakai oranye lebih terang */
+  --k-primary-soft:   #FFEDD5;
+  --k-accent:         #F59F00;   /* hanya untuk permukaan gelap (sidebar/panel brand) */
+
+  /* Background & Surface */
+  --k-bg:             #FFF8F0;
+  --k-surface:        #FFFFFF;
+  --k-surface-alt:    #F7EFE6;
+  --k-border:         #F0E2D2;
+  --k-row-border:     #F5EDE5;
+  --k-row-hover:      #FFFAF5;
+
+  /* Text */
+  --k-text:           #1F1A17;
+  --k-text-muted:     #6B5E55;
+  --k-text-faint:     #7A6A5C;   /* 4.93:1 di bg krem — minimum AA untuk label kecil */
+
+  /* Semantic */
+  --k-success:        #237A33;
+  --k-warning:        #B45309;
+  --k-danger:         #C92A2A;
+  --k-info:           #1A6FC4;   /* 4.69:1 di tint info */
+
+  /* Tint status (dipakai badge/trend/toast; mode gelap punya tint sendiri) */
+  --k-success-soft:   #F0FDF4;
+  --k-warning-soft:   #FFFBEB;
+  --k-danger-soft:    #FFF1F2;
+  --k-info-soft:      #EFF6FF;
+
+  /* Grafik: dibaca Chart.js lewat getComputedStyle, jadi ikut tema */
+  --k-chart-in:       #C2410C;
+  --k-chart-out:      #D8C3AE;
+  --k-chart-grid:     #F0E2D2;
+
+  /* Keramaian (selalu pakai teks + ikon, bukan warna saja) */
+  --k-crowd-sepi:     #1554A8;   /* Sepi */
+  --k-crowd-normal:   #237A33;   /* Normal */
+  --k-crowd-ramai:    #8A4B08;   /* Ramai */
+  --k-crowd-padat:    #B02525;   /* Padat */
+
+  /* Sidebar Owner: cokelat gelap */
+  --k-sidebar-owner-bg:      #2B1F18;
+  --k-sidebar-owner-border:  #3D2D23;
+  --k-sidebar-owner-text:    #D4B89A;
+  --k-sidebar-owner-active:  #E8590C;
+
+  /* Sidebar Developer: navy gelap */
+  --k-sidebar-dev-bg:        #241A15;
+  --k-sidebar-dev-border:    #38291F;
+  --k-sidebar-dev-text:      #C6AB91;
+  --k-sidebar-dev-active:    #C2410C;
+
+  /* Radius: dua nilai saja — kontrol 4px, panel 8px */
+  --k-radius-sm:    4px;
+  --k-radius:       4px;
+  --k-radius-lg:    8px;
+  --k-radius-xl:    8px;
+
+  /* Shadow: hanya untuk lapisan yang benar-benar mengambang (modal, drawer, toast) */
+  --k-shadow-sm:    0 1px 2px rgba(31,26,23,.05);
+  --k-shadow:       0 6px 20px -12px rgba(31,26,23,.30);
+  --k-shadow-lg:    0 18px 40px -20px rgba(31,26,23,.45);
+}
+
+/* ---- Mode gelap: token yang sama, nilai gelap. Komponen tidak perlu tahu. ---- */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --k-primary:        #C2410C;   /* latar tombol; teks putih 5.18:1 */
+  --k-primary-hover:  #9A3412;
+  --k-primary-ink:    #F97316;   /* aksen sebagai teks/ikon di atas gelap: 6.3:1 */
+  --k-primary-soft:   #3A2318;
+
+  --k-bg:             #14100E;
+  --k-surface:        #1D1713;
+  --k-surface-alt:    #251E19;
+  --k-border:         #33281F;
+  --k-row-border:     #2A211B;
+  --k-row-hover:      #241C17;
+
+  --k-text:           #F5EDE5;
+  --k-text-muted:     #B9A493;
+  --k-text-faint:     #A08D7D;
+
+  --k-success:        #4ADE80;
+  --k-warning:        #FBBF24;
+  --k-danger:         #F87171;
+  --k-info:           #7AB8F5;
+
+  --k-success-soft:   #16281B;
+  --k-warning-soft:   #2A2011;
+  --k-danger-soft:    #2A1616;
+  --k-info-soft:      #14212E;
+
+  --k-crowd-sepi:     #7AB8F5;
+  --k-crowd-normal:   #4ADE80;
+  --k-crowd-ramai:    #FBBF24;
+  --k-crowd-padat:    #F87171;
+
+  --k-chart-in:       #F97316;
+  --k-chart-out:      #6B5A4C;
+  --k-chart-grid:     #33281F;
+
+  --k-sidebar-owner-bg:      #100D0B;
+  --k-sidebar-owner-border:  #2A211B;
+  --k-sidebar-dev-bg:        #0C0A08;
+  --k-sidebar-dev-border:    #241C17;
+}
+
+/* ---- Utilitas Tailwind lama → token (mode gelap saja) ----
+   Halaman masih memakai kelas palet Tailwind (slate/emerald/rose/…). Selama
+   migrasi ke komponen k-* belum selesai, blok ini yang membuat mode gelap tidak
+   jebol. Spesifisitas (0,2,0) menang atas utilitas (0,1,0). Hapus bertahap
+   seiring halaman pindah ke komponen. */
+[data-theme] .text-slate-400,
+[data-theme] .text-slate-300 { color: var(--k-text-faint); }
+[data-theme] .text-orange-500,
+[data-theme] .text-orange-600,
+[data-theme] .text-orange-700 { color: var(--k-primary-ink); }
+/* Tombol oranye + teks putih cuma 2.8:1 → pakai aksen brand (5.18:1) */
+[data-theme] .bg-orange-500,
+[data-theme] .bg-orange-600 { background-color: var(--k-primary); }
+/* emerald-600 (5,150,105) hanya 3.77:1 dengan teks putih → token success */
+[data-theme] .bg-emerald-600,
+[data-theme] .bg-emerald-500 { background-color: var(--k-success); }
+[data-theme] .text-emerald-600,
+[data-theme] .text-emerald-700 { color: var(--k-success); }
+[data-theme] .text-amber-600,
+[data-theme] .text-amber-700 { color: var(--k-warning); }
+[data-theme] .hover\:bg-orange-600:hover,
+[data-theme] .hover\:bg-orange-500:hover,
+[data-theme] .hover\:bg-orange-700:hover { background-color: var(--k-primary-hover); }
+
+[data-theme="dark"] .text-slate-900,
+[data-theme="dark"] .text-slate-800,
+[data-theme="dark"] .text-slate-700 { color: var(--k-text); }
+[data-theme="dark"] .text-slate-600,
+[data-theme="dark"] .text-slate-500 { color: var(--k-text-muted); }
+[data-theme="dark"] .text-slate-400,
+[data-theme="dark"] .text-slate-300,
+[data-theme="dark"] .text-slate-200 { color: var(--k-text-faint); }
+[data-theme="dark"] .bg-white,
+[data-theme="dark"] .bg-slate-50,
+[data-theme="dark"] .bg-slate-100 { background-color: var(--k-surface-alt); }
+[data-theme="dark"] .border-slate-200,
+[data-theme="dark"] .border-slate-100,
+[data-theme="dark"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--k-border); }
+[data-theme="dark"] .hover\:bg-slate-50:hover,
+[data-theme="dark"] .hover\:bg-slate-50\/80:hover { background-color: var(--k-row-hover); }
+[data-theme="dark"] .text-orange-600,
+[data-theme="dark"] .text-orange-500 { color: var(--k-primary-ink); }
+[data-theme="dark"] .bg-orange-50 { background-color: var(--k-primary-soft); }
+[data-theme="dark"] [class*="bg-orange-50/"] { background-color: var(--k-primary-soft); }
+[data-theme="dark"] [class*="bg-slate-50/"],
+[data-theme="dark"] [class*="bg-slate-100/"] { background-color: var(--k-surface-alt); }
+[data-theme="dark"] .text-orange-900,
+[data-theme="dark"] .text-orange-800 { color: var(--k-primary-ink); }
+[data-theme="dark"] .bg-orange-100 { background-color: var(--k-primary-soft); }
+[data-theme="dark"] .text-emerald-700,
+[data-theme="dark"] .text-emerald-800,
+[data-theme="dark"] .text-emerald-600 { color: var(--k-success); }
+[data-theme="dark"] .bg-emerald-50,
+[data-theme="dark"] .bg-emerald-100 { background-color: var(--k-success-soft); }
+[data-theme="dark"] .border-emerald-200 { border-color: #245C33; }
+[data-theme="dark"] .text-rose-700,
+[data-theme="dark"] .text-rose-600,
+[data-theme="dark"] .text-rose-800,
+[data-theme="dark"] .text-red-600,
+[data-theme="dark"] .text-red-700 { color: var(--k-danger); }
+[data-theme="dark"] .bg-rose-50 { background-color: var(--k-danger-soft); }
+[data-theme="dark"] .border-rose-200 { border-color: #6B2A2A; }
+[data-theme="dark"] .text-amber-600,
+[data-theme="dark"] .text-amber-700 { color: var(--k-warning); }
+[data-theme="dark"] .bg-amber-50 { background-color: var(--k-warning-soft); }
+[data-theme="dark"] .border-amber-200 { border-color: #6B4E13; }
+[data-theme="dark"] .text-blue-700,
+[data-theme="dark"] .text-sky-700 { color: var(--k-info); }
+[data-theme="dark"] .bg-blue-50,
+[data-theme="dark"] .bg-sky-50 { background-color: var(--k-info-soft); }
+[data-theme="dark"] .border-blue-200 { border-color: #2A4A6B; }
+[data-theme="dark"] .bg-slate-800,
+[data-theme="dark"] .bg-slate-900,
+[data-theme="dark"] .bg-slate-950 { background-color: #0B0908; }
+
+html { color-scheme: light; }
+
