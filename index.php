@@ -69,13 +69,13 @@ include __DIR__ . '/includes/header.php';
 <!-- Header Title & Filter Bar -->
 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div>
-        <h2 class="text-2xl font-bold tracking-tight text-slate-900"><?= __('dash_title') ?></h2>
-        <p class="text-xs text-slate-500 mt-1"><?= __('dash_subtitle') ?></p>
+        <h2 class="text-2xl font-semibold tracking-tight text-slate-900"><?= __('dash_title') ?></h2>
+        <p class="text-xs text-slate-500 mt-2"><?= __('dash_subtitle') ?></p>
     </div>
 
     <!-- Filter Form -->
-    <form method="GET" action="index.php" class="flex flex-wrap items-center gap-3 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="flex items-center gap-2 pl-2 text-xs font-semibold text-slate-500 uppercase">
+    <form method="GET" action="index.php" class="flex flex-wrap items-center gap-2 bg-white p-2 rounded-xl border border-[var(--k-border)]">
+        <div class="flex items-center gap-2 pl-2 text-xs font-semibold text-slate-500">
             <i data-lucide="filter" class="w-3.5 h-3.5 text-slate-400"></i>
             <span><?= __('filter_camera') ?></span>
         </div>
@@ -87,14 +87,14 @@ include __DIR__ . '/includes/header.php';
                 </option>
             <?php endforeach; ?>
         </select>
-        <button type="submit" class="p-1.5 bg-orange-50 hover:bg-orange-100 text-orange-600 rounded-lg transition-colors" title="Muat Ulang">
+        <button type="submit" class="p-2 text-[var(--k-text-muted)] hover:bg-[var(--k-bg)] rounded-lg transition-colors" title="Muat Ulang">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
         </button>
     </form>
 </div>
 
 <!-- 4 Metric Cards -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
     <!-- Kartu ringkasan: satu aksen brand, ikon netral. Warna hanya menandai arah tren. -->
     <div class="k-stat">
         <div class="k-stat__label"><?= __('metric_today') ?></div>
@@ -157,12 +157,12 @@ include __DIR__ . '/includes/header.php';
 </div>
 
 <!-- Charts Section -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
     <!-- Chart: Distribusi Per Jam (2 Col) -->
     <div class="k-card k-card--lg lg:col-span-2">
         <div class="flex items-center justify-between mb-4">
             <div>
-                <h3 class="text-sm font-bold text-slate-900"><?= __('chart_hourly_title') ?></h3>
+                <h3 class="text-sm font-semibold text-slate-900"><?= __('chart_hourly_title') ?></h3>
                 <p class="text-xs text-slate-500 mt-0.5"><?= __('chart_hourly_subtitle') ?></p>
             </div>
             <div class="flex items-center gap-3 text-xs font-medium">
@@ -179,7 +179,7 @@ include __DIR__ . '/includes/header.php';
     <div class="k-card k-card--lg">
         <div class="flex items-center justify-between mb-4">
             <div>
-                <h3 class="text-sm font-bold text-slate-900"><?= __('chart_daily_title') ?></h3>
+                <h3 class="text-sm font-semibold text-slate-900"><?= __('chart_daily_title') ?></h3>
                 <p class="text-xs text-slate-500 mt-0.5"><?= __('chart_daily_subtitle') ?></p>
             </div>
         </div>
@@ -190,17 +190,17 @@ include __DIR__ . '/includes/header.php';
 </div>
 
 <!-- Bottom Section: Video Preview / Worker Status & Recent Table -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
     <!-- Status CCTV & AI Worker Status -->
     <div class="k-card k-card--lg flex flex-col justify-between">
         <div>
             <div class="flex items-center justify-between mb-4">
-                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <h3 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
                     <i data-lucide="video" class="w-4 h-4 text-orange-500"></i>
                     <span><?= __('cctv_status_title') ?></span>
                 </h3>
                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                     ONLINE
                 </span>
             </div>
@@ -210,10 +210,10 @@ include __DIR__ . '/includes/header.php';
                 <img id="dashLiveStream" src="http://127.0.0.1:8080/video_feed" class="w-full h-full object-cover hidden" alt="Live Feed" />
                 <div id="dashLiveFallback" class="flex flex-col items-center justify-center p-4 text-center">
                     <i data-lucide="video" class="w-8 h-8 text-slate-600 mb-2"></i>
-                    <div class="text-xs font-bold text-slate-300"><?= __('cctv_status_standby') ?></div>
+                    <div class="text-xs font-semibold text-slate-300"><?= __('cctv_status_standby') ?></div>
                     <div class="text-[11px] text-slate-500 mt-1"><?= __('cctv_status_standby_desc') ?></div>
                 </div>
-                <div id="dashStreamBadge" class="absolute top-2 right-2 bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 px-2 py-0.5 rounded-lg text-[10px] font-bold hidden flex items-center gap-1">
+                <div id="dashStreamBadge" class="absolute top-2 right-2 bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 px-2 py-0.5 rounded-lg text-[10px] font-semibold hidden flex items-center gap-1">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                     <span>LIVE CCTV</span>
                 </div>
@@ -249,7 +249,7 @@ include __DIR__ . '/includes/header.php';
     <div class="k-card k-card--lg lg:col-span-2">
         <div class="flex items-center justify-between mb-4">
             <div>
-                <h3 class="text-sm font-bold text-slate-900"><?= __('recent_activity_title') ?></h3>
+                <h3 class="text-sm font-semibold text-slate-900"><?= __('recent_activity_title') ?></h3>
                 <p class="text-xs text-slate-500 mt-0.5"><?= __('recent_activity_subtitle') ?></p>
             </div>
             <a href="history.php" class="text-xs font-semibold text-orange-600 hover:text-orange-700 flex items-center gap-1">
@@ -261,7 +261,7 @@ include __DIR__ . '/includes/header.php';
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead>
-                    <tr class="border-b border-slate-100 text-slate-400 uppercase font-semibold text-[10px]">
+                    <tr class="border-b border-slate-100 text-slate-400 font-semibold text-[10px]">
                         <th class="py-2.5 px-3"><?= __('th_time') ?></th>
                         <th class="py-2.5 px-3"><?= __('th_camera') ?></th>
                         <th class="py-2.5 px-3"><?= __('th_direction') ?></th>
@@ -344,13 +344,13 @@ document.addEventListener('DOMContentLoaded', async function() {
                 labels: labels,
                 datasets: [
                     {
-                        label: 'Masuk (IN)',
+                        label: 'Masuk',
                         data: inData,
                         backgroundColor: t.in,
                         borderRadius: 2,
                     },
                     {
-                        label: 'Keluar (OUT)',
+                        label: 'Keluar',
                         data: outData,
                         backgroundColor: t.out,
                         borderRadius: 2,

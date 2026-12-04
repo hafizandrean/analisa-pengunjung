@@ -158,7 +158,7 @@ try {
         .role-card:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
         .role-card:has(input:focus-visible) { box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-primary) 20%, transparent); }
         .role-card__icon { color: var(--text-muted); display: flex; }
-        .role-card__label { font-size: 13px; font-weight: 600; color: var(--text); }
+        .role-card__label { font-size: 13px; font-weight: 500; color: var(--text); }
         .role-card:has(input:checked) .role-card__icon,
         .role-card:has(input:checked) .role-card__label { color: var(--k-primary-ink); }
 
@@ -170,15 +170,15 @@ try {
         @keyframes slideIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
     </style>
 </head>
-<body class="min-h-screen flex" style="background:var(--bg)">
+<body class="min-h-[100dvh] flex" style="background:var(--bg)">
 
     <!-- Desktop: Kolom Kiri — Brand Panel -->
-    <div class="hidden lg:flex flex-col justify-between w-[420px] shrink-0 p-10"
+    <div class="hidden lg:flex flex-col justify-center gap-14 w-[420px] shrink-0 p-10"
          style="background:var(--sidebar-bg)">
 
         <!-- Logo + Nama -->
         <div>
-            <div class="flex items-center gap-3 mb-12">
+            <div class="flex items-center gap-3">
                 <?php if (!empty($restaurantLogo) && file_exists(__DIR__ . '/' . $restaurantLogo)): ?>
                     <div class="w-11 h-11 rounded-lg bg-white/10 overflow-hidden flex items-center justify-center shrink-0">
                         <img src="<?= e($restaurantLogo) ?>" alt="" class="w-full h-full object-contain p-1">
@@ -195,9 +195,8 @@ try {
             </div>
 
             <div class="space-y-6">
-                <h2 class="font-heading font-extrabold text-[2rem] leading-[1.15]" style="color:#fff;text-wrap:balance">
-                    Pantau pengunjung<br>
-                    <span style="color:var(--accent)">secara real-time</span>
+                <h2 class="font-heading font-semibold text-[1.75rem] leading-[1.2]" style="color:#fff;text-wrap:balance">
+                    Pantau pengunjung<br>secara real-time
                 </h2>
                 <p class="text-sm leading-relaxed" style="color:var(--k-sidebar-owner-text)">
                     Sistem penghitung pengunjung berbasis CCTV & AI untuk membantu Anda memahami pola kunjungan dan mengoptimalkan operasional restoran.
@@ -205,12 +204,12 @@ try {
             </div>
 
             <!-- Feature list -->
-            <div class="mt-10 space-y-3">
+            <div class="mt-8 space-y-3">
                 <?php foreach ([
-                    ['bar-chart-3', 'Dashboard ringkasan pengunjung real-time'],
-                    ['shield-check', 'Data privasi — tidak menyimpan foto wajah'],
-                    ['file-text', 'Ekspor laporan PDF otomatis'],
-                    ['activity', 'Monitoring kesehatan sistem CCTV'],
+                    ['bar-chart-3', 'Ringkasan pengunjung per jam'],
+                    ['shield-check', 'Tidak menyimpan foto wajah'],
+                    ['file-text', 'Ekspor laporan PDF'],
+                    ['activity', 'Status kamera dan worker AI'],
                 ] as [$icon, $text]): ?>
                 <div class="flex items-center gap-3 text-sm" style="color:var(--k-sidebar-owner-text)">
                     <i data-lucide="<?= $icon ?>" class="w-4 h-4 shrink-0" style="color:var(--accent)"></i>
@@ -227,7 +226,7 @@ try {
     </div>
 
     <!-- Kolom Kanan — Form Login -->
-    <div class="flex-1 flex items-center justify-center p-6 lg:p-12">
+    <div class="flex-1 flex flex-col items-center justify-center gap-4 p-6 lg:p-12">
         <div class="w-full max-w-md">
 
             <!-- Mobile: Brand -->
@@ -241,7 +240,7 @@ try {
                     <i data-lucide="utensils-crossed" class="w-7 h-7 text-white"></i>
                 </div>
                 <?php endif; ?>
-                <h1 class="font-heading font-black text-2xl" style="color:var(--text)"><?= e($restaurantName) ?></h1>
+                <h1 class="font-heading font-semibold text-2xl" style="color:var(--text)"><?= e($restaurantName) ?></h1>
                 <p class="text-sm mt-1" style="color:var(--text-muted)">KONTIVA — Sistem Analitik Pengunjung</p>
             </div>
 
@@ -267,12 +266,12 @@ try {
                 <h2 class="font-heading font-semibold text-lg mb-1" style="color:var(--text);text-wrap:balance">Masuk ke sistem</h2>
                 
 
-                <form method="POST" id="loginForm" class="space-y-4" novalidate>
+                <form method="POST" id="loginForm" class="space-y-5" novalidate>
                     <?= csrf_field() ?>
 
                     <!-- Pemilihan Role -->
                     <div>
-                        <span class="block text-xs font-semibold mb-2" style="color:var(--text)">Masuk sebagai</span>
+                        <span class="block text-xs font-medium mb-2" style="color:var(--text)">Masuk sebagai</span>
                         <div class="grid grid-cols-3 gap-2">
                             <?php foreach ([
                                 ['owner',     'Owner',  'store'],
@@ -291,7 +290,7 @@ try {
 
                     <!-- Email / Username -->
                     <div>
-                        <label for="identifier" class="block text-xs font-semibold mb-1.5" style="color:var(--text)">
+                        <label for="identifier" class="block text-xs font-medium mb-1.5" style="color:var(--text)">
                             Email atau Username
                         </label>
                         <div class="relative">
@@ -308,7 +307,7 @@ try {
 
                     <!-- Password -->
                     <div>
-                        <label for="password" class="block text-xs font-semibold mb-1.5" style="color:var(--text)">
+                        <label for="password" class="block text-xs font-medium mb-1.5" style="color:var(--text)">
                             Password
                         </label>
                         <div class="relative">
@@ -337,14 +336,14 @@ try {
                     <!-- Link Register -->
                     <p class="text-center text-sm pt-1" style="color:var(--text-muted)">
                         Belum punya akun?
-                        <a href="register.php" class="font-semibold underline-offset-2 hover:underline" style="color:var(--primary)">Daftar</a>
+                        <a href="register.php" class="font-medium underline-offset-2 hover:underline" style="color:var(--primary)">Daftar</a>
                     </p>
                 </form>
             </div>
 
             <!-- Footer -->
             <p class="text-center text-xs mt-6" style="color:var(--text-muted)">
-                Data bersifat agregat — tidak menyimpan citra pengunjung (UU PDP No. 27/2022)
+                Data agregat, tanpa citra pengunjung (UU PDP No. 27/2022)
             </p>
         </div>
     </div>

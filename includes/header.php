@@ -45,12 +45,12 @@ $navByRole = [
         ['href' => 'profile.php', 'icon' => 'user-circle',      'label' => 'Profil Akun'],
     ],
     'developer' => [
-        ['group' => 'Data Traffic'],
+        ['group' => 'Data pengunjung'],
         ['href' => 'index.php',         'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
         ['href' => 'analytics.php',     'icon' => 'bar-chart-3',      'label' => 'Pola Keramaian'],
         ['href' => 'history.php',       'icon' => 'history',          'label' => 'Riwayat'],
         ['href' => 'api/export_pdf.php','icon' => 'file-down',        'label' => 'Unduh Laporan PDF'],
-        ['group' => 'Sistem & Teknis'],
+        ['group' => 'Sistem'],
         ['href' => 'system.php',   'icon' => 'activity',  'label' => 'Status Sistem'],
         ['href' => 'logs.php',     'icon' => 'file-text', 'label' => 'Log Sistem'],
         ['href' => 'cameras.php',  'icon' => 'camera',    'label' => 'Kamera & Garis'],
@@ -113,6 +113,16 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
     <?php if (isset($extraHead)) echo $extraHead; ?>
 </head>
 <body class="k-layout" style="background:var(--k-bg)">
+    <script>
+    // Terapkan status sidebar sebelum paint (anti-flash). Mobile selalu tertutup.
+    try {
+        if (window.innerWidth >= 1024 && localStorage.getItem('kSidebarCollapsed') === '1') {
+            document.body.classList.add('k-rail');
+        }
+    } catch (e) {}
+    </script>
+
+    <div class="k-sidebar-backdrop" id="kSidebarBackdrop" aria-hidden="true"></div>
 
     <!-- ===== SIDEBAR ===== -->
     <aside class="k-sidebar <?= $sidebarClass ?>" id="kSidebar" role="navigation" aria-label="Navigasi utama">
@@ -145,8 +155,8 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
             </button>
         </div>
 
-        <!-- Navigation -->
-        <nav class="k-sidebar__nav space-y-0.5" role="menubar">
+        <!-- Navigation: punya scroll sendiri, dikecualikan dari Lenis -->
+        <nav class="k-sidebar__nav space-y-0.5" role="menubar" data-lenis-prevent>
             <?php foreach ($navItems as $item): ?>
                 <?php if (isset($item['group'])): ?>
                     <div class="k-nav-label"><?= e($item['group']) ?></div>
@@ -167,11 +177,11 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
             <div class="flex items-center gap-2.5 p-2 rounded-xl"
                  style="background:rgba(255,255,255,.06)">
                 <!-- Avatar initials -->
-                <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 text-white"
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 text-white"
                      style="background:<?= $userRole === 'developer' ? 'rgba(66,99,235,.5)' : 'rgba(232,89,12,.5)' ?>">
                     <?= e($initials) ?>
                 </div>
-                <div class="overflow-hidden flex-1 min-w-0">
+                <div class="k-user-meta overflow-hidden flex-1 min-w-0">
                     <div class="text-xs font-semibold text-white truncate"><?= e($currentUser['full_name'] ?? '') ?></div>
                     <div class="text-[10px] font-medium truncate"
                          style="color:<?= $userRole === 'developer' ? 'rgba(148,163,184,.7)' : 'rgba(212,184,154,.6)' ?>">
@@ -210,11 +220,11 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
                     <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
                     Sistem Aktif
                 </span>
-                <div class="flex items-center gap-1.5 text-xs font-mono font-bold px-2.5 py-1.5 rounded-xl"
+                <div class="flex items-center gap-1.5 text-xs font-mono font-semibold px-2.5 py-1.5 rounded-xl"
                      style="background:var(--k-bg);border:1px solid var(--k-border);color:var(--k-text)">
                     <i data-lucide="clock" class="w-3.5 h-3.5" style="color:var(--k-primary)"></i>
                     <span id="topbarClock"><?= date('H:i:s') ?></span>
-                    <span class="text-[10px] font-sans font-bold px-1.5 py-0.5 rounded-md"
+                    <span class="text-[10px] font-sans font-semibold px-1.5 py-0.5 rounded-md"
                           style="background:var(--k-primary-soft);color:var(--k-primary)"><?= $tzCode ?></span>
                 </div>
             </div>

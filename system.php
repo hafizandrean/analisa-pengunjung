@@ -21,7 +21,7 @@ include __DIR__ . '/includes/header.php';
 
 <!-- Title -->
 <div>
-    <h2 class="text-2xl font-bold tracking-tight text-slate-900"><?= __('sys_title') ?></h2>
+    <h2 class="text-2xl font-semibold tracking-tight text-slate-900"><?= __('sys_title') ?></h2>
     <p class="text-xs text-slate-500 mt-1"><?= __('sys_subtitle') ?></p>
 </div>
 
@@ -30,10 +30,10 @@ include __DIR__ . '/includes/header.php';
     <!-- Server Web / PHP -->
     <div class="k-card">
         <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold text-slate-500 uppercase"><?= __('metric_web_app') ?></span>
+            <span class="text-xs font-semibold text-slate-500"><?= __('metric_web_app') ?></span>
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
         </div>
-        <div class="text-2xl font-bold text-slate-900"><?= __('val_active_normal') ?></div>
+        <div class="text-2xl font-semibold text-slate-900"><?= __('val_active_normal') ?></div>
         <div class="text-[11px] text-slate-500 mt-2">
             Status: <span class="font-semibold text-emerald-600"><?= __('status_running_smooth') ?></span>
         </div>
@@ -42,10 +42,10 @@ include __DIR__ . '/includes/header.php';
     <!-- Database -->
     <div class="k-card">
         <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold text-slate-500 uppercase"><?= __('metric_storage') ?></span>
+            <span class="text-xs font-semibold text-slate-500"><?= __('metric_storage') ?></span>
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
         </div>
-        <div class="text-2xl font-bold text-slate-900"><?= __('val_connected') ?></div>
+        <div class="text-2xl font-semibold text-slate-900"><?= __('val_connected') ?></div>
         <div class="text-[11px] text-slate-500 mt-2">
             Status: <span class="font-semibold text-emerald-600"><?= __('status_db_ready') ?></span>
         </div>
@@ -54,10 +54,10 @@ include __DIR__ . '/includes/header.php';
     <!-- Total Records -->
     <div class="k-card">
         <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold text-slate-500 uppercase"><?= __('metric_records') ?></span>
+            <span class="text-xs font-semibold text-slate-500"><?= __('metric_records') ?></span>
             <i data-lucide="users" class="w-4 h-4 text-orange-500"></i>
         </div>
-        <div class="text-2xl font-bold text-slate-900"><?= number_format($totalEvents) ?></div>
+        <div class="text-2xl font-semibold text-slate-900"><?= number_format($totalEvents) ?></div>
         <div class="text-[11px] text-slate-500 mt-2">
             <?= __('from_cams') ?> <span class="font-semibold text-slate-700"><?= $totalCameras ?></span> <?= __('registered_cams') ?>
         </div>
@@ -83,12 +83,12 @@ include __DIR__ . '/includes/header.php';
     ?>
     <div class="k-card">
         <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold text-slate-500 uppercase"><?= __('metric_camera_detector') ?></span>
-            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold <?= $streamActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' ?>">
+            <span class="text-xs font-semibold text-slate-500"><?= __('metric_camera_detector') ?></span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold <?= $streamActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' ?>">
                 <?= $streamActive ? 'ONLINE' : 'STANDBY' ?>
             </span>
         </div>
-        <div class="text-xl font-bold text-slate-900"><?= $streamActive ? __('val_detecting_now') : __('val_auto_count') ?></div>
+        <div class="text-xl font-semibold text-slate-900"><?= $streamActive ? __('val_detecting_now') : __('val_auto_count') ?></div>
         <div class="text-[11px] text-slate-500 mt-2">
             <?= __('condition_label') ?> <span class="font-semibold <?= $streamActive ? 'text-emerald-600' : 'text-slate-600' ?>"><?= $streamActive ? "Live Streaming ($streamFps FPS)" : __('standby_state') ?></span>
         </div>
@@ -97,7 +97,7 @@ include __DIR__ . '/includes/header.php';
 
 <!-- Integration Information Card -->
 <div class="k-card k-card--lg">
-    <h3 class="text-sm font-bold text-slate-900 mb-2 flex items-center gap-2">
+    <h3 class="text-sm font-semibold text-slate-900 mb-2 flex items-center gap-2">
         <i data-lucide="video" class="w-4 h-4 text-orange-500"></i>
         <span><?= __('cctv_connect_guide') ?></span>
     </h3>
@@ -113,7 +113,7 @@ include __DIR__ . '/includes/header.php';
 
 <!-- System Activity Logs -->
 <div class="k-card k-card--lg">
-    <h3 class="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+    <h3 class="text-sm font-semibold text-slate-900 mb-4 flex items-center gap-2">
         <i data-lucide="file-text" class="w-4 h-4 text-slate-400"></i>
         <span><?= __('sys_logs_title') ?></span>
     </h3>
@@ -125,7 +125,7 @@ include __DIR__ . '/includes/header.php';
             <?php foreach ($logs as $l): ?>
                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-start justify-between gap-3">
                     <div class="flex items-start gap-2.5">
-                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold <?= $l['level'] === 'ERROR' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700' ?>">
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold <?= $l['level'] === 'ERROR' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700' ?>">
                             <?= htmlspecialchars($l['level']) ?>
                         </span>
                         <span class="text-slate-800"><?= htmlspecialchars($l['message']) ?></span>

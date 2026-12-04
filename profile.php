@@ -68,7 +68,7 @@ include __DIR__ . '/includes/header.php';
 
 <div class="space-y-6">
     <div>
-        <h2 class="text-xl font-heading font-bold" style="color:var(--k-text)">Profil Akun</h2>
+        <h2 class="text-xl font-heading font-semibold" style="color:var(--k-text)">Profil Akun</h2>
         <p class="text-sm mt-1" style="color:var(--k-text-muted)">Kelola nama tampilan dan keamanan akun Anda.</p>
     </div>
 
@@ -91,7 +91,7 @@ include __DIR__ . '/includes/header.php';
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Update Name -->
         <div class="k-card k-card--lg">
-            <h3 class="font-heading font-bold text-base mb-4 flex items-center gap-2" style="color:var(--k-text)">
+            <h3 class="font-heading font-semibold text-base mb-4 flex items-center gap-2" style="color:var(--k-text)">
                 <i data-lucide="user" class="w-4 h-4" style="color:var(--k-primary)"></i>
                 Nama Tampilan
             </h3>
@@ -120,7 +120,7 @@ include __DIR__ . '/includes/header.php';
 
         <!-- Change Password -->
         <div class="k-card k-card--lg">
-            <h3 class="font-heading font-bold text-base mb-4 flex items-center gap-2" style="color:var(--k-text)">
+            <h3 class="font-heading font-semibold text-base mb-4 flex items-center gap-2" style="color:var(--k-text)">
                 <i data-lucide="lock" class="w-4 h-4" style="color:var(--k-primary)"></i>
                 Ganti Password
             </h3>
@@ -152,7 +152,7 @@ include __DIR__ . '/includes/header.php';
 
     <!-- Info Akun -->
     <div class="k-card">
-        <h3 class="font-heading font-bold text-sm mb-4" style="color:var(--k-text)">Informasi Akun</h3>
+        <h3 class="font-heading font-semibold text-sm mb-4" style="color:var(--k-text)">Informasi Akun</h3>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
             <div>
                 <div class="text-xs font-semibold mb-1" style="color:var(--k-text-muted)">Username</div>
@@ -161,7 +161,7 @@ include __DIR__ . '/includes/header.php';
             <div>
                 <div class="text-xs font-semibold mb-1" style="color:var(--k-text-muted)">Role</div>
                 <span class="k-role-badge k-role-badge--<?= e($userData['role'] ?? 'owner') ?>">
-                    <?= ($userData['role'] ?? 'owner') === 'owner' ? '👑 Owner' : '💻 Developer' ?>
+                    <?= role_label($userData['role'] ?? 'owner') ?>
                 </span>
             </div>
             <div>

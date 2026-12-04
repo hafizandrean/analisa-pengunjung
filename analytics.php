@@ -60,13 +60,13 @@ include __DIR__ . '/includes/header.php';
 <!-- Title & Date Filter -->
 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div>
-        <h2 class="text-2xl font-bold tracking-tight text-slate-900"><?= __('analytics_title') ?></h2>
+        <h2 class="text-2xl font-semibold tracking-tight text-slate-900"><?= __('analytics_title') ?></h2>
         <p class="text-xs text-slate-500 mt-1"><?= __('analytics_subtitle') ?></p>
     </div>
 
     <!-- Date Picker Form -->
     <form method="GET" action="analytics.php" class="flex items-center gap-3 k-card !p-2">
-        <div class="flex items-center gap-2 pl-2 text-xs font-semibold text-slate-500 uppercase">
+        <div class="flex items-center gap-2 pl-2 text-xs font-semibold text-slate-500">
             <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
             <span><?= __('label_pick_date') ?></span>
         </div>
@@ -83,48 +83,48 @@ include __DIR__ . '/includes/header.php';
     <!-- Makan Siang -->
     <div class="k-card">
         <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-lg"><?= __('shift_lunch') ?></span>
+            <span class="text-xs font-semibold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-lg"><?= __('shift_lunch') ?></span>
             <span class="text-[11px] text-slate-400">11:00 - 14:00</span>
         </div>
-        <div class="text-3xl font-bold text-slate-900 my-2"><?= number_format($lunchCount) ?> <span class="text-xs text-slate-400 font-normal"><?= __('visitors_unit') ?></span></div>
+        <div class="text-3xl font-semibold text-slate-900 my-2"><?= number_format($lunchCount) ?> <span class="text-xs text-slate-400 font-normal"><?= __('visitors_unit') ?></span></div>
         <div class="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden">
             <div class="bg-amber-500 h-2 rounded-full" style="width: <?= $lunchPct ?>%"></div>
         </div>
         <div class="text-[11px] text-slate-500 mt-2 flex justify-between">
             <span><?= __('contribution') ?></span>
-            <span class="font-bold text-slate-700"><?= $lunchPct ?>% <?= __('of_daily_total') ?></span>
+            <span class="font-semibold text-slate-700"><?= $lunchPct ?>% <?= __('of_daily_total') ?></span>
         </div>
     </div>
 
     <!-- Sore Hari -->
     <div class="k-card">
         <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg"><?= __('shift_afternoon') ?></span>
+            <span class="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg"><?= __('shift_afternoon') ?></span>
             <span class="text-[11px] text-slate-400">15:00 - 17:00</span>
         </div>
-        <div class="text-3xl font-bold text-slate-900 my-2"><?= number_format($afternoonCount) ?> <span class="text-xs text-slate-400 font-normal"><?= __('visitors_unit') ?></span></div>
+        <div class="text-3xl font-semibold text-slate-900 my-2"><?= number_format($afternoonCount) ?> <span class="text-xs text-slate-400 font-normal"><?= __('visitors_unit') ?></span></div>
         <div class="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden">
             <div class="bg-slate-400 h-2 rounded-full" style="width: <?= $afternoonPct ?>%"></div>
         </div>
         <div class="text-[11px] text-slate-500 mt-2 flex justify-between">
             <span><?= __('contribution') ?></span>
-            <span class="font-bold text-slate-700"><?= $afternoonPct ?>% <?= __('of_daily_total') ?></span>
+            <span class="font-semibold text-slate-700"><?= $afternoonPct ?>% <?= __('of_daily_total') ?></span>
         </div>
     </div>
 
     <!-- Makan Malam (Peak) -->
     <div class="k-card">
         <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold text-orange-600 bg-orange-50 px-2.5 py-1 rounded-lg"><?= __('shift_dinner') ?></span>
+            <span class="text-xs font-semibold text-orange-600 bg-orange-50 px-2.5 py-1 rounded-lg"><?= __('shift_dinner') ?></span>
             <span class="text-[11px] text-slate-400">18:00 - <?= htmlspecialchars($closingTime) ?></span>
         </div>
-        <div class="text-3xl font-bold text-slate-900 my-2"><?= number_format($dinnerCount) ?> <span class="text-xs text-slate-400 font-normal"><?= __('visitors_unit') ?></span></div>
+        <div class="text-3xl font-semibold text-slate-900 my-2"><?= number_format($dinnerCount) ?> <span class="text-xs text-slate-400 font-normal"><?= __('visitors_unit') ?></span></div>
         <div class="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden">
             <div class="bg-orange-500 h-2 rounded-full" style="width: <?= $dinnerPct ?>%"></div>
         </div>
         <div class="text-[11px] text-slate-500 mt-2 flex justify-between">
             <span><?= __('contribution') ?></span>
-            <span class="font-bold text-slate-700"><?= $dinnerPct ?>% <?= __('of_daily_total') ?></span>
+            <span class="font-semibold text-slate-700"><?= $dinnerPct ?>% <?= __('of_daily_total') ?></span>
         </div>
     </div>
 </div>
@@ -133,7 +133,7 @@ include __DIR__ . '/includes/header.php';
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <!-- Peak Hours List (1 Col) -->
     <div class="k-card k-card--lg">
-        <h3 class="text-sm font-bold text-slate-900 mb-1"><?= __('rank_peak_hours') ?></h3>
+        <h3 class="text-sm font-semibold text-slate-900 mb-1"><?= __('rank_peak_hours') ?></h3>
         <p class="text-xs text-slate-500 mb-4"><?= __('rank_peak_subtitle') ?></p>
 
         <div class="space-y-3">
@@ -147,16 +147,16 @@ include __DIR__ . '/includes/header.php';
                     $shift = ($h >= 11 && $h <= 14) ? __('shift_name_lunch') : (($h >= 18 && $h <= 20) ? __('shift_name_dinner') : __('shift_name_afternoon'));
                     
                     if ($pct >= 20.0) {
-                        $statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">' . __('status_busy') . '</span>';
+                        $statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">' . __('status_busy') . '</span>';
                     } elseif ($pct >= 10.0) {
-                        $statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">' . __('status_moderate') . '</span>';
+                        $statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">' . __('status_moderate') . '</span>';
                     } else {
-                        $statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">' . __('status_light') . '</span>';
+                        $statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">' . __('status_light') . '</span>';
                     }
                 ?>
                     <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
                         <div>
-                            <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                            <div class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                                 <span>#<?= $idx + 1 ?> &bull; <?= sprintf("%02d:00 - %02d:00", $h, $h + 1) ?></span>
                                 <span class="text-[10px] font-medium text-slate-500">(<?= $shift ?>)</span>
                             </div>
@@ -182,7 +182,7 @@ include __DIR__ . '/includes/header.php';
     <div class="lg:col-span-2 k-card k-card--lg">
         <div class="flex items-center justify-between mb-4">
             <div>
-                <h3 class="text-sm font-bold text-slate-900"><?= __('density_curve_title') ?> (<?= date('d M Y', strtotime($selectedDate)) ?>)</h3>
+                <h3 class="text-sm font-semibold text-slate-900"><?= __('density_curve_title') ?> (<?= date('d M Y', strtotime($selectedDate)) ?>)</h3>
                 <p class="text-xs text-slate-500 mt-0.5"><?= __('density_curve_subtitle') ?></p>
             </div>
         </div>

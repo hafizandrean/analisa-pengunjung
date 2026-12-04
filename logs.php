@@ -16,7 +16,7 @@ include __DIR__ . '/includes/header.php';
     <!-- Page Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-            <h2 class="text-xl font-heading font-bold" style="color:var(--k-text)">Log Sistem</h2>
+            <h2 class="text-xl font-heading font-semibold" style="color:var(--k-text)">Log Sistem</h2>
             <p class="text-sm mt-0.5" style="color:var(--k-text-muted)">Riwayat aktivitas dari semua komponen sistem</p>
         </div>
         <div class="flex items-center gap-2">
@@ -115,15 +115,15 @@ let autoRefreshTimer = null;
 
 const levelBadges = {
     INFO:    '<span class="k-badge k-badge--info">INFO</span>',
-    WARNING: '<span class="k-badge k-badge--warn">⚠ WARNING</span>',
-    ERROR:   '<span class="k-badge k-badge--danger">✕ ERROR</span>',
+    WARNING: '<span class="k-badge k-badge--warn">WARNING</span>',
+    ERROR:   '<span class="k-badge k-badge--danger">ERROR</span>',
 };
 const sumberLabels = {
-    cv: '🤖 CV',
-    api: '🔌 API',
-    db: '🗄 DB',
-    auth: '🔑 Auth',
-    system: '⚙ System',
+    cv: 'CV',
+    api: 'API',
+    db: 'DB',
+    auth: 'Auth',
+    system: 'System',
 };
 
 async function loadLogs(page = 1) {

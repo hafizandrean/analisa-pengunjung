@@ -48,6 +48,11 @@
     <!-- Toast Container -->
     <div class="k-toast-container" id="kToastContainer" aria-live="polite" aria-atomic="false"></div>
 
+    <!-- Vendor: GSAP + ScrollTrigger + Lenis (file dist dari node_modules, tanpa bundler) -->
+    <script src="/node_modules/gsap/dist/gsap.min.js"></script>
+    <script src="/node_modules/gsap/dist/ScrollTrigger.min.js"></script>
+    <script src="/node_modules/lenis/dist/lenis.min.js"></script>
+
     <!-- Scripts -->
     <script>
     // ---- Real-time clock ----
