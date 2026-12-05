@@ -199,18 +199,6 @@ if ($cameraId) {
             </tbody>
         </table>
 
-        <!-- Signatures / Footer Note -->
-        <div class="mt-12 pt-6 border-t border-slate-200 flex justify-between items-end text-xs text-slate-500">
-            <div>
-                <p class="font-semibold text-slate-700">Catatan Privasi:</p>
-                <p class="text-[11px] text-slate-400">Sistem ini hanya menghitung jumlah orang yang lewat di depan kamera. Sistem tidak mengambil foto ataupun menyimpan wajah pengunjung.</p>
-            </div>
-            <div class="text-center w-48">
-                <div class="text-[11px] text-slate-400 mb-12">Mengetahui,</div>
-                <div class="border-b border-slate-400 pb-1 font-semibold text-slate-800"><?= htmlspecialchars($_SESSION['user']['full_name'] ?? 'Manajer Operasional') ?></div>
-                <div class="text-[10px] text-slate-400 mt-0.5">Operasional Ayam Bang Jungko</div>
-            </div>
-        </div>
     </div>
 
     <script>lucide.createIcons();</script>

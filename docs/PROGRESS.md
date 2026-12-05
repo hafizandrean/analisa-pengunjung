@@ -142,6 +142,16 @@ Yang diubah:
 
 Verifikasi: `php -l` bersih semua file; curl 8 halaman 200 (login/register 302 saat sudah login); 0 elemen `rounded-3xl|shadow-xl|shadow-2xl|transition-all` di HTML render; kontras dihitung ulang (primary 5.18:1, white-on-primary 5.18:1, muted 6.25:1).
 
+## Fase 9 — Laporan PDF & pratinjau cetak: hapus catatan + tanda tangan (SELESAI)
+
+Permintaan: orang yang melintasi garis memang terekam datanya, jadi klaim "tidak ada rekaman" di laporan tidak dipakai; tanda tangan owner juga berlebihan.
+
+- `api/export_pdf.php`: section **Catatan** (blok privasi) dan tabel tanda tangan (`Mengetahui,` + nama + peran) dihapus; CSS `.sign` ikut dihapus. Footer tetap ada tapi netral: "Data agregat KONTIVA · Ayam Bang Jungko".
+- `print_report.php`: blok catatan privasi + kolom tanda tangan dihapus utuh (sekaligus menghilangkan nama peran hardcoded "Operasional Ayam Bang Jungko").
+- Isi laporan lain tidak berubah: header, meta, KPI, rekap harian, jam tersibuk.
+
+Verifikasi: `php -l` dua file bersih; render Dompdf lewat CLI (probe) → PDF 1 halaman, HTML berakhir di section "Jam Tersibuk", tanpa `Catatan`/`Mengetahui`/`Privasi`/`class="sign"`; render `print_report.php` via CLI → tanpa `Catatan Privasi`/`Mengetahui`, judul & tabel tetap ada.
+
 ## Masalah terbuka / perlu keputusan user
 1. Boleh hapus file mati? (daftar di AUDIT §7)
 2. `vendor/` (dompdf, ~35MB) di-commit atau .gitignore + `composer install` di deploy?

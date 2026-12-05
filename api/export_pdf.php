@@ -148,11 +148,6 @@ $html = '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><style>
     .note { font-size: 8px; color: ' . $muted . '; line-height: 1.5; background: #FCFAF8;
             border: 1px solid ' . $line . '; border-radius: 6px; padding: 9px 11px; }
     .note b { color: ' . $ink . '; }
-    .sign { margin-top: 26px; width: 100%; }
-    .sign td { font-size: 8.5px; color: ' . $muted . '; }
-    .sign .space { height: 46px; }
-    .sign .line { border-top: 1px solid ' . $ink . '; padding-top: 5px; font-weight: bold;
-                  color: ' . $ink . '; font-size: 9px; }
 </style></head><body>
 
 <header>
@@ -162,10 +157,7 @@ $html = '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><style>
     <div class="right">Dicetak ' . date('d/m/Y H:i') . ' WIB<br>' . htmlspecialchars($user['full_name'] ?? '') . '</div>
 </header>
 
-<footer>
-    Data agregat — tidak ada citra/wajah pengunjung yang disimpan (UU PDP No. 27/2022).
-
-</footer>
+<footer>Data agregat KONTIVA · Ayam Bang Jungko</footer>
 
 <h1>Laporan Pengunjung</h1>
 <div class="lead">Periode ' . $fmt($from) . ' &ndash; ' . $fmt($to) . '</div>
@@ -193,22 +185,6 @@ $html = '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><style>
 
 <h2>Jam Tersibuk</h2>
 <div class="note">' . $sibuk . '</div>
-
-<h2 style="margin-top:18px">Catatan</h2>
-<div class="note">
-    <b>Privasi.</b> Sistem hanya menghitung jumlah orang yang melintasi garis virtual pada kamera.
-    Tidak ada foto, rekaman, maupun identitas biometrik pengunjung yang disimpan, sebagaimana dimaksud UU PDP No. 27/2022.
-</div>
-
-<table class="sign"><tr>
-    <td width="60%"></td>
-    <td width="40%" align="center">
-        Cileunyi, ' . $fmt(date('Y-m-d')) . '<br>Mengetahui,
-        <div class="space"></div>
-        <div class="line">' . htmlspecialchars($user['full_name'] ?? '') . '</div>
-        <div>' . role_label($user['role']) . '</div>
-    </td>
-</tr></table>
 
 </body></html>';
 
