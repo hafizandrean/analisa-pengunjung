@@ -18,7 +18,7 @@ body {
 }
 
 /* Angka yang berubah (statistik, jam) tidak boleh menggeser layout */
-.k-stat__value, #topbarClock, .tabular { font-variant-numeric: tabular-nums; }
+#topbarClock, .tabular { font-variant-numeric: tabular-nums; }
 
 /* Fokus keyboard yang terlihat di semua kontrol */
 .k-btn:focus-visible, .k-nav-item:focus-visible, .k-input:focus-visible,
@@ -38,7 +38,7 @@ h1, h2, h3, h4, h5, h6,
 #kMain .font-bold, #kMain .font-extrabold, #kMain .font-black { font-weight: 600; }
 
 /* Pil teks (badge) jadi kotak lembut; titik status kosong tetap bulat */
-#kMain .rounded-full:not(:empty) { border-radius: 6px; }
+
 
 /* Outline tipis pada gambar agar tepinya tidak "kotor" di atas permukaan apa pun */
 img { outline: 1px solid oklch(0 0 0 / .08); outline-offset: -1px; }
@@ -200,24 +200,6 @@ img { outline: 1px solid oklch(0 0 0 / .08); outline-offset: -1px; }
   transition: left .25s ease, background-color .2s, border-color .2s;
 }
 
-/* Developer role badge */
-.k-role-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0;
-}
-.k-role-badge--owner,
-.k-role-badge--kasir,
-.k-role-badge--developer {
-  background: var(--k-surface-alt);
-  color: var(--k-text-muted);
-  border: 1px solid var(--k-border);
-}
 
 /* Ikon tombol tema: tampilkan tujuan, bukan keadaan sekarang */
 .k-theme-dark { display: none; }
@@ -325,11 +307,8 @@ img { outline: 1px solid oklch(0 0 0 / .08); outline-offset: -1px; }
 }
 
 @media (max-width: 639px) {
-  .k-stat__value,
-.k-table td,
-[data-figure] { font-variant-numeric: tabular-nums; }
-
-.k-stat__value { font-size: 22px; }
+  .k-table td,
+  [data-figure] { font-variant-numeric: tabular-nums; }
 }
 
 /* ---- Lenis (smooth scroll) ---- */
@@ -342,8 +321,8 @@ html.lenis, html.lenis body { height: auto; }
 .k-word { display: inline-block; }
 /* Pakai properti `translate`, bukan `transform`, agar tidak bentrok dengan
    transform inline yang ditulis GSAP saat animasi masuk. */
-.k-card, .k-stat { transition: box-shadow .16s ease, border-color .16s ease; }
-.k-card:hover, .k-stat:hover { border-color: var(--k-text-faint); }
+.k-card { transition: box-shadow .16s ease, border-color .16s ease; }
+.k-card:hover { border-color: var(--k-text-faint); }
 
 /* Kode bahasa pengganti emoji bendera */
 .k-lang-code {
@@ -352,7 +331,7 @@ html.lenis, html.lenis body { height: auto; }
   letter-spacing: .06em;
   color: var(--k-text-muted);
   border: 1px solid var(--k-border);
-  border-radius: 6px;
+  border-radius: var(--k-radius-sm);
   padding: 2px 6px;
   line-height: 1.4;
 }

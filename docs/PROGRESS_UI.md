@@ -137,3 +137,68 @@ Status = titik + teks "Sistem aktif" (bukan pil) · tanggal + jam satu baris tek
 
 ### Belum (UI-3)
 `index.php` dan halaman role lain belum memakai komponen baru; grafik kosong masih sumbu 0–1.0; 403/404 belum memakai garis hitung; chart belum mendengar `kontiva:themechange`.
+
+---
+
+## UI-3 — Dashboard, halaman role lain, empty state, 403/404 (SELESAI)
+
+Dikerjakan di branch `raka` (branch `feat/ui-redesign` sudah di-merge pada `849e573` lalu dihapus; tidak ada sisa konflik di working tree maupun remote).
+
+### Dashboard (`index.php`, 480 baris diff)
+- Angka hari ini jadi hero (`.k-hero`, angka display `data-figure`); di bawahnya satu baris teks `Masuk · Keluar · Di dalam` dengan pemisah titik, bukan pil (`index.php:92-111`).
+- Total minggu ini, rata-rata harian, jam tersibuk → satu `.k-stat-strip` dalam satu panel, dipisah garis vertikal (`index.php:114-144`). Belum ada data = teks redup `—` / `Belum ada data`.
+- Delta = teks berpanah `.k-delta--up/down/flat` (`index.php:102-128`), tanpa pil persentase.
+- Grafik: legenda garis kecil (`.k-legend__mark`), grid hairline, tooltip dari token. Data kosong → `includes/empty_state.php` (garis hitung kecil) dan kanvas disembunyikan (`index.php:158-173`, `showEmpty()` di `index.php:284`), bukan sumbu 0–1.0.
+- Tabel aktivitas: hairline, header sentence case, Track ID + confidence `k-mono`, arah masuk/keluar sebagai teks berwarna (`.k-dir`).
+- Kuasa tema: `paint()` membaca `--k-chart-*` lalu `kontiva:themechange` memicu repaint tanpa reload (`index.php:252-263`).
+
+### Halaman lain
+`analytics.php` (3 shift dalam satu stat-strip + bar tipis `.k-bar`), `history.php` (filter di panel, pagination di kepala tabel), `system.php`, `logs.php`, `users.php`, `profile.php`, `settings.php`, `cameras.php` semuanya memakai `k-page-header`, `k-panel`, `k-table`, `k-btn`, `k-input`, `empty_state`.
+- `settings.php`: empat kotak ikon tinted dibuang → kepala seksi hairline (`h2.k-panel__title` + deskripsi); pil zona waktu → `.k-status` teks; tombol simpan datar tanpa ikon/shadow; umpan balik pakai `.k-alert--success`.
+- `cameras.php`: kotak ikon tinted di 4 tombol preset → ikon polos; laser pemindai gradient → garis solid 2px; label seksi `tracking-wider` → sentence case; badge live → `.k-status`.
+- `403.php` memakai ornamen garis hitung + `.err` satu kolom.
+- `404.php` baru + fallback di `router.php` (path tanpa berkas → 404 bergaya sama). Router tetap memblokir `includes/`, `config/`, dll (uji: `/includes/auth.php` → 403).
+
+### Verifikasi (server :8010, router aktif)
+- `php -l` seluruh file PHP bersih · `sh tests/ui_smoke.sh` 25/25 ok.
+- 11 halaman × 2 tema × 2 lebar (375/1280 px): tidak ada `Fatal/Parse error`, tidak ada error JS, `scrollWidth == innerWidth` di semua halaman (tabel `users.php` menggulir di dalam panelnya sendiri).
+- Mode gelap: tidak ada satu pun permukaan putih (`rgb(255,255,255)`) tersisa di `#kMain`; bayangan hanya pada modal (`users.php` 1, `cameras.php` 3); radius hasil ukur hanya `0px / 4px / 8px`.
+- Toggle sidebar: 240 ↔ 72 px, konten & topbar ikut, tombol tetap di dalam sidebar (kanan atas: `top=19, gap=17`; rail: `top=56`, rata tengah), `aria-expanded`/`aria-label` ikut, state `kontiva-sidebar` bertahan setelah reload, drawer mobile `-240 → 0 → -240` lewat tombol di drawer. Tidak ada `#kSidebarToggle` di topbar.
+- Auth: grid 737/400 px di 1280, banner penuh 359 px & form 319 px di 375, 3 radio peran, tombol tema ada, identik login vs register.
+- Kontras (dihitung dari computed style): body 17.2 (terang) / 15.3 (gelap), teks redup 5.9 / 7.9, label kecil 5.2 / 5.6, teks sidebar 7.8 / 9.1 — semua ≥ 4.5:1.
+- `@media print` memaksa token terang untuk semua halaman; `print_report.php` tetap dokumen mandiri bertema terang.
+
+### Berkas berubah
+`403.php` · `404.php` (baru) · `index.php` · `analytics.php` · `history.php` · `system.php` · `logs.php` · `users.php` · `profile.php` · `settings.php` · `cameras.php` · `config/lang.php` (copy) · `includes/empty_state.php` (baru) · `includes/art_counting_line.php` · `includes/footer.php` · `router.php` · `assets/css/components.css` · `assets/css/kontiva.css` · `tests/ui_smoke.sh`.
+
+---
+
+## UI-4 — Bersih-bersih, uji responsif, checklist S1–S9 (SELESAI)
+
+### CSS mati yang dihapus
+`.k-stat` + `.k-stat__label/__value/__sub` (digantikan `.k-stat-strip`), `.k-section-icon` (kotak ikon tinted), `.k-trend*` (digantikan `.k-delta`), `.k-role-badge*` (peran pindah ke menu avatar), aturan `#kMain .rounded-full:not(:empty)` (tidak ada lagi pil teks), gradient skeleton → blok datar berdenyut (`.k-pulse`, mati saat `prefers-reduced-motion`). Duplikat `tabular-nums` di media query dirapikan.
+Sisa jembatan Tailwind di `components.css` (`.rounded*`, `.shadow*`, `.bg-slate-*`) **sengaja dipertahankan**: `settings.php` dan `cameras.php` masih memakai utilitas di markup besar. Ditandai komentar `ponytail:`; hapus setelah kedua halaman dipindah penuh ke `k-*` dan Tailwind CDN dilepas dari `includes/header.php`.
+
+### Checklist S1–S9
+| # | Status | Bukti |
+|---|---|---|
+| S1 | hilang | `includes/auth_layout.php` (satu dokumen, kiri brandmark + form tanpa kartu, kanan panel brand + satu headline); `login.php:1-171`, `register.php:1-198` |
+| S2 | hilang | radius hanya `--k-radius-sm:4px` / `--k-radius-lg:8px` (`tokens.css`), hasil ukur `0/4/8px`; `box-shadow` hanya `.k-modal`/dropdown (`components.css:24,29,333`) |
+| S3 | hilang | delta = `.k-delta` teks panah (`index.php:102-128`); pil zona waktu → `.k-status` (`settings.php`); peran → menu avatar (`includes/header.php:248-264`) |
+| S4 | hilang | hero + stat-strip satu panel (`index.php:92-144`) |
+| S5 | hilang | kotak ikon tinted dihapus (`settings.php`, `cameras.php`); input auth tanpa ikon; tombol utama teks saja |
+| S6 | hilang | copy konkret di `config/lang.php` + headline auth "Berapa orang yang lewat pintu hari ini?"; grep `real-time\|mengoptimalkan\|Masuk ke sistem` = 0 |
+| S7 | hilang | `includes/empty_state.php` + `showEmpty()` (`index.php:158-173,284`); sumbu kosong tidak dirender |
+| S8 | hilang | gradient markup = 0, skeleton tanpa gradient, emoji = 0 (grep), `text-transform:uppercase`/`tracking-*` = 0 |
+| S9 | hilang | satu `auth_layout.php`, tombol `k-btn k-btn--primary k-btn--block` di kedua halaman (`login.php:164`, `register.php:171`), panel kanan sama |
+
+### Uji akhir
+- `sh tests/ui_smoke.sh` → 25/25 ok + `php -l` semua file.
+- 375/768/1280 px, terang & gelap: tanpa overflow horizontal, tanpa error JS.
+- Berkas uji sementara `_preview_page.php` (injeksi sesi untuk screenshot) dihapus sebelum commit.
+
+### Temuan (tidak diperbaiki, di luar tugas UI)
+1. `settings.php` tanpa `require_role` eksplisit (sudah dicatat di UI-0).
+2. `register.php` masih menerima pilihan peran `owner`/`developer` dari POST.
+3. Tailwind CDN masih dimuat di `includes/header.php` hanya untuk sisa markup dua halaman.
+4. `settings.php` mengubah `logo_shape` sebagai kelas Tailwind (`rounded-xl`/`rounded-full`) sehingga nilai itu ikut membentuk radius di sidebar; kalau Tailwind dilepas, pemetaan ini perlu diganti token.

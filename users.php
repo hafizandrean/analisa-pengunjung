@@ -11,36 +11,30 @@ $pageTitle = 'Kelola Akun';
 include __DIR__ . '/includes/header.php';
 ?>
 
-<div class="space-y-5">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div class="space-y-3">
+    <div class="k-page-header" style="margin-bottom:0">
         <div>
-            <h2 class="text-xl font-heading font-semibold" style="color:var(--k-text)">Kelola Akun</h2>
-            <p class="text-sm mt-0.5" style="color:var(--k-text-muted)">Kelola pengguna sistem KONTIVA</p>
+            <div class="k-page-header__eyebrow">Pengguna sistem KONTIVA</div>
+            <h1 class="k-page-header__title">Kelola akun</h1>
         </div>
-        <a href="register.php" class="k-btn k-btn--primary k-btn--sm">
-            <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah via Undangan
-        </a>
+        <div class="k-page-header__actions">
+            <a href="register.php" class="k-btn k-btn--primary k-btn--sm">Daftar akun baru</a>
+        </div>
     </div>
 
     <!-- Password Reset Modal -->
     <div id="tempPassModal" class="fixed inset-0 flex items-center justify-center z-50 hidden" style="background:rgba(0,0,0,.4)">
-        <div class="k-card k-card--lg max-w-sm w-full mx-4" style="border-color:var(--k-border)">
-            <div class="flex items-center gap-3 mb-4">
-                <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:var(--k-success-soft)">
-                    <i data-lucide="key" class="w-5 h-5 text-green-600"></i>
-                </div>
-                <div>
-                    <div class="font-heading font-semibold text-sm">Password Sementara</div>
-                    <div class="text-xs" style="color:var(--k-text-muted)">Tampilkan sekali kepada pengguna</div>
-                </div>
+        <div class="k-modal max-w-sm w-full mx-4" style="padding:20px">
+            <div style="margin-bottom:14px">
+                <div class="k-panel__title">Password sementara</div>
+                <div class="k-stat-strip__meta">Tampilkan sekali kepada pengguna</div>
             </div>
-            <div id="tempPassDisplay" class="font-mono text-lg font-semibold text-center py-3 rounded-xl mb-4"
-                 style="background:var(--k-bg);border:2px dashed var(--k-border);color:var(--k-primary);letter-spacing:.1em"></div>
+            <div id="tempPassDisplay" class="k-mono" style="font-size:17px;text-align:center;padding:12px;margin-bottom:14px;background:var(--k-bg);border:1px dashed var(--k-border);border-radius:var(--k-radius-sm);color:var(--k-primary-ink);letter-spacing:.08em"></div>
             <p class="text-xs mb-4" style="color:var(--k-text-muted)">Salin password ini sekarang. Tidak akan ditampilkan lagi setelah modal ini ditutup.</p>
             <div class="flex gap-2">
                 <button onclick="navigator.clipboard?.writeText(document.getElementById('tempPassDisplay').textContent);showToast('Password disalin!','success')"
                         class="k-btn k-btn--secondary flex-1 k-btn--sm">
-                    <i data-lucide="copy" class="w-4 h-4"></i> Salin
+                    Salin
                 </button>
                 <button onclick="document.getElementById('tempPassModal').classList.add('hidden')"
                         class="k-btn k-btn--primary flex-1 k-btn--sm">Tutup</button>
@@ -49,9 +43,9 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Users Table -->
-    <div class="k-card" style="padding:0;overflow:hidden">
-        <div class="p-4 border-b" style="border-color:var(--k-border)">
-            <span id="userCount" class="text-xs font-semibold" style="color:var(--k-text-muted)">Memuat...</span>
+    <div class="k-panel">
+        <div class="k-panel__head">
+            <span id="userCount" class="k-panel__title">Memuat…</span>
         </div>
         <div class="overflow-x-auto">
             <table class="k-table">
@@ -88,7 +82,7 @@ async function loadUsers() {
         const tbody = document.getElementById('usersBody');
 
         if (!users.length) {
-            tbody.innerHTML = `<tr><td colspan="6"><div class="k-empty"><p class="k-empty__title">Belum ada pengguna</p></div></td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6"><div class="k-empty"><div class="k-empty__title">Belum ada pengguna</div></div></td></tr>`;
             return;
         }
 
@@ -96,40 +90,33 @@ async function loadUsers() {
             const isSelf = u.id === CURRENT_USER_ID;
             const isActive = u.is_active == 1;
             const roleLabel = { owner: 'Owner', kasir: 'Admin', developer: 'Tim IT' }[u.role] || u.role;
-            const roleBadge = `<span class="k-role-badge k-role-badge--${u.role}">${roleLabel}</span>`;
+            const roleCell = `<span style="font-size:13px;color:var(--k-text-muted)">${roleLabel}</span>`;
             const statusBadge = isActive
-                ? `<span class="k-badge k-badge--success">Aktif</span>`
-                : `<span class="k-badge k-badge--muted">Nonaktif</span>`;
+                ? `<span class="k-status k-status--on"><span class="k-status__dot"></span>Aktif</span>`
+                : `<span class="k-status k-status--off"><span class="k-status__dot"></span>Nonaktif</span>`;
             const lastLogin = u.last_login ? u.last_login.substring(0, 16) : '-';
 
             return `<tr>
                 <td>
                     <div class="font-medium text-sm">${escHtml(u.full_name || u.nama_lengkap || '-')}</div>
                     <div class="text-xs" style="color:var(--k-text-muted)">${escHtml(u.email)}</div>
-                    ${isSelf ? '<span class="k-badge k-badge--info">Anda</span>' : ''}
+                    ${isSelf ? '<span class="k-stat-strip__meta">(akun Anda)</span>' : ''}
                 </td>
                 <td class="font-mono text-sm">${escHtml(u.username ?? '-')}</td>
-                <td>${roleBadge}</td>
+                <td>${roleCell}</td>
                 <td>${statusBadge}</td>
                 <td class="text-xs font-mono" style="color:var(--k-text-muted)">${lastLogin}</td>
                 <td>
                     <div class="flex gap-1.5 justify-end flex-wrap">
                         <!-- Toggle active -->
                         ${!isSelf ? `<button onclick="toggleActive('${u.id}', ${isActive ? 1 : 0})"
-                            class="k-btn k-btn--sm ${isActive ? 'k-btn--secondary' : 'k-btn--primary'}"
-                            title="${isActive ? 'Nonaktifkan' : 'Aktifkan'}">
-                            <i data-lucide="${isActive ? 'user-x' : 'user-check'}" class="w-3.5 h-3.5"></i>
-                        </button>` : ''}
+                            class="k-btn k-btn--ghost k-btn--sm">${isActive ? 'Nonaktifkan' : 'Aktifkan'}</button>` : ''}
                         <!-- Change role -->
                         ${!isSelf ? `<button onclick="changeRole('${u.id}', '${u.role}')"
-                            class="k-btn k-btn--secondary k-btn--sm" title="Ubah Role">
-                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                        </button>` : ''}
+                            class="k-btn k-btn--ghost k-btn--sm">Ubah peran</button>` : ''}
                         <!-- Reset password -->
                         <button onclick="resetPassword('${u.id}')"
-                            class="k-btn k-btn--secondary k-btn--sm" title="Reset Password">
-                            <i data-lucide="key" class="w-3.5 h-3.5"></i>
-                        </button>
+                            class="k-btn k-btn--ghost k-btn--sm">Reset sandi</button>
                     </div>
                 </td>
             </tr>`;

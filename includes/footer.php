@@ -8,7 +8,7 @@
                 &bull; KONTIVA — Sistem Analitik Pengunjung
             </div>
             <div class="flex items-center gap-2">
-                <span class="inline-block w-1.5 h-1.5 rounded-full bg-green-500"></span>
+                <span class="k-status__dot" style="background:var(--k-success)"></span>
                 <span>Data tersimpan aman • Privasi UU PDP No. 27/2022</span>
             </div>
         </footer>

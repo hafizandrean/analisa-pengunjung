@@ -12,53 +12,9 @@
 }
 .k-card--lg { padding: 24px; }
 
-/* ---- Stat Cards ---- */
-.k-stat {
-  background: var(--k-surface);
-  border: 1px solid var(--k-border);
-  border-radius: var(--k-radius-lg);
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-.k-stat__label {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--k-text-muted);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.k-stat__value,
+/* Angka rata kolom: tabel dan semua [data-figure] */
 .k-table td,
 [data-figure] { font-variant-numeric: tabular-nums; }
-
-.k-stat__value {
-  font-family: var(--k-font-display);
-  font-size: 28px;
-  font-weight: 600;
-  color: var(--k-text);
-  line-height: 1;
-}
-.k-stat__sub {
-  font-size: 12px;
-  color: var(--k-text-muted);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-/* Ikon judul seksi: satu perlakuan, bukan pelangi warna per kartu */
-.k-section-icon {
-  width: 36px; height: 36px; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: var(--k-radius);
-  background: var(--k-surface-alt);
-  color: var(--k-primary-ink);
-}
 
 /* Dialog: elevasi lewat shadow berlapis, bukan border dekoratif */
 .k-modal {
@@ -73,18 +29,6 @@
   box-shadow: 0 1px 2px rgba(0,0,0,.4), 0 24px 48px -24px rgba(0,0,0,.7);
 }
 
-/* ---- Trend Badges ---- */
-.k-trend {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-.k-trend--up   { color: var(--k-success); }
-.k-trend--down { color: var(--k-danger); }
-.k-trend--flat { color: var(--k-text-muted); }
 
 /* ---- Crowd Status Badges ---- */
 .k-crowd-badge {
@@ -164,7 +108,7 @@
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--k-radius-sm);
   font-size: 11px;
   font-weight: 500;
 }
@@ -195,14 +139,13 @@
 .k-table tr:hover td { background: var(--k-row-hover); }
 
 /* ---- Skeleton Loading ---- */
+/* Placeholder muat: blok datar yang berdenyut, tanpa gradient */
 .k-skeleton {
-  background: linear-gradient(90deg, var(--k-surface-alt) 25%, var(--k-border) 50%, var(--k-surface-alt) 75%);
-  background-size: 200% 100%;
-  animation: k-shimmer 1.5s infinite;
-  border-radius: var(--k-radius);
+  background: var(--k-surface-alt);
+  animation: k-pulse 1.6s ease-in-out infinite;
+  border-radius: var(--k-radius-sm);
 }
-@keyframes k-shimmer {
-  0%   { background-position: 200% 0; }
+@keyframes k-pulse { 50% { opacity: .55; } }
   100% { background-position: -200% 0; }
 }
 
@@ -253,6 +196,27 @@
   display: flex; align-items: center; justify-content: center;
   color: var(--k-primary);
 }
+.k-panel__link { font-size: 12px; color: var(--k-primary-ink); text-decoration: none; }
+.k-panel__link:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Bingkai kamera: satu-satunya permukaan gelap (video), tanpa bayangan dekoratif */
+.k-cam-frame { position: relative; aspect-ratio: 16 / 9; border-radius: var(--k-radius-sm); overflow: hidden; background: #111; display: flex; align-items: center; justify-content: center; }
+.k-cam-frame__fallback { padding: 16px; text-align: center; }
+.k-cam-frame__title { font-size: 12px; color: #E7DCD2; }
+.k-cam-frame__desc { font-size: 11px; color: #8A7B6F; margin-top: 2px; }
+
+.k-empty__art-wrap { width: 230px; height: 116px; margin-bottom: 4px; color: var(--k-text-faint); }
+
+/* ---- Legenda grafik: garis kecil, bukan kotak membulat ---- */
+.k-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--k-text-muted); }
+.k-legend__mark { width: 14px; height: 2px; background: var(--k-primary); }
+.k-legend__mark--out { background: var(--k-chart-out); }
+
+/* ---- Arah masuk/keluar di tabel: teks + panah, bukan pil ---- */
+.k-dir { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.k-dir--in  { color: var(--k-success); }
+.k-dir--out { color: var(--k-text-muted); }
+
 .k-empty__title { font-family: var(--k-font-display); font-weight: 600; font-size: 15px; color: var(--k-text); }
 .k-empty__sub   { font-size: 13px; color: var(--k-text-muted); max-width: 280px; }
 
@@ -492,7 +456,7 @@ body .font-mono { font-family: var(--k-font-mono); }
 .auth__error { font-size: 12px; color: var(--k-danger); margin-top: 5px; }
 .auth__hint { font-size: 11px; color: var(--k-text-faint); margin-top: 5px; }
 
-.auth__alert {
+.auth__alert, .k-alert {
   padding: 10px 12px;
   margin-bottom: 14px;
   border: 1px solid var(--k-border);
@@ -502,8 +466,9 @@ body .font-mono { font-family: var(--k-font-mono); }
   font-size: 13px;
   color: var(--k-text);
 }
-.auth__alert--error { border-left-color: var(--k-danger); color: var(--k-danger); }
-.auth__alert--info  { border-left-color: var(--k-info);   color: var(--k-text); }
+.auth__alert--error, .k-alert--error { border-left-color: var(--k-danger); color: var(--k-danger); }
+.auth__alert--info, .k-alert--info   { border-left-color: var(--k-info);   color: var(--k-text); }
+.k-alert--success { border-left-color: var(--k-success); color: var(--k-success); }
 
 .auth__foot { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: space-between; font-size: 11px; color: var(--k-text-faint); }
 .auth__meter { height: 3px; margin-top: 8px; border-radius: 2px; background: var(--k-row-border); overflow: hidden; }
@@ -531,5 +496,48 @@ body .font-mono { font-family: var(--k-font-mono); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cl__drift { animation: none; }
+  .cl__drift, .k-skeleton { animation: none; }
 }
+
+/* ---- Halaman galat (403/404): satu kolom, garis hitung sebagai ornamen ---- */
+.err { display: flex; align-items: center; justify-content: center; min-height: 100dvh; padding: 24px; background: var(--k-bg); }
+.err__inner { width: 100%; max-width: 460px; }
+.err__art { height: 88px; overflow: hidden; margin-bottom: 16px; color: var(--k-text-faint); }
+.err__art-svg { width: 100%; height: 100%; }
+.err__code { font-family: var(--k-font-display); font-size: 56px; font-weight: 600; line-height: 1; letter-spacing: -.02em; color: var(--k-primary-ink); }
+.err__title { font-family: var(--k-font-display); font-size: 22px; font-weight: 600; margin-top: 6px; color: var(--k-text); }
+.err__text { font-size: 13px; line-height: 1.6; margin-top: 8px; color: var(--k-text-muted); }
+.err__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.err__foot { margin-top: 28px; font-size: 11px; color: var(--k-text-faint); }
+
+/* ---- Bar tipis untuk kontribusi (bukan grafik) ---- */
+.k-bar { height: 3px; border-radius: 2px; background: var(--k-row-border); overflow: hidden; margin-top: 10px; }
+.k-bar__fill { height: 100%; background: var(--k-primary); }
+.k-bar__fill--muted { background: var(--k-text-faint); }
+
+/* ---- Catatan/saran di dalam panel: garis kiri, bukan kotak berwarna ---- */
+.k-note { padding: 10px 12px; border-left: 2px solid var(--k-border); font-size: 12px; line-height: 1.55; color: var(--k-text-muted); }
+.k-note strong { color: var(--k-text); font-weight: 600; }
+
+/* ---- Blok kode/perintah: mono, tanpa bayangan ---- */
+.k-code { background: var(--k-surface-alt); border: 1px solid var(--k-border); border-radius: var(--k-radius-sm); padding: 12px 14px; font-family: var(--k-font-mono); font-size: 12px; line-height: 1.7; color: var(--k-text); overflow-x: auto; }
+.k-code__comment { color: var(--k-text-faint); }
+
+/* ---- Jembatan utilitas lama (settings.php & cameras.php) ----
+   Dua halaman itu masih memakai kelas Tailwind di markup yang sangat besar.
+   Aturan ini menyamakan radius, bayangan, dan warna netral ke token supaya
+   tampilannya tidak jomplang dengan halaman lain.
+   ponytail: hapus blok ini setelah markup kedua halaman dipindah ke k-* (UI-4). */
+#kMain .rounded, #kMain .rounded-lg, #kMain .rounded-xl, #kMain .rounded-2xl, #kMain .rounded-3xl,
+#kMain [class*="rounded-t-"], #kMain [class*="rounded-b-"], #kMain [class*="rounded-l-"], #kMain [class*="rounded-r-"] { border-radius: var(--k-radius-lg); }
+#kMain .shadow-sm, #kMain .shadow, #kMain .shadow-md, #kMain .shadow-lg, #kMain .shadow-xl,
+#kMain .shadow-2xl, #kMain .shadow-inner { box-shadow: none; }
+#kMain .bg-gradient-to-r, #kMain .bg-gradient-to-br, #kMain .bg-gradient-to-b { background-image: none; }
+#kMain .text-slate-900, #kMain .text-slate-800, #kMain .text-slate-700 { color: var(--k-text); }
+#kMain .text-slate-600, #kMain .text-slate-500 { color: var(--k-text-muted); }
+#kMain .text-slate-400, #kMain .text-slate-300, #kMain .text-slate-200 { color: var(--k-text-faint); }
+#kMain .bg-slate-50 { background-color: var(--k-bg); }
+#kMain .bg-slate-100 { background-color: var(--k-surface-alt); }
+#kMain .bg-slate-200 { background-color: var(--k-row-hover); }
+#kMain .border-slate-100, #kMain .border-slate-200 { border-color: var(--k-border); }
+#kMain .border-slate-800, #kMain .border-slate-700 { border-color: var(--k-border); }

@@ -86,183 +86,123 @@ $canExport = in_array($userRole, ['owner', 'developer'], true);
 include __DIR__ . '/includes/header.php';
 ?>
 
-<!-- Title & Action Buttons -->
-<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="k-page-header">
     <div>
-        <h2 class="text-2xl font-semibold tracking-tight text-slate-900"><?= __('hist_title') ?></h2>
-        <p class="text-xs text-slate-500 mt-1"><?= __('hist_subtitle') ?></p>
+        <div class="k-page-header__eyebrow"><?= __('hist_subtitle') ?></div>
+        <h1 class="k-page-header__title"><?= __('hist_title') ?></h1>
     </div>
-
-    <!-- Export Action Buttons -->
-    <div class="flex flex-wrap items-center gap-2.5">
+    <div class="k-page-header__actions">
         <?php if ($canExport): ?>
-        <!-- Unduh Excel -->
-        <a href="<?= htmlspecialchars($excelUrl) ?>" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition" title="Unduh format spreadsheet Microsoft Excel">
-            <i data-lucide="sheet" class="w-4 h-4"></i>
-            <span><?= __('btn_download_excel') ?></span>
-        </a>
-
-        <!-- Unduh Laporan PDF -->
-        <a href="<?= htmlspecialchars($pdfUrl) ?>" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold shadow-sm shadow-orange-500/20 transition" title="Unduh laporan resmi dalam format PDF">
-            <i data-lucide="file-down" class="w-4 h-4"></i>
-            <span>Laporan PDF</span>
-        </a>
+            <a href="<?= htmlspecialchars($excelUrl) ?>" class="k-btn k-btn--secondary k-btn--sm"><?= __('btn_download_excel') ?></a>
+            <a href="<?= htmlspecialchars($pdfUrl) ?>" class="k-btn k-btn--secondary k-btn--sm">Laporan PDF</a>
         <?php endif; ?>
-
-        <!-- CSV (Opsional) -->
-        <a href="<?= htmlspecialchars($csvUrl) ?>" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition" title="Unduh berkas CSV mentah">
-            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-            <span>CSV</span>
-        </a>
+        <a href="<?= htmlspecialchars($csvUrl) ?>" class="k-btn k-btn--ghost k-btn--sm">CSV</a>
     </div>
 </div>
 
-<!-- Filters Bar -->
-<div class="k-card">
-    <form method="GET" action="history.php" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-        <!-- Rentang Tanggal -->
-        <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Dari Tanggal</label>
-            <input type="date" name="from" value="<?= e($from) ?>"
-                   class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
-        </div>
-        <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Sampai Tanggal</label>
-            <input type="date" name="to" value="<?= e($to) ?>"
-                   class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
-        </div>
-        <!-- Filter Arah -->
-        <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1"><?= __('filter_direction') ?></label>
-            <select name="direction" onchange="this.form.submit()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
-                <option value=""><?= __('all_directions') ?></option>
-                <option value="IN" <?= $direction === 'IN' ? 'selected' : '' ?>><?= __('dir_in_only') ?></option>
-                <option value="OUT" <?= $direction === 'OUT' ? 'selected' : '' ?>><?= __('dir_out_only') ?></option>
-            </select>
-        </div>
-
-        <!-- Filter Kamera -->
-        <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1"><?= __('filter_cctv_cam') ?></label>
-            <select name="camera_id" onchange="this.form.submit()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
-                <option value="all"><?= __('all_cameras') ?></option>
-                <?php foreach ($cameras as $cam): ?>
-                    <option value="<?= htmlspecialchars($cam['id']) ?>" <?= $cameraId === $cam['id'] ? 'selected' : '' ?>>
-                        <?= htmlspecialchars($cam['name']) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-
-        <!-- Pencarian Kata Kunci -->
-        <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1"><?= __('filter_search') ?></label>
-            <input type="text" name="search" value="<?= htmlspecialchars($search) ?>" placeholder="<?= __('search_placeholder') ?>"
-                   class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
-        </div>
-
-        <!-- Tombol Filter -->
-        <div class="flex items-end gap-2">
-            <button type="submit" class="flex-1 py-2 px-3 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold transition">
-                <?= __('btn_search_data') ?>
-            </button>
-            <a href="history.php" class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-semibold transition" title="Reset Filter">
-                <?= __('btn_reset') ?>
-            </a>
-        </div>
-    </form>
+<div class="k-panel" style="margin-bottom:12px">
+    <div class="k-panel__body">
+        <form method="GET" action="history.php" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+            <div>
+                <label class="k-label" for="hFrom">Dari tanggal</label>
+                <input type="date" id="hFrom" name="from" value="<?= e($from) ?>" class="k-input">
+            </div>
+            <div>
+                <label class="k-label" for="hTo">Sampai tanggal</label>
+                <input type="date" id="hTo" name="to" value="<?= e($to) ?>" class="k-input">
+            </div>
+            <div>
+                <label class="k-label" for="hDir"><?= __('filter_direction') ?></label>
+                <select id="hDir" name="direction" onchange="this.form.submit()" class="k-input">
+                    <option value=""><?= __('all_directions') ?></option>
+                    <option value="IN" <?= $direction === 'IN' ? 'selected' : '' ?>><?= __('dir_in_only') ?></option>
+                    <option value="OUT" <?= $direction === 'OUT' ? 'selected' : '' ?>><?= __('dir_out_only') ?></option>
+                </select>
+            </div>
+            <div>
+                <label class="k-label" for="hCam"><?= __('filter_cctv_cam') ?></label>
+                <select id="hCam" name="camera_id" onchange="this.form.submit()" class="k-input">
+                    <option value="all"><?= __('all_cameras') ?></option>
+                    <?php foreach ($cameras as $cam): ?>
+                        <option value="<?= htmlspecialchars($cam['id']) ?>" <?= $cameraId === $cam['id'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($cam['name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label class="k-label" for="hSearch"><?= __('filter_search') ?></label>
+                <input type="text" id="hSearch" name="search" value="<?= htmlspecialchars($search) ?>"
+                       placeholder="<?= __('search_placeholder') ?>" class="k-input">
+            </div>
+            <div class="flex items-end gap-2">
+                <button type="submit" class="k-btn k-btn--primary k-btn--sm" style="flex:1"><?= __('btn_search_data') ?></button>
+                <a href="history.php" class="k-btn k-btn--ghost k-btn--sm"><?= __('btn_reset') ?></a>
+            </div>
+        </form>
+    </div>
 </div>
 
-<!-- Table Card -->
-<div class="k-card !p-0 overflow-hidden">
-    <div class="p-4 border-b border-slate-100 flex items-center justify-between text-xs text-slate-500">
-        <span><?= __('showing_records') ?> <strong><?= number_format(count($records)) ?></strong> <?= __('of_records') ?> <strong><?= number_format($total) ?></strong> <?= __('total_guest_records') ?></span>
-        <span><?= __('page_label') ?> <strong><?= $page ?></strong> <?= __('of_records') ?> <strong><?= $totalPages ?></strong></span>
+<div class="k-panel">
+    <div class="k-panel__head">
+        <div class="k-panel__title"><?= __('showing_records') ?> <?= number_format(count($records)) ?> <?= __('of_records') ?> <?= number_format($total) ?></div>
+        <span class="k-stat-strip__meta">Halaman <?= $page ?> / <?= $totalPages ?></span>
     </div>
 
+    <?php if (empty($records)): ?>
+        <?php $emptyTitle = __('no_data_history'); $emptySub = 'Ubah rentang tanggal atau filter untuk melihat catatan lain.'; include __DIR__ . '/includes/empty_state.php'; ?>
+    <?php else: ?>
     <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
+        <table class="k-table">
             <thead>
-                <tr class="bg-slate-50/80 border-b border-slate-100 text-slate-500 font-semibold text-[10px]">
-                    <th class="py-3 px-4"><?= __('th_visit_time') ?></th>
-                    <th class="py-3 px-4"><?= __('th_cctv_name') ?></th>
-                    <th class="py-3 px-4"><?= __('th_cross_direction') ?></th>
-                    <th class="py-3 px-4 text-center"><?= __('th_guest_id') ?></th>
-                    <th class="py-3 px-4 text-center"><?= __('th_ai_accuracy') ?></th>
-                    <th class="py-3 px-4 text-center"><?= __('th_mode') ?></th>
+                <tr>
+                    <th><?= __('th_visit_time') ?></th>
+                    <th><?= __('th_cctv_name') ?></th>
+                    <th><?= __('th_cross_direction') ?></th>
+                    <th><?= __('th_guest_id') ?></th>
+                    <th style="text-align:right"><?= __('th_ai_accuracy') ?></th>
+                    <th><?= __('th_mode') ?></th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100 text-slate-700">
-                <?php if (empty($records)): ?>
-                    <tr>
-                        <td colspan="6" class="py-12 text-center text-slate-400">
-                            <i data-lucide="inbox" class="w-8 h-8 mx-auto text-slate-300 mb-2"></i>
-                            <?= __('no_data_history') ?>
-                        </td>
-                    </tr>
-                <?php else: ?>
-                    <?php foreach ($records as $r): ?>
-                        <tr class="hover:bg-slate-50/60 transition-colors">
-                            <td class="py-3 px-4 font-medium text-slate-900">
-                                <?= date('d M Y, H:i:s', strtotime($r['event_timestamp'])) ?>
-                            </td>
-                            <td class="py-3 px-4 text-slate-600 font-medium">
-                                <?= htmlspecialchars($r['camera_name'] ?: 'CCTV') ?>
-                            </td>
-                            <td class="py-3 px-4">
-                                <?php if ($r['direction'] === 'IN'): ?>
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i> <?= __('badge_in') ?>
-                                    </span>
-                                <?php else: ?>
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                                        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> <?= __('badge_out') ?>
-                                    </span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="py-3 px-4 text-center font-mono text-slate-600 font-semibold">
-                                #<?= htmlspecialchars($r['track_id'] ?: '-') ?>
-                            </td>
-                            <td class="py-3 px-4 text-center font-medium">
-                                <span class="bg-slate-100 px-2 py-0.5 rounded text-[11px] text-slate-700">
-                                    <?= number_format($r['confidence'] * 100, 1) ?>%
-                                </span>
-                            </td>
-                            <td class="py-3 px-4 text-center">
-                                <span class="text-[10px] font-semibold text-slate-500 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
-                                    <?= htmlspecialchars($r['source_mode']) ?>
-                                </span>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                <?php endif; ?>
+            <tbody>
+                <?php foreach ($records as $r): ?>
+                <tr>
+                    <td class="k-mono"><?= date('d/m/Y H:i:s', strtotime($r['event_timestamp'])) ?></td>
+                    <td><?= htmlspecialchars($r['camera_name'] ?: 'CCTV') ?></td>
+                    <td>
+                        <span class="k-dir <?= $r['direction'] === 'IN' ? 'k-dir--in' : 'k-dir--out' ?>">
+                            <?= $r['direction'] === 'IN' ? __('badge_in') : __('badge_out') ?>
+                        </span>
+                    </td>
+                    <td class="k-mono" style="color:var(--k-text-muted)"><?= htmlspecialchars($r['track_id'] ?: '—') ?></td>
+                    <td class="k-mono" style="text-align:right"><?= number_format($r['confidence'] * 100, 1) ?>%</td>
+                    <td class="k-mono" style="color:var(--k-text-faint)"><?= htmlspecialchars($r['source_mode']) ?></td>
+                </tr>
+                <?php endforeach; ?>
             </tbody>
         </table>
     </div>
+    <?php endif; ?>
 
-    <!-- Pagination Controls -->
     <?php if ($totalPages > 1): ?>
-        <div class="p-4 border-t border-slate-100 flex items-center justify-between text-xs">
+        <div class="k-panel__head" style="border-top:1px solid var(--k-border);border-bottom:0">
             <?php
             $prevUrl = "history.php?" . http_build_query(array_merge($_GET, ['page' => max(1, $page - 1)]));
             $nextUrl = "history.php?" . http_build_query(array_merge($_GET, ['page' => min($totalPages, $page + 1)]));
             ?>
-            <a href="<?= $page > 1 ? htmlspecialchars($prevUrl) : '#' ?>" class="px-3 py-1.5 rounded-lg border border-slate-200 <?= $page > 1 ? 'hover:bg-slate-50 text-slate-700' : 'text-slate-300 pointer-events-none' ?>">
-                &larr; <?= __('btn_prev') ?>
-            </a>
+            <a href="<?= $page > 1 ? htmlspecialchars($prevUrl) : '#' ?>"
+               class="k-btn k-btn--ghost k-btn--sm" <?= $page > 1 ? '' : 'aria-disabled="true" style="opacity:.45;pointer-events:none"' ?>>Sebelumnya</a>
 
             <div class="flex items-center gap-1">
                 <?php for ($p = max(1, $page - 2); $p <= min($totalPages, $page + 2); $p++): ?>
                     <?php $pUrl = "history.php?" . http_build_query(array_merge($_GET, ['page' => $p])); ?>
-                    <a href="<?= htmlspecialchars($pUrl) ?>" class="w-7 h-7 rounded-lg flex items-center justify-center font-medium <?= $p === $page ? 'bg-orange-500 text-white' : 'hover:bg-slate-100 text-slate-700' ?>">
-                        <?= $p ?>
-                    </a>
+                    <a href="<?= htmlspecialchars($pUrl) ?>" class="k-btn <?= $p === $page ? 'k-btn--primary' : 'k-btn--ghost' ?> k-btn--sm"
+                       style="min-width:30px;padding:6px 8px"><?= $p ?></a>
                 <?php endfor; ?>
             </div>
 
-            <a href="<?= $page < $totalPages ? htmlspecialchars($nextUrl) : '#' ?>" class="px-3 py-1.5 rounded-lg border border-slate-200 <?= $page < $totalPages ? 'hover:bg-slate-50 text-slate-700' : 'text-slate-300 pointer-events-none' ?>">
-                <?= __('btn_next') ?> &rarr;
-            </a>
+            <a href="<?= $page < $totalPages ? htmlspecialchars($nextUrl) : '#' ?>"
+               class="k-btn k-btn--ghost k-btn--sm" <?= $page < $totalPages ? '' : 'aria-disabled="true" style="opacity:.45;pointer-events:none"' ?>>Berikutnya</a>
         </div>
     <?php endif; ?>
 </div>

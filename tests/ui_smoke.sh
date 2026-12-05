@@ -47,4 +47,14 @@ done
 grep -q 'data-theme="dark"' assets/css/tokens.css; chk $? "token mode gelap"
 grep -q '@media print' assets/css/kontiva.css; chk $? "blok cetak"
 
+# 7) keadaan kosong & halaman galat
+[ -s includes/empty_state.php ]; chk $? "partial empty_state ada"
+[ -s 404.php ]; chk $? "halaman 404 ada"
+grep -q '404.php' router.php; chk $? "router memakai 404.php"
+grep -q 'empty_state.php' index.php; chk $? "dashboard memakai empty_state"
+
+# 8) tanpa gradient, dan hanya dua nilai radius di token
+! grep -q 'linear-gradient\|radial-gradient' assets/css/components.css assets/css/kontiva.css; chk $? "komponen tanpa gradient"
+grep -q -- '--k-radius-sm: *4px' assets/css/tokens.css && grep -q -- '--k-radius-lg: *8px' assets/css/tokens.css; chk $? "dua nilai radius"
+
 exit $fail

@@ -32,9 +32,11 @@ include __DIR__ . '/includes/header.php';
 ?>
 
 <!-- Title -->
-<div>
-    <h2 class="text-2xl font-semibold tracking-tight text-slate-900"><?= __('cam_title') ?></h2>
-    <p class="text-xs text-slate-500 mt-1"><?= __('cam_subtitle') ?></p>
+<div class="k-page-header">
+    <div>
+        <div class="k-page-header__eyebrow"><?= __('cam_subtitle') ?></div>
+        <h1 class="k-page-header__title"><?= __('cam_title') ?></h1>
+    </div>
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -43,7 +45,7 @@ include __DIR__ . '/includes/header.php';
         <div class="k-card">
             <div class="flex items-center justify-between mb-4">
                 <div>
-                    <h3 class="text-sm font-semibold text-slate-900"><?= __('cam_list') ?></h3>
+                    <h3 class="k-panel__title"><?= __('cam_list') ?></h3>
                     <span class="text-[11px] text-slate-400 font-medium"><?= count($cameras) ?> <?= __('cameras_connected') ?></span>
                 </div>
                 <div class="flex items-center gap-2">
@@ -80,7 +82,7 @@ include __DIR__ . '/includes/header.php';
 
         <!-- Detail Kamera Sederhana -->
         <div class="k-card">
-            <h3 class="text-xs font-semibold tracking-wider text-slate-400 mb-3"><?= __('info_camera_header') ?></h3>
+            <h3 class="k-panel__title mb-3"><?= __('info_camera_header') ?></h3>
             <div class="space-y-2.5 text-xs">
                 <div class="flex justify-between py-1 border-b border-slate-100">
                     <span class="text-slate-500"><?= __('field_cam_name') ?></span>
@@ -126,7 +128,7 @@ include __DIR__ . '/includes/header.php';
                         <span><?= __('line_title') ?></span>
                     </h3>
                     <!-- Live Status Indicator (Di Luar Video Kamera) -->
-                    <div id="liveStreamBadge" class="hidden items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    <div id="liveStreamBadge" class="hidden items-center gap-1.5 k-status k-status--on">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                         <span><?= __('badge_live_active') ?></span>
                     </div>
@@ -1051,7 +1053,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <!-- IP Camera Indoor / Statis -->
                 <button type="button" onclick="openManualAddWithPreset('HIKVISION')" 
                         class="group p-3 rounded-2xl border border-slate-200/80 hover:border-orange-500 hover:bg-orange-50/40 transition-colors text-center flex flex-col items-center justify-center gap-2 shadow-xs">
-                    <div class="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-orange-500 text-slate-600 group-hover:text-white flex items-center justify-center transition-colors">
+                    <div class="text-slate-500 group-hover:text-orange-600 transition-colors">
                         <i data-lucide="camera" class="w-5 h-5"></i>
                     </div>
                     <div>
@@ -1063,7 +1065,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <!-- IP Camera PTZ 360 -->
                 <button type="button" onclick="openManualAddWithPreset('TAPO')" 
                         class="group p-3 rounded-2xl border border-slate-200/80 hover:border-orange-500 hover:bg-orange-50/40 transition-colors text-center flex flex-col items-center justify-center gap-2 shadow-xs">
-                    <div class="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-orange-500 text-slate-600 group-hover:text-white flex items-center justify-center transition-colors">
+                    <div class="text-slate-500 group-hover:text-orange-600 transition-colors">
                         <i data-lucide="aperture" class="w-5 h-5"></i>
                     </div>
                     <div>
@@ -1075,7 +1077,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <!-- HP Smartphone (DroidCam / IP Webcam) -->
                 <button type="button" onclick="openManualAddWithPreset('DROIDCAM')" 
                         class="group p-3 rounded-2xl border border-slate-200/80 hover:border-orange-500 hover:bg-orange-50/40 transition-colors text-center flex flex-col items-center justify-center gap-2 shadow-xs">
-                    <div class="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-orange-500 text-slate-600 group-hover:text-white flex items-center justify-center transition-colors">
+                    <div class="text-slate-500 group-hover:text-orange-600 transition-colors">
                         <i data-lucide="smartphone" class="w-5 h-5"></i>
                     </div>
                     <div>
@@ -1087,7 +1089,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <!-- Webcam USB -->
                 <button type="button" onclick="openManualAddWithPreset('WEBCAM_USB')" 
                         class="group p-3 rounded-2xl border border-slate-200/80 hover:border-orange-500 hover:bg-orange-50/40 transition-colors text-center flex flex-col items-center justify-center gap-2 shadow-xs">
-                    <div class="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-orange-500 text-slate-600 group-hover:text-white flex items-center justify-center transition-colors">
+                    <div class="text-slate-500 group-hover:text-orange-600 transition-colors">
                         <i data-lucide="laptop" class="w-5 h-5"></i>
                     </div>
                     <div>
@@ -1126,7 +1128,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="w-8 h-8 border-t-4 border-r-4 border-emerald-400 rounded-tr-xl"></div>
                 </div>
                 <!-- Laser Sweep Beam -->
-                <div class="relative w-full h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent laser-beam-anim shadow-lg shadow-emerald-400/50"></div>
+                <div class="relative w-full h-0.5 laser-beam-anim" style="background:#34D399"></div>
                 <div class="flex justify-between">
                     <div class="w-8 h-8 border-b-4 border-l-4 border-emerald-400 rounded-bl-xl"></div>
                     <div class="w-8 h-8 border-b-4 border-r-4 border-emerald-400 rounded-br-xl"></div>
@@ -1143,7 +1145,7 @@ document.addEventListener('DOMContentLoaded', function() {
         <!-- Pill Link -->
         <div class="text-center">
             <button type="button" onclick="closeQrScannerModal(); openManualAddWithPreset('HIKVISION')" 
-                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-800/90 hover:bg-slate-800 text-xs text-slate-300 hover:text-white border border-slate-700/60 transition">
+                    class="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-800/90 hover:bg-slate-800 text-xs text-slate-300 hover:text-white border border-slate-700/60 transition">
                 <span>Mau masukkan manual saja? Klik di sini</span>
                 <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
             </button>
@@ -1175,7 +1177,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <i data-lucide="video" class="w-4 h-4"></i>
                 </div>
                 <div>
-                    <h3 class="text-sm font-semibold text-slate-900">Hubungkan Kamera Baru</h3>
+                    <h3 class="k-panel__title">Hubungkan Kamera Baru</h3>
                     <p class="text-[11px] text-slate-500">Mendukung CCTV toko, HP Android/iPhone, hingga laptop.</p>
                 </div>
             </div>

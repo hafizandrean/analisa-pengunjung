@@ -57,208 +57,129 @@ $dinnerPct = ($totalDay > 0) ? round(($dinnerCount / $totalDay) * 100, 1) : 0;
 include __DIR__ . '/includes/header.php';
 ?>
 
-<!-- Title & Date Filter -->
-<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="k-page-header">
     <div>
-        <h2 class="text-2xl font-semibold tracking-tight text-slate-900"><?= __('analytics_title') ?></h2>
-        <p class="text-xs text-slate-500 mt-1"><?= __('analytics_subtitle') ?></p>
+        <div class="k-page-header__eyebrow"><?= __('analytics_subtitle') ?></div>
+        <h1 class="k-page-header__title"><?= __('analytics_title') ?></h1>
     </div>
-
-    <!-- Date Picker Form -->
-    <form method="GET" action="analytics.php" class="flex items-center gap-3 k-card !p-2">
-        <div class="flex items-center gap-2 pl-2 text-xs font-semibold text-slate-500">
-            <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
-            <span><?= __('label_pick_date') ?></span>
-        </div>
-        <input type="date" name="date" value="<?= htmlspecialchars($selectedDate) ?>" onchange="this.form.submit()"
-               class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
-        <button type="submit" class="text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white px-3 py-1.5 rounded-xl transition">
-            <?= __('btn_apply') ?>
-        </button>
+    <form method="GET" action="analytics.php" class="k-page-header__actions">
+        <label for="datePick" class="k-label" style="margin:0;font-weight:400;color:var(--k-text-muted)"><?= __('label_pick_date') ?></label>
+        <input type="date" id="datePick" name="date" value="<?= htmlspecialchars($selectedDate) ?>"
+               onchange="this.form.submit()" class="k-input" style="width:auto">
+        <button type="submit" class="k-btn k-btn--secondary k-btn--sm"><?= __('btn_apply') ?></button>
     </form>
 </div>
 
-<!-- 3 Shift Cards -->
-<div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-    <!-- Makan Siang -->
-    <div class="k-card">
-        <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-lg"><?= __('shift_lunch') ?></span>
-            <span class="text-[11px] text-slate-400">11:00 - 14:00</span>
+<!-- Kontribusi tiga shift dalam satu panel -->
+<div class="k-panel">
+    <div class="k-stat-strip">
+        <?php
+        $shifts = [
+            [__('shift_lunch'),     '11:00 – 14:00', $lunchCount,     $lunchPct],
+            [__('shift_afternoon'), '15:00 – 17:00', $afternoonCount, $afternoonPct],
+            [__('shift_dinner'),    '18:00 – ' . htmlspecialchars($closingTime), $dinnerCount, $dinnerPct],
+        ];
+        foreach ($shifts as [$name, $hours, $count, $pct]): ?>
+        <div>
+            <div class="k-stat-strip__label"><?= $name ?> · <?= $hours ?></div>
+            <div class="k-stat-strip__value" data-figure><?= number_format($count) ?></div>
+            <div class="k-bar"><div class="k-bar__fill" style="width:<?= (float)$pct ?>%"></div></div>
+            <div class="k-stat-strip__meta" style="margin-top:6px"><?= number_format((float)$pct, 1) ?>% <?= __('of_daily_total') ?></div>
         </div>
-        <div class="text-3xl font-semibold text-slate-900 my-2"><?= number_format($lunchCount) ?> <span class="text-xs text-slate-400 font-normal"><?= __('visitors_unit') ?></span></div>
-        <div class="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden">
-            <div class="bg-amber-500 h-2 rounded-full" style="width: <?= $lunchPct ?>%"></div>
-        </div>
-        <div class="text-[11px] text-slate-500 mt-2 flex justify-between">
-            <span><?= __('contribution') ?></span>
-            <span class="font-semibold text-slate-700"><?= $lunchPct ?>% <?= __('of_daily_total') ?></span>
-        </div>
-    </div>
-
-    <!-- Sore Hari -->
-    <div class="k-card">
-        <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg"><?= __('shift_afternoon') ?></span>
-            <span class="text-[11px] text-slate-400">15:00 - 17:00</span>
-        </div>
-        <div class="text-3xl font-semibold text-slate-900 my-2"><?= number_format($afternoonCount) ?> <span class="text-xs text-slate-400 font-normal"><?= __('visitors_unit') ?></span></div>
-        <div class="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden">
-            <div class="bg-slate-400 h-2 rounded-full" style="width: <?= $afternoonPct ?>%"></div>
-        </div>
-        <div class="text-[11px] text-slate-500 mt-2 flex justify-between">
-            <span><?= __('contribution') ?></span>
-            <span class="font-semibold text-slate-700"><?= $afternoonPct ?>% <?= __('of_daily_total') ?></span>
-        </div>
-    </div>
-
-    <!-- Makan Malam (Peak) -->
-    <div class="k-card">
-        <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold text-orange-600 bg-orange-50 px-2.5 py-1 rounded-lg"><?= __('shift_dinner') ?></span>
-            <span class="text-[11px] text-slate-400">18:00 - <?= htmlspecialchars($closingTime) ?></span>
-        </div>
-        <div class="text-3xl font-semibold text-slate-900 my-2"><?= number_format($dinnerCount) ?> <span class="text-xs text-slate-400 font-normal"><?= __('visitors_unit') ?></span></div>
-        <div class="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden">
-            <div class="bg-orange-500 h-2 rounded-full" style="width: <?= $dinnerPct ?>%"></div>
-        </div>
-        <div class="text-[11px] text-slate-500 mt-2 flex justify-between">
-            <span><?= __('contribution') ?></span>
-            <span class="font-semibold text-slate-700"><?= $dinnerPct ?>% <?= __('of_daily_total') ?></span>
-        </div>
+        <?php endforeach; ?>
     </div>
 </div>
 
-<!-- Peak Hours Classification Table & Chart -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <!-- Peak Hours List (1 Col) -->
-    <div class="k-card k-card--lg">
-        <h3 class="text-sm font-semibold text-slate-900 mb-1"><?= __('rank_peak_hours') ?></h3>
-        <p class="text-xs text-slate-500 mb-4"><?= __('rank_peak_subtitle') ?></p>
-
-        <div class="space-y-3">
-            <?php if (empty($peakRows)): ?>
-                <div class="py-8 text-center text-xs text-slate-400"><?= __('no_data_for_date') ?></div>
-            <?php else: ?>
-                <?php foreach ($peakRows as $idx => $r): 
-                    $h = (int)$r['h'];
-                    $cnt = (int)$r['cnt'];
-                    $pct = round(($cnt / $totalDay) * 100, 1);
-                    $shift = ($h >= 11 && $h <= 14) ? __('shift_name_lunch') : (($h >= 18 && $h <= 20) ? __('shift_name_dinner') : __('shift_name_afternoon'));
-                    
-                    if ($pct >= 20.0) {
-                        $statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">' . __('status_busy') . '</span>';
-                    } elseif ($pct >= 10.0) {
-                        $statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">' . __('status_moderate') . '</span>';
-                    } else {
-                        $statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">' . __('status_light') . '</span>';
-                    }
-                ?>
-                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-                        <div>
-                            <div class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                                <span>#<?= $idx + 1 ?> &bull; <?= sprintf("%02d:00 - %02d:00", $h, $h + 1) ?></span>
-                                <span class="text-[10px] font-medium text-slate-500">(<?= $shift ?>)</span>
-                            </div>
-                            <div class="text-[11px] text-slate-500 mt-1">
-                                <strong><?= number_format($cnt) ?></strong> <?= __('crossings') ?> &bull; <strong><?= $pct ?>%</strong> <?= __('of_daily_total') ?>
-                            </div>
-                        </div>
-                        <div>
-                            <?= $statusBadge ?>
-                        </div>
-                    </div>
-                <?php endforeach; ?>
-            <?php endif; ?>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-3" style="margin-top:12px">
+    <!-- Jam tersibuk -->
+    <div class="k-panel">
+        <div class="k-panel__head">
+            <div class="k-panel__title"><?= __('rank_peak_hours') ?></div>
+            <span class="k-stat-strip__meta" data-figure><?= number_format($totalDay) ?></span>
         </div>
-
-        <div class="mt-5 p-3.5 rounded-2xl bg-orange-50/60 border border-orange-200/60 text-[11px] text-orange-800">
-            <strong><?= __('advice_title') ?></strong><br>
-            <?= __('advice_body') ?>
+        <?php if (empty($peakRows) || $totalDay === 0): ?>
+            <?php $emptyTitle = __('no_data_for_date'); $emptySub = __('rank_peak_subtitle'); include __DIR__ . '/includes/empty_state.php'; ?>
+        <?php else: ?>
+        <table class="k-table">
+            <thead>
+                <tr><th>Jam</th><th style="text-align:right">Melintas</th><th style="text-align:right">Keramaian</th></tr>
+            </thead>
+            <tbody>
+            <?php foreach ($peakRows as $idx => $r):
+                $h = (int)$r['h']; $cnt = (int)$r['cnt'];
+                $pct = $totalDay > 0 ? round($cnt / $totalDay * 100, 1) : 0;
+                $level = $pct >= 20 ? ['padat', 'Padat'] : ($pct >= 10 ? ['ramai', 'Ramai'] : ['sepi', 'Sepi']);
+            ?>
+                <tr>
+                    <td class="k-mono"><?= sprintf('%02d:00 – %02d:00', $h, $h + 1) ?></td>
+                    <td class="k-mono" style="text-align:right"><?= number_format($cnt) ?></td>
+                    <td style="text-align:right"><span class="k-crowd-badge k-crowd-badge--<?= $level[0] ?>"><?= $level[1] ?></span></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+        <div class="k-note" style="margin:12px 16px 16px">
+            <strong><?= __('advice_title') ?></strong><br><?= __('advice_body') ?>
         </div>
+        <?php endif; ?>
     </div>
 
-    <!-- Chart Hourly Profile (2 Cols) -->
-    <div class="lg:col-span-2 k-card k-card--lg">
-        <div class="flex items-center justify-between mb-4">
-            <div>
-                <h3 class="text-sm font-semibold text-slate-900"><?= __('density_curve_title') ?> (<?= date('d M Y', strtotime($selectedDate)) ?>)</h3>
-                <p class="text-xs text-slate-500 mt-0.5"><?= __('density_curve_subtitle') ?></p>
+    <!-- Kurva kepadatan -->
+    <div class="k-panel lg:col-span-2">
+        <div class="k-panel__head">
+            <div class="k-panel__title"><?= __('density_curve_title') ?> · <?= date('d/m', strtotime($selectedDate)) ?></div>
+            <div class="flex items-center gap-3">
+                <span class="k-legend"><span class="k-legend__mark"></span><?= __('legend_total_traffic') ?></span>
+                <span class="k-legend"><span class="k-legend__mark k-legend__mark--out"></span><?= __('legend_visitors_in') ?></span>
             </div>
         </div>
-        <div class="h-80 w-full">
-            <canvas id="analyticsHourlyChart"></canvas>
+        <div class="k-panel__body">
+            <div class="h-72 w-full" id="analyticsWrap"><canvas id="analyticsHourlyChart"></canvas></div>
+            <div id="analyticsEmpty" hidden>
+                <?php $emptyTitle = __('no_data_for_date'); $emptySub = __('density_curve_subtitle'); include __DIR__ . '/includes/empty_state.php'; ?>
+            </div>
         </div>
     </div>
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', async function() {
+document.addEventListener('DOMContentLoaded', async function () {
     const t = window.kTheme();
+    const tooltip = { displayColors: false, padding: 10, cornerRadius: 4,
+        backgroundColor: t.surface, titleColor: t.text, bodyColor: t.muted, borderColor: t.grid, borderWidth: 1 };
     try {
-        const dateParam = '<?= $selectedDate ?>';
-        const res = await fetch(`api/analytics.php?type=hourly&date=${dateParam}`);
-        const data = await res.json();
-
-        const labels = data.map(d => d.hour);
-        const totals = data.map(d => d.total);
-        const ins = data.map(d => d.count_in);
-
-        const ctx = document.getElementById('analyticsHourlyChart').getContext('2d');
-        const chart = new Chart(ctx, {
+        const data = await (await fetch(`api/analytics.php?type=hourly&date=<?= $selectedDate ?>`)).json();
+        const totals = data.map(d => d.total), ins = data.map(d => d.count_in);
+        if (!totals.concat(ins).reduce((a, b) => a + Number(b), 0)) {
+            document.getElementById('analyticsWrap').hidden = true;
+            document.getElementById('analyticsEmpty').hidden = false;
+            return;
+        }
+        const chart = new Chart(document.getElementById('analyticsHourlyChart'), {
             type: 'line',
             data: {
-                labels: labels,
+                labels: data.map(d => d.hour),
                 datasets: [
-                    {
-                        label: '<?= __('legend_total_traffic') ?>',
-                        data: totals,
-                        borderColor: t.in,
-                        backgroundColor: 'transparent',
-                        fill: false,
-                        tension: 0.3,
-                        borderWidth: 2,
-                        pointBackgroundColor: t.in,
-                        pointRadius: 3
-                    },
-                    {
-                        label: '<?= __('legend_visitors_in') ?>',
-                        data: ins,
-                        borderColor: t.out,
-                        borderDash: [4, 4],
-                        borderWidth: 2,
-                        fill: false,
-                        tension: 0.3,
-                        pointRadius: 3
-                    }
+                    { label: '<?= __('legend_total_traffic') ?>', data: totals, borderColor: t.in, backgroundColor: 'transparent', fill: false, tension: .25, borderWidth: 2, pointRadius: 2 },
+                    { label: '<?= __('legend_visitors_in') ?>', data: ins, borderColor: t.out, borderDash: [4, 4], borderWidth: 2, fill: false, tension: .25, pointRadius: 2 }
                 ]
             },
             options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'top',
-                        labels: { boxWidth: 10, boxHeight: 10, color: t.muted, font: { size: 11 } }
-                    }
-                },
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip },
                 scales: {
-                    x: { grid: { display: false }, ticks: { color: t.muted } },
-                    y: { beginAtZero: true, grid: { color: t.grid }, ticks: { color: t.muted } }
+                    x: { grid: { display: false }, ticks: { color: t.muted, maxRotation: 0 } },
+                    y: { beginAtZero: true, grid: { color: t.grid, drawTicks: false }, ticks: { color: t.muted, precision: 0 } }
                 }
             }
         });
-
-        // Ikut tema saat tombol tema ditekan
         window.addEventListener('kontiva:themechange', () => {
             const n = window.kTheme();
             chart.data.datasets[0].borderColor = n.in;
-            chart.data.datasets[0].pointBackgroundColor = n.in;
             chart.data.datasets[1].borderColor = n.out;
             chart.options.scales.y.grid.color = n.grid;
             chart.options.scales.y.ticks.color = n.muted;
             chart.options.scales.x.ticks.color = n.muted;
-            chart.options.plugins.legend.labels.color = n.muted;
             chart.update('none');
         });
     } catch (e) {

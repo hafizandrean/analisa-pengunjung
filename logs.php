@@ -12,24 +12,22 @@ $pageTitle = 'Log Sistem';
 include __DIR__ . '/includes/header.php';
 ?>
 
-<div class="space-y-5">
-    <!-- Page Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div class="space-y-3">
+    <div class="k-page-header" style="margin-bottom:0">
         <div>
-            <h2 class="text-xl font-heading font-semibold" style="color:var(--k-text)">Log Sistem</h2>
-            <p class="text-sm mt-0.5" style="color:var(--k-text-muted)">Riwayat aktivitas dari semua komponen sistem</p>
+            <div class="k-page-header__eyebrow">Riwayat aktivitas semua komponen</div>
+            <h1 class="k-page-header__title">Log Sistem</h1>
         </div>
-        <div class="flex items-center gap-2">
-            <label class="flex items-center gap-2 text-xs font-medium cursor-pointer px-3 py-2 rounded-xl border select-none"
-                   style="background:var(--k-bg);border-color:var(--k-border);color:var(--k-text-muted)">
-                <input type="checkbox" id="autoRefreshToggle" class="w-4 h-4 accent-indigo-600">
-                Auto-refresh 15 detik
+        <div class="k-page-header__actions">
+            <label class="k-label" style="margin:0;font-weight:400;color:var(--k-text-muted);display:flex;align-items:center;gap:6px;cursor:pointer">
+                <input type="checkbox" id="autoRefreshToggle">
+                Segarkan tiap 15 detik
             </label>
         </div>
     </div>
 
     <!-- Filter Bar -->
-    <div class="k-card" id="filterBar">
+    <div class="k-panel"><div class="k-panel__body" id="filterBar">
         <div class="flex flex-wrap gap-3 items-end">
             <div>
                 <label class="k-label">Level</label>
@@ -63,20 +61,18 @@ include __DIR__ . '/includes/header.php';
                 <label class="k-label">Cari Pesan</label>
                 <input type="text" id="filterSearch" class="k-input" placeholder="Cari teks log...">
             </div>
-            <button onclick="loadLogs(1)" class="k-btn k-btn--primary">
-                <i data-lucide="search" class="w-4 h-4"></i> Cari
-            </button>
+            <button onclick="loadLogs(1)" class="k-btn k-btn--primary k-btn--sm">Cari</button>
             <button onclick="resetFilter()" class="k-btn k-btn--secondary k-btn--sm">
                 Reset
             </button>
         </div>
-    </div>
+    </div></div>
 
     <!-- Log Table -->
-    <div class="k-card" style="padding:0;overflow:hidden">
+    <div class="k-panel">
         <!-- Stats summary -->
-        <div class="flex gap-4 p-4 border-b" style="border-color:var(--k-border)">
-            <span id="statTotal" class="text-xs font-semibold" style="color:var(--k-text-muted)">Memuat...</span>
+        <div class="k-panel__head">
+            <span id="statTotal" class="k-panel__title">Memuat…</span>
             <span id="statInfo"    class="k-badge k-badge--info hidden">0 INFO</span>
             <span id="statWarn"    class="k-badge k-badge--warn hidden">0 WARNING</span>
             <span id="statError"   class="k-badge k-badge--danger hidden">0 ERROR</span>
@@ -102,8 +98,8 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- Pagination -->
-        <div class="flex items-center justify-between p-4 border-t" style="border-color:var(--k-border)">
-            <div id="pageInfo" class="text-xs" style="color:var(--k-text-muted)"></div>
+        <div class="k-panel__head" style="border-top:1px solid var(--k-border);border-bottom:0">
+            <div id="pageInfo" class="k-stat-strip__meta"></div>
             <div class="flex gap-2" id="paginationBtns"></div>
         </div>
     </div>
@@ -152,7 +148,7 @@ async function loadLogs(page = 1) {
 
         // Render rows
         if (!items.length) {
-            tbody.innerHTML = `<tr><td colspan="4"><div class="k-empty"><div class="k-empty__icon"><i data-lucide="file-x" class="w-6 h-6"></i></div><p class="k-empty__title">Tidak ada log</p><p class="k-empty__sub">Coba ubah filter pencarian</p></div></td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="4"><div class="k-empty"><div class="k-empty__title">Tidak ada log</div><div class="k-empty__sub">Coba ubah rentang tanggal atau kata kunci.</div></div></td></tr>`;
         } else {
             tbody.innerHTML = items.map(log => `
                 <tr>
@@ -173,11 +169,11 @@ async function loadLogs(page = 1) {
         const paginationBtns = document.getElementById('paginationBtns');
         const maxPage = total_pages;
         let btns = '';
-        if (pg > 1) btns += `<button onclick="loadLogs(${pg-1})" class="k-btn k-btn--secondary k-btn--sm"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>`;
+        if (pg > 1) btns += `<button onclick="loadLogs(${pg-1})" class="k-btn k-btn--ghost k-btn--sm">Sebelumnya</button>`;
         for (let i = Math.max(1, pg - 2); i <= Math.min(maxPage, pg + 2); i++) {
             btns += `<button onclick="loadLogs(${i})" class="k-btn k-btn--sm ${i === pg ? 'k-btn--primary' : 'k-btn--secondary'}">${i}</button>`;
         }
-        if (pg < maxPage) btns += `<button onclick="loadLogs(${pg+1})" class="k-btn k-btn--secondary k-btn--sm"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>`;
+        if (pg < maxPage) btns += `<button onclick="loadLogs(${pg+1})" class="k-btn k-btn--ghost k-btn--sm">Berikutnya</button>`;
         paginationBtns.innerHTML = btns;
 
         if (typeof lucide !== 'undefined') lucide.createIcons();

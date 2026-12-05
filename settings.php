@@ -10,17 +10,16 @@ include __DIR__ . '/includes/header.php';
 ?>
 
 <!-- Title & Quick Status -->
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div class="k-page-header">
     <div>
-        <h2 class="text-2xl font-semibold tracking-tight text-slate-900"><?= __('settings_title') ?></h2>
-        <p class="text-xs text-slate-500 mt-1"><?= __('settings_subtitle') ?></p>
+        <div class="k-page-header__eyebrow"><?= __('settings_subtitle') ?></div>
+        <h1 class="k-page-header__title"><?= __('settings_title') ?></h1>
     </div>
-
-    <!-- Zona Waktu Status Display in Settings -->
-    <div class="flex items-center gap-2.5 bg-white border border-slate-200/80 px-4 py-2 rounded-2xl shadow-sm text-xs font-semibold text-slate-700">
-        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span class="text-slate-400"><?= __('timezone_pill') ?></span>
-        <span class="font-semibold text-orange-600"><?= htmlspecialchars($settings['timezone_label'] ?? 'WIB (Asia/Jakarta)') ?></span>
+    <div class="k-page-header__actions">
+        <span class="k-status k-status--on">
+            <span class="k-status__dot" aria-hidden="true"></span>
+            <?= __('timezone_pill') ?> <?= htmlspecialchars($settings['timezone_label'] ?? 'WIB (Asia/Jakarta)') ?>
+        </span>
     </div>
 </div>
 
@@ -29,14 +28,9 @@ include __DIR__ . '/includes/header.php';
 
         <!-- KARTU 1: PENGATURAN WAKTU & OPERASIONAL -->
         <div class="k-card k-card--lg space-y-5">
-            <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <div class="k-section-icon">
-                    <i data-lucide="clock" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <h3 class="text-sm font-semibold text-slate-900"><?= __('card_time_title') ?></h3>
-                    <p class="text-[11px] text-slate-500"><?= __('card_time_desc') ?></p>
-                </div>
+            <div class="pb-3" style="border-bottom:1px solid var(--k-border)">
+                <h2 class="k-panel__title"><?= __('card_time_title') ?></h2>
+                <p class="k-page-header__eyebrow" style="margin-top:2px"><?= __('card_time_desc') ?></p>
             </div>
 
             <!-- Zona Waktu -->
@@ -136,14 +130,9 @@ include __DIR__ . '/includes/header.php';
 
         <!-- KARTU 2: BAHASA & LOKALISASI -->
         <div class="k-card k-card--lg space-y-5">
-            <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <div class="k-section-icon">
-                    <i data-lucide="globe" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <h3 class="text-sm font-semibold text-slate-900"><?= __('card_lang_title') ?></h3>
-                    <p class="text-[11px] text-slate-500"><?= __('card_lang_desc') ?></p>
-                </div>
+            <div class="pb-3" style="border-bottom:1px solid var(--k-border)">
+                <h2 class="k-panel__title"><?= __('card_lang_title') ?></h2>
+                <p class="k-page-header__eyebrow" style="margin-top:2px"><?= __('card_lang_desc') ?></p>
             </div>
 
             <!-- Pilihan Bahasa -->
@@ -193,14 +182,9 @@ include __DIR__ . '/includes/header.php';
 
         <!-- KARTU 3: PROFIL & IDENTITAS RESTORAN -->
         <div class="k-card k-card--lg space-y-4">
-            <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <div class="k-section-icon">
-                    <i data-lucide="store" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <h3 class="text-sm font-semibold text-slate-900"><?= __('card_resto_title') ?></h3>
-                    <p class="text-[11px] text-slate-500"><?= __('card_resto_desc') ?></p>
-                </div>
+            <div class="pb-3" style="border-bottom:1px solid var(--k-border)">
+                <h2 class="k-panel__title"><?= __('card_resto_title') ?></h2>
+                <p class="k-page-header__eyebrow" style="margin-top:2px"><?= __('card_resto_desc') ?></p>
             </div>
 
             <!-- Bagian Upload Foto / Logo Brand -->
@@ -309,14 +293,9 @@ include __DIR__ . '/includes/header.php';
 
         <!-- KARTU 4: KAPASITAS MEJA & TARGET OPERASIONAL -->
         <div class="k-card k-card--lg space-y-4">
-            <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <div class="k-section-icon">
-                    <i data-lucide="target" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <h3 class="text-sm font-semibold text-slate-900"><?= __('card_target_title') ?></h3>
-                    <p class="text-[11px] text-slate-500"><?= __('card_target_desc') ?></p>
-                </div>
+            <div class="pb-3" style="border-bottom:1px solid var(--k-border)">
+                <h2 class="k-panel__title"><?= __('card_target_title') ?></h2>
+                <p class="k-page-header__eyebrow" style="margin-top:2px"><?= __('card_target_desc') ?></p>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -346,14 +325,11 @@ include __DIR__ . '/includes/header.php';
 
     <!-- Tombol Simpan Pengaturan -->
     <div class="flex items-center justify-between pt-4 border-t border-slate-200">
-        <div id="saveFeedback" class="hidden text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
+        <div id="saveFeedback" class="k-alert k-alert--success hidden">
             <?= __('saved_success') ?>
         </div>
 
-        <button type="submit" id="btnSaveSettings" class="ml-auto px-6 py-3 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white text-xs font-semibold rounded-2xl shadow-lg shadow-orange-500/25 transition-colors flex items-center gap-2">
-            <i data-lucide="check" class="w-4 h-4"></i>
-            <span><?= __('save_all_settings') ?></span>
-        </button>
+        <button type="submit" id="btnSaveSettings" class="k-btn k-btn--primary" style="margin-left:auto"><?= __('save_all_settings') ?></button>
     </div>
 </form>
 

@@ -10,7 +10,7 @@
  */
 $clClass = $clClass ?? '';
 ?>
-<svg class="cl <?= e($clClass) ?>" viewBox="0 0 640 420" preserveAspectRatio="xMidYMid slice"
+<svg class="cl <?= htmlspecialchars($clClass, ENT_QUOTES, 'UTF-8') ?>" viewBox="0 0 640 420" preserveAspectRatio="xMidYMid slice"
      fill="none" aria-hidden="true" focusable="false">
     <!-- garis hitung (ambang pintu) -->
     <line class="cl__axis" x1="-40" y1="210" x2="680" y2="210"/>

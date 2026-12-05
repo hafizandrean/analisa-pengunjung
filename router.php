@@ -50,6 +50,11 @@ if ($uri !== '/' && file_exists($filePath) && is_file($filePath)) {
     return false;
 }
 
-// Fallback: jika tidak ada file cocok, teruskan ke index.php atau PHP handler
-// (PHP built-in server otomatis routing ke file .php jika return false gagal)
+// Fallback: path tanpa berkas tujuan -> halaman 404 bergaya sama dengan 403
+if (!file_exists($filePath)) {
+    include __DIR__ . '/404.php';
+    exit;
+}
+
+// Sisanya (index direktori, dsb.) diteruskan ke PHP built-in server
 return false;

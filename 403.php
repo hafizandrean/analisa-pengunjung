@@ -14,61 +14,41 @@ http_response_code(403);
 ?><!DOCTYPE html>
 <html lang="id">
 <head>
+    <?php include __DIR__ . '/includes/theme_boot.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>403 — Akses Ditolak | KONTIVA</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Styles: tokens → komponen → layout -->
+    <title>Akses ditolak — KONTIVA</title>
     <link rel="stylesheet" href="/assets/css/tokens.css">
     <link rel="stylesheet" href="/assets/css/components.css">
     <link rel="stylesheet" href="/assets/css/kontiva.css">
-    <?php include __DIR__ . '/includes/theme_boot.php'; ?>
-    <style>
-        body { font-family: var(--k-font-body); }
-        h1,h2,h3 { font-family: var(--k-font-display); }
-    </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4" style="background:var(--k-bg)">
-    <div class="max-w-md w-full text-center">
-        <!-- Icon -->
-        <div class="inline-flex items-center justify-center w-24 h-24 rounded-lg mb-6" style="background:var(--k-primary-soft)">
-            <i data-lucide="shield-off" class="w-12 h-12" style="color:var(--k-primary-ink)"></i>
+<body class="err">
+    <main class="err__inner">
+        <div class="err__art">
+            <?php $clClass = 'err__art-svg'; include __DIR__ . '/includes/art_counting_line.php'; ?>
         </div>
 
-        <!-- Error Code -->
-        <div class="text-8xl font-semibold mb-2" style="color:var(--k-primary-ink);font-family:var(--k-font-display)">403</div>
-        <h1 class="text-2xl font-semibold mb-2" style="color:var(--k-text)">Akses Ditolak</h1>
-        <p class="mb-8 text-sm leading-relaxed" style="color:var(--k-text-muted)">
-            Anda tidak memiliki izin untuk mengakses halaman ini.<br>
+        <div class="err__code" data-figure>403</div>
+        <h1 class="err__title">Akses ditolak</h1>
+
+        <p class="err__text">
+            Halaman ini bukan untuk peran Anda.
             <?php if ($user): ?>
-                Akun Anda (<strong><?= htmlspecialchars($user['full_name'] ?? $user['email'] ?? '') ?></strong>)
-                memiliki role <strong><?= $role === 'owner' ? 'Owner' : 'Developer' ?></strong>
-                yang tidak dapat membuka halaman ini.
+                Akun <strong><?= htmlspecialchars($user['full_name'] ?: ($user['email'] ?? '')) ?></strong>
+                masuk sebagai <strong><?= htmlspecialchars(['owner' => 'Owner', 'kasir' => 'Admin', 'developer' => 'Tim IT'][$role] ?? $role) ?></strong>.
             <?php else: ?>
-                Silakan login terlebih dahulu.
+                Silakan masuk terlebih dahulu.
             <?php endif; ?>
         </p>
 
-        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <div class="err__actions">
             <?php if ($user): ?>
-                <a href="<?= $backUrl ?>"
-                   class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg text-white font-semibold text-sm transition"
-                   style="background:var(--k-primary)">
-                    <i data-lucide="home" class="w-4 h-4"></i>
-                    Kembali ke Dashboard
-                </a>
+                <a href="<?= $backUrl ?>" class="k-btn k-btn--primary">Kembali ke dashboard</a>
             <?php endif; ?>
-            <a href="login.php"
-               class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-semibold text-sm transition-colors border"
-               style="background:var(--k-surface);border-color:var(--k-border);color:var(--k-text-muted)">
-                <i data-lucide="log-in" class="w-4 h-4"></i>
-                <?= $user ? 'Ganti Akun' : 'Login' ?>
-            </a>
+            <a href="login.php" class="k-btn k-btn--secondary"><?= $user ? 'Ganti akun' : 'Masuk' ?></a>
         </div>
 
-        <p class="mt-8 text-xs" style="color:var(--k-text-muted)">KONTIVA — Ayam Bang Jungko Visitor Analytics</p>
-    </div>
-    <script>lucide.createIcons();</script>
+        <p class="err__foot">KONTIVA · Ayam Bang Jungko</p>
+    </main>
 </body>
 </html>

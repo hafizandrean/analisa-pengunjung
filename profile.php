@@ -66,111 +66,88 @@ $userData = $dbStmt->fetch() ?: $user;
 include __DIR__ . '/includes/header.php';
 ?>
 
-<div class="space-y-6">
+<div class="k-page-header">
     <div>
-        <h2 class="text-xl font-heading font-semibold" style="color:var(--k-text)">Profil Akun</h2>
-        <p class="text-sm mt-1" style="color:var(--k-text-muted)">Kelola nama tampilan dan keamanan akun Anda.</p>
+        <div class="k-page-header__eyebrow">Nama tampilan dan keamanan akun</div>
+        <h1 class="k-page-header__title">Profil akun</h1>
     </div>
+</div>
 
-    <?php if ($success): ?>
-    <div class="flex items-center gap-3 p-4 rounded-2xl text-sm"
-         style="background:var(--k-success-soft);border:1px solid color-mix(in srgb,var(--k-success) 30%,transparent);color:var(--k-success)">
-        <i data-lucide="check-circle" class="w-4 h-4 shrink-0"></i>
-        <span><?= e($success) ?></span>
-    </div>
-    <?php endif; ?>
+<?php if ($success): ?>
+<div class="k-alert k-alert--success" role="status"><?= e($success) ?></div>
+<?php endif; ?>
+<?php if ($error): ?>
+<div class="k-alert k-alert--error" role="alert"><?= e($error) ?></div>
+<?php endif; ?>
 
-    <?php if ($error): ?>
-    <div class="flex items-center gap-3 p-4 rounded-2xl text-sm"
-         style="background:var(--k-danger-soft);border:1px solid color-mix(in srgb,var(--k-danger) 30%,transparent);color:var(--k-danger)">
-        <i data-lucide="x-circle" class="w-4 h-4 shrink-0"></i>
-        <span><?= e($error) ?></span>
-    </div>
-    <?php endif; ?>
-
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Update Name -->
-        <div class="k-card k-card--lg">
-            <h3 class="font-heading font-semibold text-base mb-4 flex items-center gap-2" style="color:var(--k-text)">
-                <i data-lucide="user" class="w-4 h-4" style="color:var(--k-primary)"></i>
-                Nama Tampilan
-            </h3>
-            <form method="POST" class="space-y-4">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+    <div class="k-panel">
+        <div class="k-panel__head"><div class="k-panel__title">Nama tampilan</div></div>
+        <div class="k-panel__body">
+            <form method="POST">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="update_name">
                 <div>
-                    <label class="k-label">Nama Lengkap</label>
-                    <input type="text" name="nama_lengkap" class="k-input"
+                    <label class="k-label" for="pName">Nama lengkap</label>
+                    <input type="text" id="pName" name="nama_lengkap" class="k-input"
                            value="<?= e($userData['full_name'] ?? $userData['nama_lengkap'] ?? '') ?>"
                            placeholder="Nama lengkap Anda" required>
                 </div>
-                <div>
-                    <label class="k-label">Email</label>
-                    <input type="text" class="k-input"
-                           value="<?= e($userData['email'] ?? '') ?>"
-                           disabled style="opacity:.6;cursor:not-allowed">
-                    <p class="text-xs mt-1" style="color:var(--k-text-muted)">Email tidak dapat diubah.</p>
+                <div style="margin-top:14px">
+                    <label class="k-label" for="pEmail">Email</label>
+                    <input type="text" id="pEmail" class="k-input" value="<?= e($userData['email'] ?? '') ?>"
+                           disabled style="opacity:.65;cursor:not-allowed">
+                    <p class="auth__hint">Email tidak dapat diubah dari sini.</p>
                 </div>
-                <button type="submit" class="k-btn k-btn--primary">
-                    <i data-lucide="save" class="w-4 h-4"></i>
-                    Simpan Nama
-                </button>
-            </form>
-        </div>
-
-        <!-- Change Password -->
-        <div class="k-card k-card--lg">
-            <h3 class="font-heading font-semibold text-base mb-4 flex items-center gap-2" style="color:var(--k-text)">
-                <i data-lucide="lock" class="w-4 h-4" style="color:var(--k-primary)"></i>
-                Ganti Password
-            </h3>
-            <form method="POST" class="space-y-4">
-                <?= csrf_field() ?>
-                <input type="hidden" name="action" value="change_password">
-                <div>
-                    <label class="k-label">Password Lama</label>
-                    <input type="password" name="old_password" class="k-input"
-                           placeholder="••••••••" required>
-                </div>
-                <div>
-                    <label class="k-label">Password Baru</label>
-                    <input type="password" name="new_password" class="k-input"
-                           placeholder="Min. 8 karakter, huruf + angka" required>
-                </div>
-                <div>
-                    <label class="k-label">Konfirmasi Password Baru</label>
-                    <input type="password" name="confirm_password" class="k-input"
-                           placeholder="Ulangi password baru" required>
-                </div>
-                <button type="submit" class="k-btn k-btn--primary">
-                    <i data-lucide="key" class="w-4 h-4"></i>
-                    Ubah Password
-                </button>
+                <button type="submit" class="k-btn k-btn--primary" style="margin-top:16px">Simpan nama</button>
             </form>
         </div>
     </div>
 
-    <!-- Info Akun -->
-    <div class="k-card">
-        <h3 class="font-heading font-semibold text-sm mb-4" style="color:var(--k-text)">Informasi Akun</h3>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+    <div class="k-panel">
+        <div class="k-panel__head"><div class="k-panel__title">Ganti password</div></div>
+        <div class="k-panel__body">
+            <form method="POST">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="change_password">
+                <div>
+                    <label class="k-label" for="pOld">Password lama</label>
+                    <input type="password" id="pOld" name="old_password" class="k-input" autocomplete="current-password" required>
+                </div>
+                <div style="margin-top:14px">
+                    <label class="k-label" for="pNew">Password baru</label>
+                    <input type="password" id="pNew" name="new_password" class="k-input" autocomplete="new-password"
+                           placeholder="Min. 8 karakter, huruf + angka" required>
+                </div>
+                <div style="margin-top:14px">
+                    <label class="k-label" for="pConfirm">Ulangi password baru</label>
+                    <input type="password" id="pConfirm" name="confirm_password" class="k-input" autocomplete="new-password" required>
+                </div>
+                <button type="submit" class="k-btn k-btn--primary" style="margin-top:16px">Ubah password</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="k-panel" style="margin-top:12px">
+    <div class="k-panel__head"><div class="k-panel__title">Informasi akun</div></div>
+    <div class="k-panel__body">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
-                <div class="text-xs font-semibold mb-1" style="color:var(--k-text-muted)">Username</div>
-                <div class="font-medium font-mono"><?= e($userData['username'] ?? '-') ?></div>
+                <div class="k-stat-strip__label">Username</div>
+                <div class="k-mono" style="font-size:13px"><?= e($userData['username'] ?? '—') ?></div>
             </div>
             <div>
-                <div class="text-xs font-semibold mb-1" style="color:var(--k-text-muted)">Role</div>
-                <span class="k-role-badge k-role-badge--<?= e($userData['role'] ?? 'owner') ?>">
-                    <?= role_label($userData['role'] ?? 'owner') ?>
-                </span>
+                <div class="k-stat-strip__label">Peran</div>
+                <div style="font-size:13px"><?= role_label($userData['role'] ?? 'owner') ?></div>
             </div>
             <div>
-                <div class="text-xs font-semibold mb-1" style="color:var(--k-text-muted)">Status</div>
-                <span class="k-badge k-badge--success">Aktif</span>
+                <div class="k-stat-strip__label">Status</div>
+                <span class="k-status k-status--on"><span class="k-status__dot"></span>Aktif</span>
             </div>
             <div>
-                <div class="text-xs font-semibold mb-1" style="color:var(--k-text-muted)">Terdaftar</div>
-                <div class="font-medium"><?= date('d M Y', strtotime($userData['created_at'] ?? 'now')) ?></div>
+                <div class="k-stat-strip__label">Terdaftar</div>
+                <div class="k-mono" style="font-size:13px"><?= date('d/m/Y', strtotime($userData['created_at'] ?? 'now')) ?></div>
             </div>
         </div>
     </div>

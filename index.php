@@ -66,20 +66,18 @@ $recentEvents = $recentStmt->fetchAll();
 include __DIR__ . '/includes/header.php';
 ?>
 
-<!-- Header Title & Filter Bar -->
-<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<!-- Judul halaman + filter kamera -->
+<div class="k-page-header">
     <div>
-        <h2 class="text-2xl font-semibold tracking-tight text-slate-900"><?= __('dash_title') ?></h2>
-        <p class="text-xs text-slate-500 mt-2"><?= __('dash_subtitle') ?></p>
+        <div class="k-page-header__eyebrow">Dashboard</div>
+        <h1 class="k-page-header__title"><?= __('dash_title') ?></h1>
     </div>
-
-    <!-- Filter Form -->
-    <form method="GET" action="index.php" class="flex flex-wrap items-center gap-2 bg-white p-2 rounded-xl border border-[var(--k-border)]">
-        <div class="flex items-center gap-2 pl-2 text-xs font-semibold text-slate-500">
-            <i data-lucide="filter" class="w-3.5 h-3.5 text-slate-400"></i>
-            <span><?= __('filter_camera') ?></span>
-        </div>
-        <select name="camera_id" onchange="this.form.submit()" class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
+    <form method="GET" action="index.php" class="k-page-header__actions">
+        <label for="camFilter" class="k-label" style="margin:0;font-weight:400;color:var(--k-text-muted)">
+            <?= __('filter_camera') ?>
+        </label>
+        <select id="camFilter" name="camera_id" onchange="this.form.submit()"
+                class="k-input" style="width:auto;min-width:150px">
             <option value="all"><?= __('all_cctv_cams') ?></option>
             <?php foreach ($cameras as $cam): ?>
                 <option value="<?= htmlspecialchars($cam['id']) ?>" <?= $selectedCamera === $cam['id'] ? 'selected' : '' ?>>
@@ -87,237 +85,173 @@ include __DIR__ . '/includes/header.php';
                 </option>
             <?php endforeach; ?>
         </select>
-        <button type="submit" class="p-2 text-[var(--k-text-muted)] hover:bg-[var(--k-bg)] rounded-lg transition-colors" title="Muat Ulang">
-            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-        </button>
     </form>
 </div>
 
-<!-- 4 Metric Cards -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-    <!-- Kartu ringkasan: satu aksen brand, ikon netral. Warna hanya menandai arah tren. -->
-    <div class="k-stat">
-        <div class="k-stat__label"><?= __('metric_today') ?></div>
-        <div class="flex items-baseline gap-2">
-            <span class="k-stat__value" id="dashTotalToday"><?= number_format($totalToday) ?></span>
-            <span class="text-xs font-medium" style="color:var(--k-text-muted)"><?= __('unit_people') ?></span>
-        </div>
-        <div class="k-stat__sub">
-            <span class="k-badge k-badge--warn"><?= __('metric_inside') ?> <strong id="dashDineIn"><?= max(0, $todayIn - $todayOut) ?></strong></span>
-            <span class="inline-flex items-center gap-1 font-semibold" style="color:var(--k-success)">
-                <i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i><?= number_format($todayIn) ?>
+<!-- Angka utama: pengunjung hari ini -->
+<section class="k-hero">
+    <div class="k-hero__label"><?= __('metric_today') ?></div>
+    <div class="k-hero__value" data-figure id="dashTotalToday"><?= number_format($totalToday) ?></div>
+    <div class="k-hero__meta">
+        <span><?= __('badge_in') ?> <strong data-figure><?= number_format($todayIn) ?></strong></span>
+        <span><?= __('badge_out') ?> <strong data-figure><?= number_format($todayOut) ?></strong></span>
+        <span><?= __('metric_inside') ?> <strong data-figure id="dashDineIn"><?= max(0, $todayIn - $todayOut) ?></strong></span>
+    </div>
+    <div class="k-hero__meta" style="margin-top:6px">
+        <?php if ($yesterdayTotal > 0): ?>
+            <span class="k-delta <?= $trendToday > 0 ? 'k-delta--up' : ($trendToday < 0 ? 'k-delta--down' : 'k-delta--flat') ?>">
+                <?= $trendToday > 0 ? '▲' : ($trendToday < 0 ? '▼' : '—') ?>
+                <?= $trendToday != 0 ? rtrim(rtrim(number_format(abs($trendToday), 1), '0'), '.') . '%' : '' ?>
+                <?= __('vs_yesterday') ?>
             </span>
-            <span class="inline-flex items-center gap-1 font-semibold" style="color:var(--k-text-muted)">
-                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i><?= number_format($todayOut) ?>
-            </span>
-        </div>
-        <div class="k-stat__sub">
-            <span class="k-trend <?= $trendToday >= 0 ? 'k-trend--up' : 'k-trend--down' ?>">
-                <?= ($trendToday >= 0 ? '+' : '') . $trendToday ?>% <?= __('vs_yesterday') ?>
-            </span>
-        </div>
+        <?php else: ?>
+            <span class="k-delta k-delta--flat">— belum ada pembanding kemarin</span>
+        <?php endif; ?>
     </div>
+</section>
 
-    <div class="k-stat">
-        <div class="k-stat__label"><?= __('metric_week') ?></div>
-        <div class="flex items-baseline gap-2">
-            <span class="k-stat__value"><?= number_format($totalWeek) ?></span>
-            <span class="text-xs font-medium" style="color:var(--k-text-muted)"><?= __('unit_people') ?></span>
-        </div>
-        <div class="k-stat__sub">
-            <span><?= __('active_days') ?></span>
-            <span class="k-trend <?= $trendWeek >= 0 ? 'k-trend--up' : 'k-trend--down' ?>">
-                <?= ($trendWeek >= 0 ? '+' : '') . $trendWeek ?>% <?= __('vs_last_week') ?>
-            </span>
-        </div>
-    </div>
-
-    <div class="k-stat">
-        <div class="k-stat__label"><?= __('metric_avg_daily') ?></div>
-        <div class="flex items-baseline gap-2">
-            <span class="k-stat__value"><?= number_format($averageDaily, 1) ?></span>
-            <span class="text-xs font-medium" style="color:var(--k-text-muted)"><?= __('unit_people_per_day', 'orang / hari') ?></span>
-        </div>
-        <div class="k-stat__sub">
-            <span><?= __('table_readiness') ?></span>
-            <span class="k-badge k-badge--success"><?= __('status_optimal') ?></span>
-        </div>
-    </div>
-
-    <div class="k-stat">
-        <div class="k-stat__label"><?= __('metric_busiest_hour') ?></div>
-        <div class="flex items-baseline gap-2">
-            <span class="k-stat__value truncate"><?= htmlspecialchars($busiestHour) ?></span>
-        </div>
-        <div class="k-stat__sub">
-            <span><?= __('peak_volume') ?></span>
-            <span class="k-badge k-badge--info"><?= number_format($busiestCount) ?> <?= __('crossings') ?></span>
-        </div>
-    </div>
-</div>
-
-<!-- Charts Section -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-    <!-- Chart: Distribusi Per Jam (2 Col) -->
-    <div class="k-card k-card--lg lg:col-span-2">
-        <div class="flex items-center justify-between mb-4">
-            <div>
-                <h3 class="text-sm font-semibold text-slate-900"><?= __('chart_hourly_title') ?></h3>
-                <p class="text-xs text-slate-500 mt-0.5"><?= __('chart_hourly_subtitle') ?></p>
-            </div>
-            <div class="flex items-center gap-3 text-xs font-medium">
-                <span class="flex items-center gap-1.5" style="color:var(--k-text)"><span class="w-3 h-3 rounded-[3px]" style="background:var(--k-primary)"></span> <?= __('badge_in') ?></span>
-                <span class="flex items-center gap-1.5" style="color:var(--k-text-muted)"><span class="w-3 h-3 rounded-[3px]" style="background:var(--k-chart-out)"></span> <?= __('badge_out') ?></span>
-            </div>
-        </div>
-        <div class="h-72 w-full">
-            <canvas id="hourlyChart"></canvas>
-        </div>
-    </div>
-
-    <!-- Chart: Tren Harian 7 Hari Terakhir (1 Col) -->
-    <div class="k-card k-card--lg">
-        <div class="flex items-center justify-between mb-4">
-            <div>
-                <h3 class="text-sm font-semibold text-slate-900"><?= __('chart_daily_title') ?></h3>
-                <p class="text-xs text-slate-500 mt-0.5"><?= __('chart_daily_subtitle') ?></p>
-            </div>
-        </div>
-        <div class="h-72 w-full">
-            <canvas id="dailyChart"></canvas>
-        </div>
-    </div>
-</div>
-
-<!-- Bottom Section: Video Preview / Worker Status & Recent Table -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-    <!-- Status CCTV & AI Worker Status -->
-    <div class="k-card k-card--lg flex flex-col justify-between">
+<!-- Tiga metrik lain: satu panel, dipisah garis -->
+<div class="k-panel">
+    <div class="k-stat-strip">
         <div>
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                    <i data-lucide="video" class="w-4 h-4 text-orange-500"></i>
-                    <span><?= __('cctv_status_title') ?></span>
-                </h3>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                    ONLINE
-                </span>
-            </div>
-
-            <!-- Video Live Feed Stream / Preview -->
-            <div class="relative rounded-2xl overflow-hidden bg-slate-950 aspect-video flex items-center justify-center border border-slate-800 shadow-inner">
-                <img id="dashLiveStream" src="http://127.0.0.1:8080/video_feed" class="w-full h-full object-cover hidden" alt="Live Feed" />
-                <div id="dashLiveFallback" class="flex flex-col items-center justify-center p-4 text-center">
-                    <i data-lucide="video" class="w-8 h-8 text-slate-600 mb-2"></i>
-                    <div class="text-xs font-semibold text-slate-300"><?= __('cctv_status_standby') ?></div>
-                    <div class="text-[11px] text-slate-500 mt-1"><?= __('cctv_status_standby_desc') ?></div>
-                </div>
-                <div id="dashStreamBadge" class="absolute top-2 right-2 bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 px-2 py-0.5 rounded-lg text-[10px] font-semibold hidden flex items-center gap-1">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>LIVE CCTV</span>
-                </div>
-            </div>
-
-            <div class="mt-4 space-y-2 text-xs">
-                <div class="flex justify-between py-1.5 border-b border-slate-100 text-slate-600">
-                    <span>Pendeteksi:</span>
-                    <span class="font-semibold text-slate-800"><?= __('detector_auto') ?></span>
-                </div>
-                <div class="flex justify-between py-1.5 border-b border-slate-100 text-slate-600">
-                    <span>Penyimpanan:</span>
-                    <span class="font-semibold text-emerald-600"><?= __('storage_live') ?></span>
-                </div>
-                <div class="flex justify-between py-1.5 text-slate-600">
-                    <span>Keamanan:</span>
-                    <span class="font-semibold text-slate-700"><?= __('security_safe') ?></span>
-                </div>
+            <div class="k-stat-strip__label"><?= __('metric_week') ?></div>
+            <div class="k-stat-strip__value" data-figure><?= number_format($totalWeek) ?></div>
+            <div class="k-stat-strip__meta">
+                <?php if ($lastWeekTotal > 0): ?>
+                    <span class="k-delta <?= $trendWeek > 0 ? 'k-delta--up' : ($trendWeek < 0 ? 'k-delta--down' : 'k-delta--flat') ?>">
+                        <?= $trendWeek > 0 ? '▲' : ($trendWeek < 0 ? '▼' : '—') ?>
+                        <?= $trendWeek != 0 ? rtrim(rtrim(number_format(abs($trendWeek), 1), '0'), '.') . '%' : '' ?>
+                        <?= __('vs_last_week') ?>
+                    </span>
+                <?php else: ?>
+                    <span class="k-delta k-delta--flat">— belum ada pembanding</span>
+                <?php endif; ?>
             </div>
         </div>
+        <div>
+            <div class="k-stat-strip__label"><?= __('metric_avg_daily') ?></div>
+            <div class="k-stat-strip__value" data-figure><?= number_format($averageDaily, 1) ?></div>
+            <div class="k-stat-strip__meta"><?= __('unit_people_per_day', 'orang / hari') ?></div>
+        </div>
+        <div>
+            <div class="k-stat-strip__label"><?= __('metric_busiest_hour') ?></div>
+            <div class="k-stat-strip__value" data-figure><?= $busiestCount > 0 ? htmlspecialchars($busiestHour) : '—' ?></div>
+            <div class="k-stat-strip__meta">
+                <?= $busiestCount > 0 ? number_format($busiestCount) . ' ' . __('crossings') : 'Belum ada data' ?>
+            </div>
+        </div>
+    </div>
+</div>
 
-        <div class="pt-4 mt-4 border-t border-slate-100">
+<!-- Grafik -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-3" style="margin-top:12px">
+    <div class="k-panel lg:col-span-2">
+        <div class="k-panel__head">
+            <div class="k-panel__title"><?= __('chart_hourly_title') ?></div>
+            <div class="flex items-center gap-3">
+                <span class="k-legend"><span class="k-legend__mark"></span><?= __('badge_in') ?></span>
+                <span class="k-legend"><span class="k-legend__mark k-legend__mark--out"></span><?= __('badge_out') ?></span>
+            </div>
+        </div>
+        <div class="k-panel__body">
+            <div class="h-64 w-full" id="hourlyCanvasWrap"><canvas id="hourlyChart"></canvas></div>
+            <div id="hourlyEmpty" hidden>
+                <?php $emptyTitle = 'Belum ada yang melintas hari ini.'; $emptySub = __('chart_hourly_subtitle'); include __DIR__ . '/includes/empty_state.php'; ?>
+            </div>
+        </div>
+    </div>
+
+    <div class="k-panel">
+        <div class="k-panel__head">
+            <div class="k-panel__title"><?= __('chart_daily_title') ?></div>
+        </div>
+        <div class="k-panel__body">
+            <div class="h-64 w-full" id="dailyCanvasWrap"><canvas id="dailyChart"></canvas></div>
+            <div id="dailyEmpty" hidden>
+                <?php $emptyTitle = 'Belum ada data tujuh hari terakhir.'; $emptySub = ''; include __DIR__ . '/includes/empty_state.php'; ?>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Kamera & aktivitas terkini -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-3" style="margin-top:12px">
+    <div class="k-panel">
+        <div class="k-panel__head">
+            <div class="k-panel__title"><?= __('cctv_status_title') ?></div>
+            <span class="k-status k-status--on" id="dashCamStatus">
+                <span class="k-status__dot"></span><span id="dashCamStatusText">Menunggu</span>
+            </span>
+        </div>
+        <div class="k-panel__body">
+            <div class="k-cam-frame">
+                <img id="dashLiveStream" src="http://127.0.0.1:8080/video_feed" class="w-full h-full object-cover hidden" alt="">
+                <div id="dashLiveFallback" class="k-cam-frame__fallback">
+                    <div class="k-cam-frame__title"><?= __('cctv_status_standby') ?></div>
+                    <div class="k-cam-frame__desc"><?= __('cctv_status_standby_desc') ?></div>
+                </div>
+            </div>
+            <table class="k-table" style="margin-top:8px">
+                <tbody>
+                    <tr><td>Pendeteksi</td><td style="text-align:right"><?= __('detector_auto') ?></td></tr>
+                    <tr><td>Penyimpanan</td><td style="text-align:right"><?= __('storage_live') ?></td></tr>
+                    <tr><td>Keamanan</td><td style="text-align:right"><?= __('security_safe') ?></td></tr>
+                </tbody>
+            </table>
             <?php if (($_SESSION['user']['role'] ?? '') === 'developer'): ?>
-            <a href="cameras.php" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition-colors">
-                <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
-                <span><?= __('btn_adjust_line') ?></span>
-            </a>
+            <a href="cameras.php" class="k-btn k-btn--secondary k-btn--block" style="margin-top:12px"><?= __('btn_adjust_line') ?></a>
             <?php endif; ?>
         </div>
     </div>
 
-    <!-- Recent Events Table (2 Cols) -->
-    <div class="k-card k-card--lg lg:col-span-2">
-        <div class="flex items-center justify-between mb-4">
-            <div>
-                <h3 class="text-sm font-semibold text-slate-900"><?= __('recent_activity_title') ?></h3>
-                <p class="text-xs text-slate-500 mt-0.5"><?= __('recent_activity_subtitle') ?></p>
-            </div>
-            <a href="history.php" class="text-xs font-semibold text-orange-600 hover:text-orange-700 flex items-center gap-1">
-                <span><?= __('view_all') ?></span>
-                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </a>
+    <div class="k-panel lg:col-span-2">
+        <div class="k-panel__head">
+            <div class="k-panel__title"><?= __('recent_activity_title') ?></div>
+            <a href="history.php" class="k-panel__link"><?= __('view_all') ?></a>
         </div>
-
+        <?php if (empty($recentEvents)): ?>
+            <?php $emptyTitle = __('no_recent_events'); $emptySub = 'Baris akan muncul begitu kamera mengirim hitungan pertama.'; include __DIR__ . '/includes/empty_state.php'; ?>
+        <?php else: ?>
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="k-table">
                 <thead>
-                    <tr class="border-b border-slate-100 text-slate-400 font-semibold text-[10px]">
-                        <th class="py-2.5 px-3"><?= __('th_time') ?></th>
-                        <th class="py-2.5 px-3"><?= __('th_camera') ?></th>
-                        <th class="py-2.5 px-3"><?= __('th_direction') ?></th>
-                        <th class="py-2.5 px-3 text-center"><?= __('th_track_id') ?></th>
-                        <th class="py-2.5 px-3 text-right"><?= __('th_confidence') ?></th>
+                    <tr>
+                        <th><?= __('th_time') ?></th>
+                        <th><?= __('th_camera') ?></th>
+                        <th><?= __('th_direction') ?></th>
+                        <th><?= __('th_track_id') ?></th>
+                        <th style="text-align:right"><?= __('th_confidence') ?></th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 text-slate-700">
-                    <?php if (empty($recentEvents)): ?>
-                        <tr>
-                            <td colspan="5" class="py-8 text-center text-slate-400"><?= __('no_recent_events') ?></td>
-                        </tr>
-                    <?php else: ?>
-                        <?php foreach ($recentEvents as $evt): ?>
-                            <tr class="hover:bg-slate-50/80 transition-colors">
-                                <td class="py-2.5 px-3 font-medium text-slate-900">
-                                    <?= date('H:i:s', strtotime($evt['event_timestamp'])) ?>
-                                    <span class="text-[10px] text-slate-400 block"><?= date('d/m/Y', strtotime($evt['event_timestamp'])) ?></span>
-                                </td>
-                                <td class="py-2.5 px-3 text-slate-600">
-                                    <?= htmlspecialchars($evt['camera_name'] ?: 'CCTV') ?>
-                                </td>
-                                <td class="py-2.5 px-3">
-                                    <?php if ($evt['direction'] === 'IN'): ?>
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                            <i data-lucide="arrow-down-left" class="w-3 h-3"></i> <?= __('badge_in') ?>
-                                        </span>
-                                    <?php else: ?>
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                                            <i data-lucide="arrow-up-right" class="w-3 h-3"></i> <?= __('badge_out') ?>
-                                        </span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="py-2.5 px-3 text-center font-mono text-slate-500">
-                                    #<?= htmlspecialchars($evt['track_id'] ?: '-') ?>
-                                </td>
-                                <td class="py-2.5 px-3 text-right font-medium text-slate-600">
-                                    <?= number_format($evt['confidence'] * 100, 1) ?>%
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
+                <tbody>
+                    <?php foreach ($recentEvents as $evt): ?>
+                    <tr>
+                        <td class="k-mono"><?= date('H:i:s', strtotime($evt['event_timestamp'])) ?></td>
+                        <td><?= htmlspecialchars($evt['camera_name'] ?: 'CCTV') ?></td>
+                        <td>
+                            <?php if ($evt['direction'] === 'IN'): ?>
+                                <span class="k-dir k-dir--in">Masuk</span>
+                            <?php else: ?>
+                                <span class="k-dir k-dir--out">Keluar</span>
+                            <?php endif; ?>
+                        </td>
+                        <td class="k-mono" style="color:var(--k-text-muted)"><?= htmlspecialchars($evt['track_id'] ?: '—') ?></td>
+                        <td class="k-mono" style="text-align:right;color:var(--k-text-muted)"><?= number_format($evt['confidence'] * 100, 1) ?>%</td>
+                    </tr>
+                    <?php endforeach; ?>
                 </tbody>
             </table>
         </div>
+        <?php endif; ?>
     </div>
 </div>
 
-<!-- Chart.js AJAX Rendering Scripts -->
 <script>
-document.addEventListener('DOMContentLoaded', async function() {
+document.addEventListener('DOMContentLoaded', async function () {
     const selectedCam = '<?= htmlspecialchars($selectedCamera) ?>';
     const kCharts = [];
     const t = window.kTheme();
 
-    // Warna grafik dibaca dari token, jadi ikut tema terang/gelap.
     function paint(chart) {
         const c = window.kTheme();
         chart.data.datasets.forEach((d, i) => { d.backgroundColor = i === 0 ? c.in : c.out; });
@@ -328,111 +262,97 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
     window.addEventListener('kontiva:themechange', () => kCharts.forEach(paint));
 
-    // 1. Fetch & Render Hourly Chart
-    try {
-        const hourlyRes = await fetch(`api/analytics.php?type=hourly&camera_id=${selectedCam}`);
-        const hourlyData = await hourlyRes.json();
+    // Keadaan kosong: sembunyikan kanvas, tampilkan garis hitung. Tidak ada sumbu 0–1.0.
+    function showEmpty(canvasId, emptyId) {
+        document.getElementById(canvasId).hidden = true;
+        document.getElementById(emptyId).hidden = false;
+    }
 
-        const labels = hourlyData.map(d => d.hour);
+    const tooltip = {
+        displayColors: false, padding: 10, cornerRadius: 4,
+        backgroundColor: t.surface, titleColor: t.text, bodyColor: t.muted,
+        borderColor: t.grid, borderWidth: 1
+    };
+
+    // 1. Distribusi per jam
+    try {
+        const hourlyData = await (await fetch(`api/analytics.php?type=hourly&camera_id=${selectedCam}`)).json();
         const inData = hourlyData.map(d => d.count_in);
         const outData = hourlyData.map(d => d.count_out);
-
-        const ctxH = document.getElementById('hourlyChart').getContext('2d');
-        kCharts.push(new Chart(ctxH, {
-            type: 'bar',
-            data: {
-                labels: labels,
-                datasets: [
-                    {
-                        label: 'Masuk',
-                        data: inData,
-                        backgroundColor: t.in,
-                        borderRadius: 2,
-                    },
-                    {
-                        label: 'Keluar',
-                        data: outData,
-                        backgroundColor: t.out,
-                        borderRadius: 2,
+        const total = inData.concat(outData).reduce((a, b) => a + Number(b), 0);
+        if (!total) {
+            showEmpty('hourlyCanvasWrap', 'hourlyEmpty');
+        } else {
+            kCharts.push(new Chart(document.getElementById('hourlyChart'), {
+                type: 'bar',
+                data: {
+                    labels: hourlyData.map(d => d.hour),
+                    datasets: [
+                        { label: 'Masuk', data: inData, backgroundColor: t.in },
+                        { label: 'Keluar', data: outData, backgroundColor: t.out }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: t.muted } },
+                        y: { beginAtZero: true, grid: { color: t.grid, drawTicks: false }, ticks: { color: t.muted, precision: 0 } }
                     }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false }
-                },
-                scales: {
-                    x: { grid: { display: false }, ticks: { color: t.muted } },
-                    y: { beginAtZero: true, grid: { color: t.grid }, ticks: { color: t.muted } }
                 }
-            }
-        }));
-    } catch (e) {
-        console.error('Error loading hourly chart:', e);
-    }
+            }));
+        }
+    } catch (e) { showEmpty('hourlyCanvasWrap', 'hourlyEmpty'); }
 
-    // 2. Fetch & Render Daily Chart
+    // 2. Tren tujuh hari
     try {
-        const dailyRes = await fetch(`api/analytics.php?type=daily&days=7`);
-        const dailyData = await dailyRes.json();
-
-        const dLabels = dailyData.map(d => d.day_name);
+        const dailyData = await (await fetch(`api/analytics.php?type=daily&days=7`)).json();
         const dTotals = dailyData.map(d => d.total);
-
-        const ctxD = document.getElementById('dailyChart').getContext('2d');
-        kCharts.push(new Chart(ctxD, {
-            type: 'bar',
-            data: {
-                labels: dLabels,
-                datasets: [{
-                    label: 'Total Pengunjung',
-                    data: dTotals,
-                    backgroundColor: t.in,
-                    borderRadius: 2,
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false }
+        if (!dTotals.reduce((a, b) => a + Number(b), 0)) {
+            showEmpty('dailyCanvasWrap', 'dailyEmpty');
+        } else {
+            kCharts.push(new Chart(document.getElementById('dailyChart'), {
+                type: 'bar',
+                data: {
+                    labels: dailyData.map(d => d.day_name),
+                    datasets: [{ label: 'Pengunjung', data: dTotals, backgroundColor: t.in }]
                 },
-                scales: {
-                    x: { grid: { display: false }, ticks: { color: t.muted } },
-                    y: { beginAtZero: true, grid: { color: t.grid }, ticks: { color: t.muted } }
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: t.muted } },
+                        y: { beginAtZero: true, grid: { color: t.grid, drawTicks: false }, ticks: { color: t.muted, precision: 0 } }
+                    }
                 }
-            }
-        }));
-    } catch (e) {
-        console.error('Error loading daily chart:', e);
-    }
+            }));
+        }
+    } catch (e) { showEmpty('dailyCanvasWrap', 'dailyEmpty'); }
 
-    // 3. Live CCTV Feed & Status Poller
+    // 3. Status kamera
     async function checkDashStream() {
         try {
-            const res = await fetch('api/stream_control.php');
-            const data = await res.json();
+            const data = await (await fetch('api/stream_control.php')).json();
             const img = document.getElementById('dashLiveStream');
             const fallback = document.getElementById('dashLiveFallback');
-            const badge = document.getElementById('dashStreamBadge');
-
+            const status = document.getElementById('dashCamStatus');
+            const label = document.getElementById('dashCamStatusText');
             if (data.running) {
-                if (img && img.classList.contains('hidden')) {
-                    img.src = 'http://127.0.0.1:8080/video_feed?' + new Date().getTime();
+                if (img.classList.contains('hidden')) {
+                    img.src = 'http://127.0.0.1:8080/video_feed?' + Date.now();
                     img.classList.remove('hidden');
                 }
-                if (fallback) fallback.classList.add('hidden');
-                if (badge) badge.classList.remove('hidden');
+                fallback.classList.add('hidden');
+                status.className = 'k-status k-status--on';
+                label.textContent = 'Online';
             } else {
-                if (img) img.classList.add('hidden');
-                if (fallback) fallback.classList.remove('hidden');
-                if (badge) badge.classList.add('hidden');
+                img.classList.add('hidden');
+                fallback.classList.remove('hidden');
+                status.className = 'k-status k-status--off';
+                label.textContent = 'Standby';
             }
         } catch (e) {}
     }
-
     checkDashStream();
     setInterval(checkDashStream, 4000);
 });
