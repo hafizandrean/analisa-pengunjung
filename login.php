@@ -93,6 +93,7 @@ $pesanMap = [
     'keluar'       => ['type' => 'info', 'text' => 'Anda telah berhasil keluar dari sistem.'],
     'sesi_habis'   => ['type' => 'warn', 'text' => 'Sesi Anda telah berakhir. Silakan login kembali.'],
     'akses_ditolak'=> ['type' => 'warn', 'text' => 'Akses ditolak. Silakan login terlebih dahulu.'],
+    'registrasi_tutup' => ['type' => 'info', 'text' => 'Pendaftaran mandiri ditutup. Hubungi pengelola sistem bila butuh akun baru.'],
 ];
 $notif = $pesanMap[$pesan] ?? null;
 
@@ -166,6 +167,8 @@ ob_start(); ?>
 </form>
 <?php $authBody = ob_get_clean();
 
-$authSwitch = '<p class="auth__switch">Belum punya akun? <a href="register.php">Daftar</a></p>';
+$authSwitch = getenv('REGISTER_OPEN') === '1'
+    ? '<p class="auth__switch">Belum punya akun? <a href="register.php">Daftar</a></p>'
+    : '';
 
 require __DIR__ . '/includes/auth_layout.php';

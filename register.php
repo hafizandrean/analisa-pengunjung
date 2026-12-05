@@ -14,6 +14,13 @@ if (!empty($_SESSION['user'])) {
     exit;
 }
 
+// Pendaftaran mandiri ditutup untuk pemakaian produksi: akun dibuat pengelola
+// sistem. Buka lagi dengan REGISTER_OPEN=1 di .env (mis. saat development).
+if (getenv('REGISTER_OPEN') !== '1') {
+    header('Location: /login.php?pesan=registrasi_tutup');
+    exit;
+}
+
 $errors  = [];
 $success = false;
 $email   = '';

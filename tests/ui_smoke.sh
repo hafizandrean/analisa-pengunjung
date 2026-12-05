@@ -57,4 +57,12 @@ grep -q 'empty_state.php' index.php; chk $? "dashboard memakai empty_state"
 ! grep -q 'linear-gradient\|radial-gradient' assets/css/components.css assets/css/kontiva.css; chk $? "komponen tanpa gradient"
 grep -q -- '--k-radius-sm: *4px' assets/css/tokens.css && grep -q -- '--k-radius-lg: *8px' assets/css/tokens.css; chk $? "dua nilai radius"
 
+# 9) pendaftaran mandiri: tertutup kecuali REGISTER_OPEN=1
+if grep -q '^REGISTER_OPEN=1' .env 2>/dev/null; then
+  printf 'skip %s\n' "REGISTER_OPEN=1 — pendaftaran dibuka"
+else
+  code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/register.php")
+  [ "$code" = "302" ]; chk $? "register.php menolak pendaftaran (302)"
+fi
+
 exit $fail

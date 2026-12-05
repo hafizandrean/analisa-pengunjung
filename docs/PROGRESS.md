@@ -152,6 +152,16 @@ Permintaan: orang yang melintasi garis memang terekam datanya, jadi klaim "tidak
 
 Verifikasi: `php -l` dua file bersih; render Dompdf lewat CLI (probe) → PDF 1 halaman, HTML berakhir di section "Jam Tersibuk", tanpa `Catatan`/`Mengetahui`/`Privasi`/`class="sign"`; render `print_report.php` via CLI → tanpa `Catatan Privasi`/`Mengetahui`, judul & tabel tetap ada.
 
+## Fase 10 — Pendaftaran mandiri ditutup (SELESAI)
+
+Tiga akun operasional sudah dibuat lewat Kelola Akun, jadi pendaftaran publik tidak dipakai lagi.
+
+- `register.php`: guard di atas pemrosesan POST — kalau `REGISTER_OPEN` bukan `1`, redirect ke `/login.php?pesan=registrasi_tutup`. Tidak ada baris user yang bisa dibuat lewat jalur ini.
+- `login.php`: pesan `registrasi_tutup` ditambahkan; tautan "Belum punya akun? Daftar" hanya tampil saat `REGISTER_OPEN=1`.
+- `.env` / `.env.example`: `REGISTER_OPEN=0` (default produksi). Set `1` untuk membuka lagi saat development.
+- Catatan: `api/dev_users.php` belum punya aksi buat akun (hanya nonaktifkan, ubah peran, reset password). Untuk akun ke-4 dan seterusnya: SQL manual atau buka `REGISTER_OPEN=1` sebentar.
+- Uji: GET `/register.php` → 302 ke login; POST langsung (tanpa CSRF, role developer) → 302 dan jumlah user tetap 3; `REGISTER_OPEN=1` → halaman daftar 200 dengan 3 radio peran dan tautan Daftar muncul lagi; `tests/ui_smoke.sh` + 1 cek.
+
 ## Masalah terbuka / perlu keputusan user
 1. Boleh hapus file mati? (daftar di AUDIT §7)
 2. `vendor/` (dompdf, ~35MB) di-commit atau .gitignore + `composer install` di deploy?
