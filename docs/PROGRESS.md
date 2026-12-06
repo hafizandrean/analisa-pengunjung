@@ -159,8 +159,16 @@ Tiga akun operasional sudah dibuat lewat Kelola Akun, jadi pendaftaran publik ti
 - `register.php`: guard di atas pemrosesan POST — kalau `REGISTER_OPEN` bukan `1`, redirect ke `/login.php?pesan=registrasi_tutup`. Tidak ada baris user yang bisa dibuat lewat jalur ini.
 - `login.php`: pesan `registrasi_tutup` ditambahkan; tautan "Belum punya akun? Daftar" hanya tampil saat `REGISTER_OPEN=1`.
 - `.env` / `.env.example`: `REGISTER_OPEN=0` (default produksi). Set `1` untuk membuka lagi saat development.
-- Catatan: `api/dev_users.php` belum punya aksi buat akun (hanya nonaktifkan, ubah peran, reset password). Untuk akun ke-4 dan seterusnya: SQL manual atau buka `REGISTER_OPEN=1` sebentar.
+- Akun baru dibuat lewat **Kelola Akun** (lihat Fase 11).
 - Uji: GET `/register.php` → 302 ke login; POST langsung (tanpa CSRF, role developer) → 302 dan jumlah user tetap 3; `REGISTER_OPEN=1` → halaman daftar 200 dengan 3 radio peran dan tautan Daftar muncul lagi; `tests/ui_smoke.sh` + 1 cek.
+
+## Fase 11 — Buat akun dari Kelola Akun (SELESAI)
+
+- `api/dev_users.php`: aksi baru `create_user` (developer only, CSRF): validasi email + role whitelist, tolak email duplikat (409), password sementara otomatis lewat `temp_password()` yang dipakai bersama `reset_password`. User baru: `id = usr-<hex>`, `full_name` dipotong 100 karakter, dicatat ke `log_sistem`.
+- `users.php`: tombol header "Daftar akun baru" (dulu menuju `register.php` yang kini tertutup) diganti "Tambah akun" → modal berisi nama, email, peran; setelah sukses modal password sementara yang sudah ada dipakai untuk menampilkan password.
+- Perbaikan bug kelas: `validate_csrf()` merotasi token setiap POST sukses tetapi halaman menyimpan token saat load, jadi aksi kedua dari halaman yang sama selalu 403. Sekarang token baru dikirim di header `X-CSRF-Token` (`includes/auth.php`) dan `apiPost()` di `users.php` menyimpannya (`CSRF_TOKEN` jadi `let`). Berlaku untuk semua aksi di Kelola Akun.
+- Uji: modal buka/fokus; submit membuat user (daftar 3 → 4), modal password tampil, `password_verify()` terhadap password sementara = true; email duplikat → "Email sudah terdaftar"; role `superadmin` → "Role tidak valid"; email `bukan-email` → "Email tidak valid"; aksi beruntun (create → reset_password → toggle_active) semuanya sukses tanpa reload; data uji dihapus lagi (3 user asli tetap).
+- `tests/ui_smoke.sh`: +3 cek.
 
 ## Masalah terbuka / perlu keputusan user
 1. Boleh hapus file mati? (daftar di AUDIT §7)

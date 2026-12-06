@@ -162,8 +162,10 @@ function validate_csrf(): bool {
         die('Token keamanan tidak valid. Silakan muat ulang halaman.');
     }
 
-    // Rotate token setelah validasi (pencegahan replay)
+    // Rotate token setelah validasi (pencegahan replay).
+    // Token baru dikirim di header agar klien AJAX bisa memakainya tanpa reload halaman.
     $_SESSION['_csrf_token'] = bin2hex(random_bytes(32));
+    if (!headers_sent()) header('X-CSRF-Token: ' . $_SESSION['_csrf_token']);
     return true;
 }
 

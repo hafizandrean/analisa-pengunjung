@@ -18,8 +18,34 @@ include __DIR__ . '/includes/header.php';
             <h1 class="k-page-header__title">Kelola akun</h1>
         </div>
         <div class="k-page-header__actions">
-            <a href="register.php" class="k-btn k-btn--primary k-btn--sm">Daftar akun baru</a>
+            <button type="button" onclick="openCreateUser()" class="k-btn k-btn--primary k-btn--sm">Tambah akun</button>
         </div>
+    </div>
+
+    <!-- Buat Akun Modal -->
+    <div id="createUserModal" class="fixed inset-0 flex items-center justify-center z-50 hidden" style="background:rgba(0,0,0,.4)">
+        <form class="k-modal w-full max-w-sm mx-4" style="padding:20px" onsubmit="createUser(event)">
+            <div class="k-panel__title">Tambah akun</div>
+            <div class="k-stat-strip__meta" style="margin-bottom:14px">Password sementara dibuat otomatis.</div>
+
+            <label class="k-label" for="newName">Nama lengkap</label>
+            <input id="newName" class="k-input" maxlength="100" autocomplete="off">
+
+            <label class="k-label" for="newEmail" style="margin-top:10px">Email</label>
+            <input id="newEmail" type="email" class="k-input" required autocomplete="off">
+
+            <label class="k-label" for="newRole" style="margin-top:10px">Peran</label>
+            <select id="newRole" class="k-input">
+                <option value="kasir">Admin — lihat pengunjung masuk/keluar</option>
+                <option value="owner">Owner — data pengunjung &amp; unduh laporan</option>
+                <option value="developer">Tim IT — akses penuh</option>
+            </select>
+
+            <div class="flex gap-2" style="margin-top:16px">
+                <button type="button" onclick="closeCreateUser()" class="k-btn k-btn--secondary flex-1 k-btn--sm">Batal</button>
+                <button type="submit" class="k-btn k-btn--primary flex-1 k-btn--sm">Buat akun</button>
+            </div>
+        </form>
     </div>
 
     <!-- Password Reset Modal -->
@@ -68,7 +94,7 @@ include __DIR__ . '/includes/header.php';
 </div>
 
 <script>
-const CSRF_TOKEN = '<?= e(csrf_token()) ?>';
+let CSRF_TOKEN = '<?= e(csrf_token()) ?>';
 const CURRENT_USER_ID = '<?= e($currentDev['id']) ?>';
 
 async function loadUsers() {
@@ -138,7 +164,37 @@ async function apiPost(action, extra = {}) {
         },
         body: JSON.stringify({ action, ...extra }),
     });
+    // Server merotasi token tiap POST sukses; simpan yang baru agar aksi berikutnya tidak 403.
+    const rotated = res.headers.get('X-CSRF-Token');
+    if (rotated) CSRF_TOKEN = rotated;
     return res.json();
+}
+
+function openCreateUser() {
+    document.getElementById('newName').value = '';
+    document.getElementById('newEmail').value = '';
+    document.getElementById('newRole').value = 'kasir';
+    document.getElementById('createUserModal').classList.remove('hidden');
+    document.getElementById('newEmail').focus();
+}
+
+function closeCreateUser() {
+    document.getElementById('createUserModal').classList.add('hidden');
+}
+
+async function createUser(ev) {
+    ev.preventDefault();
+    const json = await apiPost('create_user', {
+        full_name: document.getElementById('newName').value.trim(),
+        email: document.getElementById('newEmail').value.trim(),
+        role: document.getElementById('newRole').value,
+    });
+    if (!json.ok) { showToast(json.error, 'error'); return; }
+
+    closeCreateUser();
+    document.getElementById('tempPassDisplay').textContent = json.data.temp_password;
+    document.getElementById('tempPassModal').classList.remove('hidden');
+    loadUsers();
 }
 
 async function toggleActive(userId, currentActive) {

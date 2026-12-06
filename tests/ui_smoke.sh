@@ -65,4 +65,9 @@ else
   [ "$code" = "302" ]; chk $? "register.php menolak pendaftaran (302)"
 fi
 
+# 10) kelola akun punya aksi buat akun
+grep -q "create_user" api/dev_users.php; chk $? "api/dev_users.php: create_user"
+grep -q "createUserModal" users.php; chk $? "users.php: modal tambah akun"
+grep -q "X-CSRF-Token" includes/auth.php; chk $? "token CSRF rotasi dikirim ke klien"
+
 exit $fail
