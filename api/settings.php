@@ -7,7 +7,7 @@ define('KONTIVA_APP', true);
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
 header('Content-Type: application/json; charset=utf-8');
-require_role('developer');
+require_role(['owner', 'developer']);
 require_once __DIR__ . '/../config/settings.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -86,7 +86,7 @@ foreach ($allowedKeys as $key) {
 // Log aktivitas sistem
 try {
     $pdo = getDBConnection();
-    $logStmt = $pdo->prepare("INSERT INTO system_logs (level, category, message) VALUES ('INFO', 'SETTINGS', 'Pengaturan sistem diperbarui oleh manajer')");
+    $logStmt = $pdo->prepare("INSERT INTO log_sistem (level, sumber, pesan) VALUES ('INFO', 'system', 'Pengaturan sistem diperbarui')");
     $logStmt->execute();
 } catch (Exception $e) {}
 

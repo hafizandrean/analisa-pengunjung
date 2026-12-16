@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $confirm  = $_POST['password_confirm'] ?? '';
     $role     = $_POST['role'] ?? 'kasir';
 
-    if (!in_array($role, ['owner', 'kasir', 'developer'], true)) {
+    if (!in_array($role, ['owner', 'kasir'], true)) {
         $errors['role'] = 'Peran tidak valid.';
     }
 
@@ -100,9 +100,8 @@ $authAlerts   = [];
 if (!empty($errors['_global'])) $authAlerts[] = ['type' => 'error', 'text' => $errors['_global']];
 
 $roles = [
-    ['owner',     'Owner',  'Lihat pengunjung dan unduh laporan'],
-    ['kasir',     'Admin',  'Pantau pengunjung hari ini dan riwayat'],
-    ['developer', 'Tim IT', 'Kelola kamera, akun, log, dan pengaturan'],
+    ['owner', 'Owner', 'Lihat pengunjung dan unduh laporan'],
+    ['kasir', 'Admin', 'Pantau pengunjung hari ini dan riwayat'],
 ];
 
 ob_start();

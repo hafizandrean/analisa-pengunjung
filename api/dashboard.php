@@ -18,8 +18,6 @@ require_login();
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 
-require_once __DIR__ . '/../config/database.php';
-
 try {
     $pdo = getDBConnection();
 
@@ -98,6 +96,18 @@ try {
 
     $currentDineIn = max(0, $todayIn - $todayOut);
 
+    // 6. Status worker sebenarnya (live endpoint / heartbeat terbaru)
+    $liveWorker = fetchLiveWorkerStatus(null, 800);
+    $workerStatus = $liveWorker['status'];
+    if (!$liveWorker['reachable']) {
+        try {
+            $hbRow = $pdo->query("SELECT status_stream, timestamp FROM heartbeat_sistem ORDER BY timestamp DESC LIMIT 1")->fetch();
+            if ($hbRow && !empty($hbRow['timestamp']) && (time() - strtotime($hbRow['timestamp'])) <= 300) {
+                $workerStatus = ($hbRow['status_stream'] === 'online') ? 'ONLINE' : strtoupper((string)$hbRow['status_stream']);
+            }
+        } catch (Exception $e) {}
+    }
+
     echo json_encode([
         'total_today' => $totalToday,
         'total_today_in' => $todayIn,
@@ -108,7 +118,7 @@ try {
         'busiest_hour' => $busiestHour,
         'busiest_hour_count' => $busiestCount,
         'active_cameras' => $camCount,
-        'worker_status' => 'ONLINE',
+        'worker_status' => $workerStatus,
         'trend_today_vs_yesterday' => $trendToday,
         'trend_week_vs_last_week' => $trendWeek
     ]);

@@ -1,15 +1,20 @@
 <?php
-require_once __DIR__ . '/includes/auth_check.php';
+define('KONTIVA_APP', true);
 require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/includes/auth.php';
+require_role(['owner', 'developer']);
 
 $pdo = getDBConnection();
 
+$restaurantName = getSetting('restaurant_name', 'Ayam Bang Jungko');
 $reportLogo = getSetting('restaurant_logo', '');
 $hasReportLogo = !empty($reportLogo) && file_exists(__DIR__ . '/' . $reportLogo);
 
 $direction = isset($_GET['direction']) ? strtoupper(trim($_GET['direction'])) : '';
 $cameraId = isset($_GET['camera_id']) && $_GET['camera_id'] !== 'all' ? trim($_GET['camera_id']) : '';
 $search = isset($_GET['search']) ? trim($_GET['search']) : '';
+$from = $_GET['from'] ?? '';
+$to   = $_GET['to']   ?? '';
 
 $where = [];
 $params = [];
@@ -24,8 +29,19 @@ if ($cameraId) {
     $params[] = $cameraId;
 }
 
+if ($from && preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) {
+    $where[] = "DATE(e.event_timestamp) >= ?";
+    $params[] = $from;
+}
+
+if ($to && preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) {
+    $where[] = "DATE(e.event_timestamp) <= ?";
+    $params[] = $to;
+}
+
 if ($search) {
-    $where[] = "(e.direction LIKE ? OR c.name LIKE ? OR CAST(e.track_id AS TEXT) LIKE ?)";
+    $castType = ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') ? 'TEXT' : 'CHAR';
+    $where[] = "(e.direction LIKE ? OR c.name LIKE ? OR CAST(e.track_id AS {$castType}) LIKE ?)";
     $term = "%$search%";
     $params[] = $term;
     $params[] = $term;
@@ -45,12 +61,14 @@ $stmt->execute($params);
 $records = $stmt->fetchAll();
 
 // Statistik ringkasan
-$totalCount = count($records);
+$totalCount = 0;
 $totalIn = 0;
 $totalOut = 0;
 foreach ($records as $r) {
-    if ($r['direction'] === 'IN') $totalIn++;
-    else $totalOut++;
+    $val = (int)($r['count_value'] ?? 1);
+    $totalCount += $val;
+    if ($r['direction'] === 'IN') $totalIn += $val;
+    else $totalOut += $val;
 }
 
 // Nama kamera terpilih
@@ -120,7 +138,7 @@ if ($cameraId) {
                 </div>
                 <?php endif; ?>
                 <div>
-                    <h2 class="text-2xl font-semibold text-slate-900 tracking-tight">AYAM BANG JUNGKO</h2>
+                    <h2 class="text-2xl font-semibold text-slate-900 tracking-tight"><?= htmlspecialchars(strtoupper($restaurantName)) ?></h2>
                     <p class="text-xs font-semibold text-orange-600  mt-0.5">Laporan Jumlah Pengunjung Restoran</p>
                     <p class="text-[11px] text-slate-400 mt-1">Catatan Pengunjung Masuk dan Keluar</p>
                 </div>

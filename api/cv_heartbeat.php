@@ -20,13 +20,21 @@ try {
     $driver = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
     $nowFn  = $driver === 'sqlite' ? "datetime('now','+7 hours')" : 'NOW()';
 
+    $cameraId = trim((string)($data['id_kamera'] ?? $data['camera_id'] ?? ''));
+    if ($cameraId === '') {
+        $cameraId = resolveDefaultCameraId($pdo) ?? '';
+    }
+    if ($cameraId === '') {
+        json_response(['ok' => false, 'error' => 'camera_id / id_kamera wajib diisi'], 422);
+    }
+
     $stmt = $pdo->prepare(
         "INSERT INTO heartbeat_sistem
             (id_kamera, timestamp, status_stream, fps, latency_ms, cpu_percent, ram_percent, total_frame_diproses)
          VALUES (?, {$nowFn}, ?, ?, ?, ?, ?, ?)"
     );
     $stmt->execute([
-        $data['id_kamera']            ?? $data['camera_id'] ?? 'cam-1',
+        $cameraId,
         $data['status_stream']        ?? 'online',
         (float)($data['fps']           ?? 0),
         (float)($data['latency_ms']    ?? 0),

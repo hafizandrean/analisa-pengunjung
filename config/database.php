@@ -318,6 +318,69 @@ function saveSetting(string $key, string $value): bool {
     }
 }
 
+// ---- Environment & Vision URL helpers ----
+function isProductionEnv(): bool {
+    return strtolower(trim((string)(getenv('APP_ENV') ?: 'development'))) === 'production';
+}
+
+function getVisionBaseUrl(): string {
+    $url = trim((string)(getenv('VISION_BASE_URL') ?: 'http://127.0.0.1:8080'));
+    if ($url === '') {
+        $url = 'http://127.0.0.1:8080';
+    }
+    return rtrim($url, '/');
+}
+
+function resolveDefaultCameraId(PDO $pdo): ?string {
+    try {
+        $row = $pdo->query("SELECT id FROM cameras ORDER BY is_active DESC, created_at ASC LIMIT 1")->fetch();
+        return $row ? (string)$row['id'] : null;
+    } catch (Exception $e) {
+        return null;
+    }
+}
+
+function fetchLiveWorkerStatus(?string $visionBaseUrl = null, int $timeoutMs = 1500): array {
+    $base = $visionBaseUrl ? rtrim($visionBaseUrl, '/') : getVisionBaseUrl();
+    $ch = curl_init("{$base}/status");
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT_MS, $timeoutMs);
+    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT_MS, $timeoutMs);
+    $resp = curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $err  = curl_error($ch);
+    curl_close($ch);
+
+    if ($code === 200 && $resp) {
+        $json = json_decode($resp, true);
+        if (is_array($json)) {
+            $paused  = !empty($json['paused']);
+            $active  = !empty($json['is_active']);
+            return [
+                'reachable' => true,
+                'running'   => $active,
+                'paused'    => $paused,
+                'status'    => $active ? 'ONLINE' : ($paused ? 'PAUSED' : 'STANDBY'),
+                'fps'       => (float)($json['fps'] ?? 0.0),
+                'camera_id' => $json['camera_id'] ?? null,
+                'stats'     => $json,
+                'error'     => null,
+            ];
+        }
+    }
+
+    return [
+        'reachable' => false,
+        'running'   => false,
+        'paused'    => false,
+        'status'    => 'OFFLINE',
+        'fps'       => 0.0,
+        'camera_id' => null,
+        'stats'     => null,
+        'error'     => $err ?: ($code > 0 ? "HTTP {$code}" : 'Tidak terjangkau'),
+    ];
+}
+
 // ---- Timezone global dari settings (after DB ready) ----
 // (dipanggil ulang setelah DB settings loaded)
 if (function_exists('getSetting')) {

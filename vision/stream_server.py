@@ -18,35 +18,55 @@ class FrameBuffer:
     def __init__(self):
         self.lock = threading.Lock()
         self.jpeg_bytes: Optional[bytes] = None
+        self._paused: bool = False
         self.stats = {
             "status": "idle",
             "camera_id": "cam-1",
             "total_in": 0,
             "total_out": 0,
             "fps": 0.0,
+            "paused": False,
             "updated_at": 0
         }
 
     def update(self, frame: np.ndarray, stats: dict = None, quality: int = 70):
         try:
-            # Encode frame ke JPEG
             ret, buf = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, quality])
             if ret:
                 with self.lock:
                     self.jpeg_bytes = buf.tobytes()
                     if stats:
                         self.stats.update(stats)
+                    self.stats["paused"] = self._paused
                     self.stats["updated_at"] = time.time()
-        except Exception as e:
+        except Exception:
             pass
 
     def get_jpeg(self) -> Optional[bytes]:
         with self.lock:
+            if self._paused:
+                return None
             return self.jpeg_bytes
 
     def get_stats(self) -> dict:
         with self.lock:
-            return dict(self.stats)
+            data = dict(self.stats)
+            data["paused"] = self._paused
+            return data
+
+    def set_paused(self, paused: bool):
+        with self.lock:
+            self._paused = paused
+            self.stats["paused"] = paused
+            if paused:
+                self.jpeg_bytes = None
+                self.stats["status"] = "paused"
+            else:
+                self.stats["status"] = "running"
+
+    def is_paused(self) -> bool:
+        with self.lock:
+            return self._paused
 
     def reset_counters(self):
         with self.lock:
@@ -68,8 +88,16 @@ class StreamHandler(BaseHTTPRequestHandler):
     """Handler HTTP untuk rute streaming video & status."""
 
     def log_message(self, format, *args):
-        # Meredam logging console HTTP agar terminal tidak banjir request
         return
+
+    def _send_json(self, payload: dict, status_code: int = 200):
+        body = json.dumps(payload).encode('utf-8')
+        self.send_response(status_code)
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_OPTIONS(self):
         self.send_response(200)
@@ -97,7 +125,7 @@ class StreamHandler(BaseHTTPRequestHandler):
                         self.wfile.write(f'Content-Length: {len(frame_bytes)}\r\n\r\n'.encode('utf-8'))
                         self.wfile.write(frame_bytes)
                         self.wfile.write(b'\r\n')
-                    time.sleep(0.04)  # ~25 FPS
+                    time.sleep(0.04)
             except (ConnectionResetError, BrokenPipeError):
                 pass
             except Exception:
@@ -126,45 +154,32 @@ class StreamHandler(BaseHTTPRequestHandler):
             status_param = params.get('status', ['open'])[0]
             is_open = (status_param.lower() in ['open', '1', 'true', 'buka'])
             GLOBAL_FRAME_BUFFER.set_store_status(is_open)
-
-            self.send_response(200)
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.send_header('Content-Type', 'application/json')
-            self.end_headers()
-            self.wfile.write(json.dumps({"success": True, "is_open": is_open, "store_status": "open" if is_open else "closed"}).encode('utf-8'))
+            self._send_json({"success": True, "is_open": is_open, "store_status": "open" if is_open else "closed"})
 
         elif self.path.startswith('/reset'):
             GLOBAL_FRAME_BUFFER.reset_counters()
-            self.send_response(200)
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.send_header('Content-Type', 'application/json')
-            self.end_headers()
-            self.wfile.write(b'{"success": true, "message": "Counters reset to 0"}')
+            self._send_json({"success": True, "message": "Counters reset to 0"})
+
+        elif self.path.startswith('/pause'):
+            GLOBAL_FRAME_BUFFER.set_paused(True)
+            self._send_json({"success": True, "paused": True, "running": False, "message": "Kamera dijeda (standby)"})
+
+        elif self.path.startswith('/resume') or self.path.startswith('/start'):
+            GLOBAL_FRAME_BUFFER.set_paused(False)
+            self._send_json({"success": True, "paused": False, "running": True, "message": "Kamera dilanjutkan"})
 
         elif self.path.startswith('/shutdown') or self.path.startswith('/stop'):
-            self.send_response(200)
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.send_header('Content-Type', 'application/json')
-            self.end_headers()
-            self.wfile.write(b'{"success": true, "message": "Worker stream stopping"}')
-            
-            # Matikan proses python di thread terpisah agar response HTTP sempat terkirim
+            self._send_json({"success": True, "message": "Worker stream stopping"})
             import os
             threading.Thread(target=lambda: (time.sleep(0.3), os._exit(0)), daemon=True).start()
 
         elif self.path.startswith('/status'):
             stats = GLOBAL_FRAME_BUFFER.get_stats()
-            # Cek apakah feed masih aktif dalam 3 detik terakhir
-            is_active = (time.time() - stats.get("updated_at", 0)) < 3.0
+            paused = bool(stats.get("paused", False))
+            is_active = (not paused) and ((time.time() - stats.get("updated_at", 0)) < 5.0)
             stats["is_active"] = is_active
-            payload = json.dumps(stats).encode('utf-8')
-
-            self.send_response(200)
-            self.send_header('Access-Control-Allow-Origin', '*')
-            self.send_header('Content-Type', 'application/json')
-            self.send_header('Content-Length', str(len(payload)))
-            self.end_headers()
-            self.wfile.write(payload)
+            stats["worker_online"] = True
+            self._send_json(stats)
 
         else:
             self.send_response(404)

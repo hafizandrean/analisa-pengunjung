@@ -35,5 +35,6 @@ log.txt
 # Database SQLite temp files
 *.sqlite-journal
 
-# Computer vision temp data
+# Computer vision temp data & event spool
 runs/
+vision/spool/

@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $selectedRole = $_POST['role_selected'] ?? 'owner';
     $filledIdentifier = htmlspecialchars($identifier, ENT_QUOTES, 'UTF-8');
 
-    if (!in_array($selectedRole, ['owner', 'kasir', 'developer'], true)) {
+    if (!in_array($selectedRole, ['owner', 'kasir'], true)) {
         $error = 'Role tidak valid.';
     } elseif (empty($identifier) || empty($password)) {
         $error = 'Email/username dan password wajib diisi.';
@@ -116,9 +116,8 @@ if ($notif) $authAlerts[] = ['type' => 'info',  'text' => $notif['text']];
 if ($error) $authAlerts[] = ['type' => 'error', 'text' => $error];
 
 $roles = [
-    ['owner',     'Owner',  'Lihat pengunjung dan unduh laporan'],
-    ['kasir',     'Admin',  'Pantau pengunjung hari ini dan riwayat'],
-    ['developer', 'Tim IT', 'Kelola kamera, akun, log, dan pengaturan'],
+    ['owner', 'Owner', 'Lihat pengunjung dan unduh laporan'],
+    ['kasir', 'Admin', 'Pantau pengunjung hari ini dan riwayat'],
 ];
 
 ob_start(); ?>

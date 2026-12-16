@@ -42,7 +42,8 @@ try {
     }
 
     if ($search) {
-        $where[] = "(e.direction LIKE ? OR c.name LIKE ? OR CAST(e.track_id AS TEXT) LIKE ?)";
+        $castType = ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') ? 'TEXT' : 'CHAR';
+        $where[] = "(e.direction LIKE ? OR c.name LIKE ? OR CAST(e.track_id AS {$castType}) LIKE ?)";
         $term = "%$search%";
         $params[] = $term;
         $params[] = $term;

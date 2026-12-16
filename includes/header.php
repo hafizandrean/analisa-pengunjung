@@ -33,16 +33,24 @@ $sidebarClass = $userRole === 'developer' ? 'k-sidebar--developer' : 'k-sidebar-
 // developer : akses penuh (maintenance) — label UI: "Tim IT"
 $navByRole = [
     'owner' => [
+        ['group' => 'Data pengunjung'],
         ['href' => 'index.php',         'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
         ['href' => 'analytics.php',     'icon' => 'bar-chart-3',      'label' => 'Pola Keramaian'],
         ['href' => 'history.php',       'icon' => 'history',          'label' => 'Riwayat Pengunjung'],
         ['href' => 'api/export_pdf.php','icon' => 'file-down',        'label' => 'Unduh Laporan PDF'],
-        ['href' => 'profile.php',       'icon' => 'user-circle',      'label' => 'Profil Akun'],
+        ['group' => 'Sistem'],
+        ['href' => 'system.php',        'icon' => 'activity',         'label' => 'Status Sistem'],
+        ['href' => 'cameras.php',       'icon' => 'camera',           'label' => 'Kamera & Garis'],
+        ['href' => 'settings.php',      'icon' => 'settings',         'label' => 'Pengaturan'],
     ],
     'kasir' => [
+        ['group' => 'Data pengunjung'],
         ['href' => 'index.php',   'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
         ['href' => 'history.php', 'icon' => 'history',          'label' => 'Pengunjung Masuk/Keluar'],
-        ['href' => 'profile.php', 'icon' => 'user-circle',      'label' => 'Profil Akun'],
+        ['group' => 'Sistem'],
+        ['href' => 'system.php',   'icon' => 'activity',         'label' => 'Status Sistem'],
+        ['href' => 'cameras.php',  'icon' => 'camera',           'label' => 'Kamera & Garis'],
+        ['href' => 'settings.php', 'icon' => 'settings',         'label' => 'Pengaturan'],
     ],
     'developer' => [
         ['group' => 'Data pengunjung'],
@@ -66,12 +74,13 @@ $bottomNavByRole = [
         ['href' => 'index.php',     'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
         ['href' => 'analytics.php', 'icon' => 'bar-chart-3',      'label' => 'Analitik'],
         ['href' => 'history.php',   'icon' => 'history',          'label' => 'Riwayat'],
-        ['href' => 'profile.php',   'icon' => 'user-circle',      'label' => 'Profil'],
+        ['href' => 'settings.php',  'icon' => 'settings',         'label' => 'Pengaturan'],
     ],
     'kasir' => [
         ['href' => 'index.php',   'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
         ['href' => 'history.php', 'icon' => 'history',          'label' => 'Riwayat'],
-        ['href' => 'profile.php', 'icon' => 'user-circle',      'label' => 'Profil'],
+        ['href' => 'cameras.php', 'icon' => 'camera',           'label' => 'Kamera'],
+        ['href' => 'system.php',  'icon' => 'activity',         'label' => 'Sistem'],
     ],
     'developer' => [
         ['href' => 'index.php',  'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
@@ -258,7 +267,7 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
                             <div class="k-avatar-menu__name"><?= e($currentUser['full_name'] ?? 'Tamu') ?></div>
                             <div class="k-avatar-menu__role"><?= e(role_label($userRole)) ?></div>
                         </div>
-                        <a href="/profile.php" class="k-avatar-menu__item">Profil</a>
+                        <a href="/settings.php#profil-akun" class="k-avatar-menu__item">Profil &amp; Pengaturan</a>
                         <a href="/logout.php" class="k-avatar-menu__item">Keluar</a>
                     </div>
                 </details>

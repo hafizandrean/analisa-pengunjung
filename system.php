@@ -2,39 +2,80 @@
 define('KONTIVA_APP', true);
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/auth.php';
-require_role('developer');
+$currentAuthUser = require_role(['owner', 'kasir', 'developer']);
+$isDeveloper     = (($currentAuthUser['role'] ?? '') === 'developer');
 
 $pageTitle = 'Status Sistem';
-$pdo = getDBConnection();
 
-$dbDriver     = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
-$totalEvents  = (int)$pdo->query("SELECT COUNT(*) FROM counting_events")->fetchColumn();
-$totalCameras = (int)$pdo->query("SELECT COUNT(*) FROM cameras")->fetchColumn();
+$dbConnected  = false;
+$dbDriver     = DB_DRIVER;
+$dbLabel      = $dbDriver === 'mysql' ? DB_NAME : basename(SQLITE_FILE);
+$dbError      = null;
+$totalEvents  = 0;
+$todayEvents  = 0;
+$totalCameras = 0;
+$activeCams   = 0;
+$defaultCamId = '';
+$logs         = [];
+$anyFreshHb   = false;
+$hbFps        = 0.0;
 
-// Log sistem (tabel lama: system_logs; kalau tidak ada, jangan gagalkan halaman)
-$logs = [];
 try {
-    $logs = $pdo->query("SELECT * FROM system_logs ORDER BY created_at DESC LIMIT 20")->fetchAll();
+    $pdo = getDBConnection();
+    $pdo->query('SELECT 1');
+    $dbConnected  = true;
+    $dbDriver     = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+    $dbLabel      = $dbDriver === 'mysql' ? DB_NAME : basename(SQLITE_FILE);
+    $totalEvents  = (int)$pdo->query("SELECT COUNT(*) FROM counting_events")->fetchColumn();
+    $evDateExpr   = $dbDriver === 'sqlite' ? "strftime('%Y-%m-%d', event_timestamp)" : "DATE(event_timestamp)";
+    $today        = date('Y-m-d');
+    $todayEvents  = (int)$pdo->query("SELECT COUNT(*) FROM counting_events WHERE {$evDateExpr} = '{$today}'")->fetchColumn();
+    $totalCameras = (int)$pdo->query("SELECT COUNT(*) FROM cameras")->fetchColumn();
+    $activeCams   = (int)$pdo->query("SELECT COUNT(*) FROM cameras WHERE is_active = 1")->fetchColumn();
+    $defaultCamId = resolveDefaultCameraId($pdo) ?? '';
+
+    try {
+        $hbRows = $pdo->query(
+            "SELECT h.id_kamera, h.status_stream, h.fps, h.timestamp
+             FROM heartbeat_sistem h
+             INNER JOIN (
+                 SELECT id_kamera, MAX(timestamp) AS latest
+                 FROM heartbeat_sistem
+                 GROUP BY id_kamera
+             ) m ON h.id_kamera = m.id_kamera AND h.timestamp = m.latest"
+        )->fetchAll();
+        foreach ($hbRows as $hb) {
+            if (!empty($hb['timestamp']) && (time() - strtotime($hb['timestamp'])) <= 300 && $hb['status_stream'] === 'online') {
+                $anyFreshHb = true;
+                $hbFps = max($hbFps, (float)($hb['fps'] ?? 0.0));
+            }
+        }
+    } catch (Exception $e) {}
+
+    if ($isDeveloper) {
+        try {
+            $logs = $pdo->query("SELECT id, timestamp, level, sumber, pesan FROM log_sistem ORDER BY timestamp DESC LIMIT 15")->fetchAll();
+        } catch (Exception $e) {
+            $logs = [];
+        }
+        if (empty($logs)) {
+            try {
+                $logs = $pdo->query("SELECT id, created_at AS timestamp, level, source AS sumber, message AS pesan FROM system_logs ORDER BY created_at DESC LIMIT 15")->fetchAll();
+            } catch (Exception $e) {
+                $logs = [];
+            }
+        }
+    }
 } catch (Exception $e) {
-    $logs = [];
+    $dbConnected = false;
+    $dbError = $e->getMessage();
 }
 
-// Worker AI
-$streamActive = false;
-$streamFps = 0.0;
-$ch = curl_init("http://127.0.0.1:8080/status");
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($ch, CURLOPT_TIMEOUT_MS, 500);
-$resp = curl_exec($ch);
-$code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-curl_close($ch);
-if ($code === 200 && $resp) {
-    $st = json_decode($resp, true);
-    if ($st && !empty($st['is_active'])) {
-        $streamActive = true;
-        $streamFps = (float)($st['fps'] ?? 0.0);
-    }
-}
+$visionBaseUrl = getVisionBaseUrl();
+$liveWorker    = fetchLiveWorkerStatus($visionBaseUrl, 1500);
+$streamActive  = $liveWorker['running'] || $anyFreshHb;
+$workerPaused  = $liveWorker['paused'];
+$streamFps     = $liveWorker['fps'] > 0 ? $liveWorker['fps'] : $hbFps;
 
 include __DIR__ . '/includes/header.php';
 ?>
@@ -44,82 +85,184 @@ include __DIR__ . '/includes/header.php';
         <div class="k-page-header__eyebrow"><?= __('sys_subtitle') ?></div>
         <h1 class="k-page-header__title"><?= __('sys_title') ?></h1>
     </div>
+    <div class="k-page-header__actions">
+        <span class="k-stat-strip__meta" id="sysLastSync">Pembaruan: <?= e(date('H:i:s')) ?></span>
+    </div>
 </div>
 
-<!-- Diagnostik dalam satu panel bergaris pemisah -->
+<!-- Diagnostik dinamis (sinkron otomatis dengan api/dev_health.php) -->
 <div class="k-panel">
     <div class="k-stat-strip">
         <div>
             <div class="k-stat-strip__label"><?= __('metric_web_app') ?></div>
-            <div class="k-stat-strip__value"><?= __('val_active_normal') ?></div>
-            <div class="k-stat-strip__meta">
-                <span class="k-status k-status--on"><span class="k-status__dot"></span><?= __('status_running_smooth') ?></span>
+            <div class="k-stat-strip__value" style="margin-top:4px" id="statWebVal">PHP <?= e(PHP_VERSION) ?></div>
+            <div class="k-stat-strip__meta" style="margin-top:6px">
+                <span class="k-status k-status--on" id="statWebBadge">
+                    <span class="k-status__dot"></span>
+                    <span id="statWebMeta"><?= isProductionEnv() ? 'Produksi' : 'Pengembangan' ?> · <?= e(PHP_SAPI) ?></span>
+                </span>
             </div>
         </div>
         <div>
             <div class="k-stat-strip__label"><?= __('metric_storage') ?></div>
-            <div class="k-stat-strip__value"><?= __('val_connected') ?></div>
-            <div class="k-stat-strip__meta">
-                <span class="k-status k-status--on"><span class="k-status__dot"></span><?= __('status_db_ready') ?></span>
+            <div class="k-stat-strip__value" style="margin-top:4px" id="statDbVal"><?= $dbConnected ? strtoupper(e($dbDriver)) : 'Terputus' ?></div>
+            <div class="k-stat-strip__meta" style="margin-top:6px">
+                <span class="k-status <?= $dbConnected ? 'k-status--on' : 'k-status--off' ?>" id="statDbBadge">
+                    <span class="k-status__dot"></span>
+                    <span id="statDbMeta"><?= $dbConnected ? e($dbLabel) : e($dbError ?: 'Gagal terhubung') ?></span>
+                </span>
             </div>
         </div>
         <div>
             <div class="k-stat-strip__label"><?= __('metric_records') ?></div>
-            <div class="k-stat-strip__value" data-figure><?= number_format($totalEvents) ?></div>
-            <div class="k-stat-strip__meta"><?= $totalCameras ?> <?= __('registered_cams') ?></div>
+            <div class="k-stat-strip__value" style="margin-top:4px" id="statTotalEvents" data-figure><?= number_format($totalEvents) ?></div>
+            <div class="k-stat-strip__meta" style="margin-top:6px" id="statCamMeta"><?= number_format($todayEvents) ?> hari ini · <?= $activeCams ?>/<?= $totalCameras ?> kamera aktif</div>
         </div>
         <div>
             <div class="k-stat-strip__label"><?= __('metric_camera_detector') ?></div>
-            <div class="k-stat-strip__value"><?= $streamActive ? __('val_detecting_now') : __('val_auto_count') ?></div>
-            <div class="k-stat-strip__meta">
-                <span class="k-status <?= $streamActive ? 'k-status--on' : 'k-status--off' ?>">
+            <div class="k-stat-strip__value" style="margin-top:4px" id="statWorkerVal">
+                <?= $streamActive ? __('val_detecting_now') : ($workerPaused ? 'Dijeda' : 'Tidak Terhubung') ?>
+            </div>
+            <div class="k-stat-strip__meta" style="margin-top:6px">
+                <span class="k-status <?= $streamActive ? 'k-status--on' : 'k-status--off' ?>" id="statWorkerBadge">
                     <span class="k-status__dot"></span>
-                    <?= $streamActive ? 'Online' . ($streamFps > 0 ? ' · ' . number_format($streamFps, 1) . ' fps' : '') : __('standby_state') ?>
+                    <span id="statWorkerMeta">
+                        <?php if ($streamActive): ?>
+                            Online<?= $streamFps > 0 ? ' · ' . number_format($streamFps, 1) . ' fps' : '' ?>
+                        <?php elseif ($workerPaused): ?>
+                            Standby (Dijeda)
+                        <?php else: ?>
+                            Offline · <?= e($visionBaseUrl) ?>
+                        <?php endif; ?>
+                    </span>
                 </span>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Cara menghubungkan kamera -->
-<div class="k-panel" style="margin-top:12px">
-    <div class="k-panel__head">
-        <div class="k-panel__title"><?= __('cctv_connect_guide') ?></div>
-    </div>
-    <div class="k-panel__body">
-        <p style="font-size:13px;color:var(--k-text-muted);margin-bottom:10px"><?= __('cctv_connect_desc') ?></p>
-        <div class="k-code">
-            <div class="k-code__comment"><?= __('run_cctv_cmd_comment') ?></div>
-            python vision/worker_php.py --video "samples/video_sample.mp4" --api "http://127.0.0.1:8000/api/events.php"
-        </div>
-    </div>
-</div>
-
-<!-- Log aktivitas sistem -->
+<?php if ($isDeveloper): ?>
+<!-- Log aktivitas sistem (khusus Tim IT) -->
 <div class="k-panel" style="margin-top:12px">
     <div class="k-panel__head">
         <div class="k-panel__title"><?= __('sys_logs_title') ?></div>
-        <span class="k-stat-strip__meta"><?= count($logs) ?> entri terakhir</span>
+        <div class="flex items-center gap-3">
+            <span class="k-stat-strip__meta" id="sysLogCount"><?= count($logs) ?> entri terakhir</span>
+            <a href="logs.php" class="k-panel__link">Lihat semua</a>
+        </div>
     </div>
-    <?php if (empty($logs)): ?>
-        <?php $emptyTitle = __('no_sys_logs'); $emptySub = 'Log muncul setelah sistem mencatat aktivitas.'; include __DIR__ . '/includes/empty_state.php'; ?>
-    <?php else: ?>
-    <table class="k-table">
-        <tbody>
-            <?php foreach ($logs as $l): ?>
-            <tr>
-                <td style="width:150px" class="k-mono"><?= htmlspecialchars($l['created_at']) ?></td>
-                <td style="width:90px">
-                    <span class="k-badge <?= $l['level'] === 'ERROR' ? 'k-badge--danger' : ($l['level'] === 'WARNING' ? 'k-badge--warn' : 'k-badge--muted') ?>">
-                        <?= htmlspecialchars($l['level']) ?>
-                    </span>
-                </td>
-                <td><?= htmlspecialchars($l['message']) ?></td>
-            </tr>
-            <?php endforeach; ?>
-        </tbody>
-    </table>
-    <?php endif; ?>
+    <div id="sysLogsContainer">
+        <?php if (empty($logs)): ?>
+            <?php $emptyTitle = __('no_sys_logs'); $emptySub = 'Log muncul setelah sistem mencatat aktivitas.'; include __DIR__ . '/includes/empty_state.php'; ?>
+        <?php else: ?>
+        <div class="overflow-x-auto">
+            <table class="k-table">
+                <thead>
+                    <tr>
+                        <th style="white-space:nowrap">Waktu</th>
+                        <th style="white-space:nowrap">Level</th>
+                        <th style="white-space:nowrap">Sumber</th>
+                        <th>Pesan</th>
+                    </tr>
+                </thead>
+                <tbody id="sysLogsBody">
+                    <?php foreach ($logs as $l): ?>
+                    <tr>
+                        <td class="k-mono text-xs" style="white-space:nowrap;color:var(--k-text-muted)"><?= e((string)($l['timestamp'] ?? '')) ?></td>
+                        <td style="white-space:nowrap">
+                            <span class="k-badge <?= $l['level'] === 'ERROR' ? 'k-badge--danger' : ($l['level'] === 'WARNING' ? 'k-badge--warn' : 'k-badge--info') ?>">
+                                <?= e((string)($l['level'] ?? 'INFO')) ?>
+                            </span>
+                        </td>
+                        <td class="text-xs font-medium" style="white-space:nowrap"><?= e(strtoupper((string)($l['sumber'] ?? 'system'))) ?></td>
+                        <td class="text-sm"><?= e((string)($l['pesan'] ?? '')) ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php endif; ?>
+    </div>
 </div>
+<?php endif; ?>
+
+<script>
+(function() {
+    function esc(s) {
+        return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    async function refreshSystemHealth() {
+        if (document.hidden) return;
+        try {
+            const res = await fetch('api/dev_health.php', { cache: 'no-store' });
+            const json = await res.json();
+            if (!json || !json.data) return;
+
+            const d = json.data;
+            if (d.web) {
+                document.getElementById('statWebVal').textContent = 'PHP ' + d.web.php_version;
+                document.getElementById('statWebMeta').textContent =
+                    (d.web.app_env === 'production' ? 'Produksi' : 'Pengembangan') + ' · ' + (d.web.sapi || '');
+            }
+            if (d.database) {
+                const dbOk = !!d.database.connected;
+                document.getElementById('statDbVal').textContent = dbOk ? String(d.database.driver || '').toUpperCase() : 'Terputus';
+                document.getElementById('statDbBadge').className = 'k-status ' + (dbOk ? 'k-status--on' : 'k-status--off');
+                document.getElementById('statDbMeta').textContent = dbOk ? (d.database.name || '') : (d.database.error || 'Gagal terhubung');
+            }
+            if (d.counts) {
+                document.getElementById('statTotalEvents').textContent = Number(d.counts.total_events || 0).toLocaleString('id-ID');
+                document.getElementById('statCamMeta').textContent =
+                    `${Number(d.counts.total_today || 0).toLocaleString('id-ID')} hari ini · ${d.counts.active_cameras || 0}/${d.counts.total_cameras || 0} kamera aktif`;
+            }
+            if (d.worker) {
+                const w = d.worker;
+                const valEl = document.getElementById('statWorkerVal');
+                const badgeEl = document.getElementById('statWorkerBadge');
+                const metaEl = document.getElementById('statWorkerMeta');
+                if (w.running) {
+                    valEl.textContent = <?= json_encode(__('val_detecting_now')) ?>;
+                    badgeEl.className = 'k-status k-status--on';
+                    metaEl.textContent = 'Online' + (w.fps > 0 ? ` · ${Number(w.fps).toFixed(1)} fps` : '');
+                } else if (w.paused) {
+                    valEl.textContent = 'Dijeda';
+                    badgeEl.className = 'k-status k-status--off';
+                    metaEl.textContent = 'Standby (Dijeda)';
+                } else {
+                    valEl.textContent = 'Tidak Terhubung';
+                    badgeEl.className = 'k-status k-status--off';
+                    metaEl.textContent = 'Offline · ' + (w.vision_base_url || '');
+                }
+            }
+            const countEl = document.getElementById('sysLogCount');
+            const container = document.getElementById('sysLogsContainer');
+            if (countEl && container && Array.isArray(d.recent_logs)) {
+                countEl.textContent = `${d.recent_logs.length} entri terakhir`;
+                if (d.recent_logs.length > 0) {
+                    const rows = d.recent_logs.map(l => {
+                        const cls = l.level === 'ERROR' ? 'k-badge--danger' : (l.level === 'WARNING' ? 'k-badge--warn' : 'k-badge--info');
+                        return `<tr>
+                            <td class="k-mono text-xs" style="white-space:nowrap;color:var(--k-text-muted)">${esc(l.timestamp)}</td>
+                            <td style="white-space:nowrap"><span class="k-badge ${cls}">${esc(l.level)}</span></td>
+                            <td class="text-xs font-medium" style="white-space:nowrap">${esc(String(l.sumber || 'system').toUpperCase())}</td>
+                            <td class="text-sm">${esc(l.pesan)}</td>
+                        </tr>`;
+                    }).join('');
+                    container.innerHTML = `<div class="overflow-x-auto"><table class="k-table"><thead><tr><th style="white-space:nowrap">Waktu</th><th style="white-space:nowrap">Level</th><th style="white-space:nowrap">Sumber</th><th>Pesan</th></tr></thead><tbody id="sysLogsBody">${rows}</tbody></table></div>`;
+                }
+            }
+            if (d.server_time) {
+                document.getElementById('sysLastSync').textContent = 'Pembaruan: ' + d.server_time.substring(11, 19);
+            }
+        } catch (e) {}
+    }
+
+    setInterval(refreshSystemHealth, 15000);
+    document.addEventListener('visibilitychange', function() {
+        if (!document.hidden) refreshSystemHealth();
+    });
+})();
+</script>
 
 <?php include __DIR__ . '/includes/footer.php'; ?>

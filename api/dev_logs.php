@@ -51,9 +51,6 @@ try {
 
     $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
-    $total = (int)$pdo->prepare("SELECT COUNT(*) FROM log_sistem {$whereSql}")
-        ->execute($params) ? $pdo->prepare("SELECT COUNT(*) FROM log_sistem {$whereSql}")->execute($params) : 0;
-
     $countStmt = $pdo->prepare("SELECT COUNT(*) FROM log_sistem {$whereSql}");
     $countStmt->execute($params);
     $total = (int)$countStmt->fetchColumn();

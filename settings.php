@@ -1,9 +1,67 @@
 <?php
-require_once __DIR__ . '/includes/auth_check.php';
+define('KONTIVA_APP', true);
 require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/includes/auth.php';
+$currentUser = require_login();
+$userRole = $currentUser['role'] ?? 'kasir';
+$canEditSystemSettings = in_array($userRole, ['owner', 'developer'], true);
 require_once __DIR__ . '/config/settings.php';
 
-$pageTitle = 'Pengaturan & Kustomisasi Sistem';
+$pageTitle = $canEditSystemSettings ? 'Pengaturan & Profil Akun' : 'Pengaturan Akun';
+$profileSuccess = '';
+$profileError   = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['profile_action'])) {
+    validate_csrf();
+    $action = $_POST['profile_action'] ?? '';
+    $pdo    = getDBConnection();
+
+    if ($action === 'update_name') {
+        $nama = trim($_POST['nama_lengkap'] ?? '');
+        if (mb_strlen($nama) < 2) {
+            $profileError = 'Nama minimal 2 karakter.';
+        } else {
+            $pdo->prepare("UPDATE users SET full_name = ?, nama_lengkap = ? WHERE id = ?")
+                ->execute([$nama, $nama, $currentUser['id']]);
+            $_SESSION['user']['full_name'] = $nama;
+            $currentUser['full_name'] = $nama;
+            $profileSuccess = 'Nama berhasil diperbarui.';
+        }
+    }
+
+    if ($action === 'change_password') {
+        $oldPass     = $_POST['old_password']     ?? '';
+        $newPass     = $_POST['new_password']     ?? '';
+        $confirmPass = $_POST['confirm_password'] ?? '';
+        $dbStmt = $pdo->prepare("SELECT password_hash FROM users WHERE id = ?");
+        $dbStmt->execute([$currentUser['id']]);
+        $dbUser = $dbStmt->fetch();
+
+        if (!$dbUser || !password_verify($oldPass, $dbUser['password_hash'])) {
+            $profileError = 'Password lama tidak benar.';
+        } elseif (strlen($newPass) < 8) {
+            $profileError = 'Password baru minimal 8 karakter.';
+        } elseif (!preg_match('/[a-zA-Z]/', $newPass) || !preg_match('/[0-9]/', $newPass)) {
+            $profileError = 'Password harus mengandung huruf dan angka.';
+        } elseif ($newPass !== $confirmPass) {
+            $profileError = 'Konfirmasi password tidak cocok.';
+        } else {
+            $hash = password_hash($newPass, PASSWORD_BCRYPT);
+            $pdo->prepare("UPDATE users SET password_hash = ? WHERE id = ?")->execute([$hash, $currentUser['id']]);
+            try {
+                $pdo->prepare("INSERT INTO log_sistem (level, sumber, pesan) VALUES ('INFO', 'auth', ?)")
+                    ->execute(["Password diubah oleh: " . ($currentUser['username'] ?? $currentUser['email'])]);
+            } catch (Exception $e) {}
+            $profileSuccess = 'Password berhasil diubah.';
+        }
+    }
+}
+
+$pdo    = getDBConnection();
+$dbStmt = $pdo->prepare("SELECT * FROM users WHERE id = ?");
+$dbStmt->execute([$currentUser['id']]);
+$userData = $dbStmt->fetch() ?: $currentUser;
+
 $settings = getAllSettings();
 
 include __DIR__ . '/includes/header.php';
@@ -12,8 +70,8 @@ include __DIR__ . '/includes/header.php';
 <!-- Title & Quick Status -->
 <div class="k-page-header">
     <div>
-        <div class="k-page-header__eyebrow"><?= __('settings_subtitle') ?></div>
-        <h1 class="k-page-header__title"><?= __('settings_title') ?></h1>
+        <div class="k-page-header__eyebrow"><?= $canEditSystemSettings ? __('settings_subtitle') : 'Nama tampilan, kata sandi, dan informasi akun Anda' ?></div>
+        <h1 class="k-page-header__title"><?= $canEditSystemSettings ? __('settings_title') : 'Pengaturan Akun' ?></h1>
     </div>
     <div class="k-page-header__actions">
         <span class="k-status k-status--on">
@@ -23,6 +81,7 @@ include __DIR__ . '/includes/header.php';
     </div>
 </div>
 
+<?php if ($canEditSystemSettings): ?>
 <form id="settingsForm" enctype="multipart/form-data" class="space-y-6">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
@@ -332,6 +391,95 @@ include __DIR__ . '/includes/header.php';
         <button type="submit" id="btnSaveSettings" class="k-btn k-btn--primary" style="margin-left:auto"><?= __('save_all_settings') ?></button>
     </div>
 </form>
+<?php endif; ?>
+
+<!-- BAGIAN PROFIL AKUN (Terintegrasi di Pengaturan untuk semua peran) -->
+<section id="profil-akun" class="space-y-3" style="margin-top:<?= $canEditSystemSettings ? '28px' : '0' ?>">
+    <div class="pb-2" style="border-bottom:1px solid var(--k-border)">
+        <h2 class="k-panel__title">Profil &amp; Keamanan Akun</h2>
+        <p class="k-page-header__eyebrow" style="margin-top:2px">Ubah nama tampilan, kata sandi, dan lihat detail akun Anda</p>
+    </div>
+
+    <?php if ($profileSuccess): ?>
+    <div class="k-alert k-alert--success" role="status"><?= e($profileSuccess) ?></div>
+    <?php endif; ?>
+    <?php if ($profileError): ?>
+    <div class="k-alert k-alert--error" role="alert"><?= e($profileError) ?></div>
+    <?php endif; ?>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div class="k-panel">
+            <div class="k-panel__head"><div class="k-panel__title">Nama tampilan</div></div>
+            <div class="k-panel__body">
+                <form method="POST" action="settings.php#profil-akun">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="profile_action" value="update_name">
+                    <div>
+                        <label class="k-label" for="pName">Nama lengkap</label>
+                        <input type="text" id="pName" name="nama_lengkap" class="k-input"
+                               value="<?= e($userData['full_name'] ?? $userData['nama_lengkap'] ?? '') ?>"
+                               placeholder="Nama lengkap Anda" required>
+                    </div>
+                    <div style="margin-top:14px">
+                        <label class="k-label" for="pEmail">Email</label>
+                        <input type="text" id="pEmail" class="k-input" value="<?= e($userData['email'] ?? '') ?>"
+                               disabled style="opacity:.65;cursor:not-allowed">
+                        <p class="auth__hint">Email tidak dapat diubah dari sini.</p>
+                    </div>
+                    <button type="submit" class="k-btn k-btn--primary" style="margin-top:16px">Simpan nama</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="k-panel">
+            <div class="k-panel__head"><div class="k-panel__title">Ganti password</div></div>
+            <div class="k-panel__body">
+                <form method="POST" action="settings.php#profil-akun">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="profile_action" value="change_password">
+                    <div>
+                        <label class="k-label" for="pOld">Password lama</label>
+                        <input type="password" id="pOld" name="old_password" class="k-input" autocomplete="current-password" required>
+                    </div>
+                    <div style="margin-top:14px">
+                        <label class="k-label" for="pNew">Password baru</label>
+                        <input type="password" id="pNew" name="new_password" class="k-input" autocomplete="new-password"
+                               placeholder="Min. 8 karakter, huruf + angka" required>
+                    </div>
+                    <div style="margin-top:14px">
+                        <label class="k-label" for="pConfirm">Ulangi password baru</label>
+                        <input type="password" id="pConfirm" name="confirm_password" class="k-input" autocomplete="new-password" required>
+                    </div>
+                    <button type="submit" class="k-btn k-btn--primary" style="margin-top:16px">Ubah password</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="k-panel">
+        <div class="k-panel__head"><div class="k-panel__title">Informasi akun</div></div>
+        <div class="k-panel__body">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                    <div class="k-stat-strip__label">Username</div>
+                    <div class="k-mono" style="font-size:13px"><?= e($userData['username'] ?? '—') ?></div>
+                </div>
+                <div>
+                    <div class="k-stat-strip__label">Peran</div>
+                    <div style="font-size:13px"><?= e(role_label($userData['role'] ?? $userRole)) ?></div>
+                </div>
+                <div>
+                    <div class="k-stat-strip__label">Status</div>
+                    <span class="k-status k-status--on"><span class="k-status__dot"></span>Aktif</span>
+                </div>
+                <div>
+                    <div class="k-stat-strip__label">Terdaftar</div>
+                    <div class="k-mono" style="font-size:13px"><?= date('d/m/Y', strtotime($userData['created_at'] ?? 'now')) ?></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
 
 <script>
 // Pratinjau jam jika zona waktu diubah (jam header tetap stabil dan hanya berganti setelah klik Simpan)
@@ -494,7 +642,8 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // Handle Form Submit AJAX
-document.getElementById('settingsForm').addEventListener('submit', async function(e) {
+const settingsFormEl = document.getElementById('settingsForm');
+if (settingsFormEl) settingsFormEl.addEventListener('submit', async function(e) {
     e.preventDefault();
     const form = this;
     const btn = document.getElementById('btnSaveSettings');
@@ -537,7 +686,7 @@ async function toggleStoreStatusFromSettings() {
         const res = await fetch('api/stream_control.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'toggle_store_status', camera_id: 'cam-1' })
+            body: JSON.stringify({ action: 'toggle_store_status' })
         });
         const data = await res.json();
         if (data.success) {

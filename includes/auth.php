@@ -22,11 +22,13 @@ function kontiva_session_start(): void {
 
     // Cookie params sebelum session_start
     $lifetime = (int)(getenv('SESSION_LIFETIME') ?: 7200); // 2 jam default
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
     session_set_cookie_params([
         'lifetime' => 0, // session cookie (expire saat browser tutup)
         'path'     => '/',
         'domain'   => '',
-        'secure'   => false, // set true jika pakai HTTPS
+        'secure'   => $isHttps,
         'httponly' => true,
         'samesite' => 'Lax',
     ]);

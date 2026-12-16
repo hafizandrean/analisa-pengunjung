@@ -2,7 +2,7 @@
 define('KONTIVA_APP', true);
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/auth.php';
-require_role('developer');
+require_role(['owner', 'kasir', 'developer']);
 require_once __DIR__ . '/config/lang.php';
 
 $pageTitle = __('cam_title');
@@ -11,7 +11,7 @@ $pdo = getDBConnection();
 // Ambil daftar kamera
 $cameras = $pdo->query("SELECT * FROM cameras ORDER BY created_at ASC")->fetchAll();
 
-$selectedCamId = $_GET['id'] ?? ($cameras[0]['id'] ?? 'cam-1');
+$selectedCamId = $_GET['id'] ?? ($cameras[0]['id'] ?? '');
 $activeCam = null;
 foreach ($cameras as $c) {
     if ($c['id'] === $selectedCamId) {
@@ -23,7 +23,7 @@ if (!$activeCam && !empty($cameras)) {
     $activeCam = $cameras[0];
 }
 
-$lineCoords = json_decode($activeCam['line_coords'] ?? '{}', true) ?: [
+$lineCoords = json_decode(($activeCam['line_coords'] ?? null) ?: '{}', true) ?: [
     'x1' => 120, 'y1' => 380, 'x2' => 1160, 'y2' => 380,
     'direction_in' => 'down', 'offset' => 30
 ];
@@ -62,35 +62,43 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <div class="space-y-2">
-                <?php foreach ($cameras as $cam): ?>
-                    <a href="cameras.php?id=<?= urlencode($cam['id']) ?>" 
-                       class="block p-3.5 rounded-2xl border transition-colors <?= $cam['id'] === $activeCam['id'] ? 'border-orange-500 bg-orange-50/50 shadow-sm' : 'border-slate-100 bg-slate-50 hover:bg-slate-100/70' ?>">
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="text-xs font-semibold text-slate-800"><?= htmlspecialchars($cam['name']) ?></span>
-                            <span class="w-2 h-2 rounded-full <?= $cam['is_active'] ? 'bg-emerald-500' : 'bg-slate-300' ?>"></span>
-                        </div>
-                        <div class="text-[11px] text-slate-500">
-                            <?= __('field_cam_position') ?> <?= htmlspecialchars($cam['location']) ?>
-                        </div>
-                        <div class="text-[10px] text-slate-400 mt-1 font-mono">
-                            <?= htmlspecialchars($cam['source_type']) ?> &bull; <?= $cam['resolution_width'] ?>x<?= $cam['resolution_height'] ?> @ <?= $cam['fps'] ?>fps
-                        </div>
-                    </a>
-                <?php endforeach; ?>
+                <?php if (empty($cameras)): ?>
+                    <div class="p-4 rounded-2xl border border-dashed text-center space-y-2" style="border-color:var(--k-border)">
+                        <div class="text-xs font-semibold" style="color:var(--k-text)">Belum ada kamera terhubung</div>
+                        <p class="text-[11px]" style="color:var(--k-text-muted)">Klik <strong>Cari Jaringan</strong> atau pindai QR untuk menambahkan kamera CCTV baru.</p>
+                    </div>
+                <?php else: ?>
+                    <?php foreach ($cameras as $cam): ?>
+                        <a href="cameras.php?id=<?= urlencode($cam['id']) ?>" 
+                           class="block p-3.5 rounded-2xl border transition-colors <?= ($activeCam && $cam['id'] === $activeCam['id']) ? 'border-orange-500 bg-orange-50/50 shadow-sm' : 'border-slate-100 bg-slate-50 hover:bg-slate-100/70' ?>">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-semibold text-slate-800"><?= htmlspecialchars((string)($cam['name'] ?? '')) ?></span>
+                                <span class="w-2 h-2 rounded-full <?= !empty($cam['is_active']) ? 'bg-emerald-500' : 'bg-slate-300' ?>"></span>
+                            </div>
+                            <div class="text-[11px] text-slate-500">
+                                <?= __('field_cam_position') ?> <?= htmlspecialchars((string)($cam['location'] ?? '')) ?>
+                            </div>
+                            <div class="text-[10px] text-slate-400 mt-1 font-mono">
+                                <?= htmlspecialchars((string)($cam['source_type'] ?? '')) ?> &bull; <?= (int)($cam['resolution_width'] ?? 1280) ?>x<?= (int)($cam['resolution_height'] ?? 720) ?> @ <?= (int)($cam['fps'] ?? 25) ?>fps
+                            </div>
+                        </a>
+                    <?php endforeach; ?>
+                <?php endif; ?>
             </div>
         </div>
 
+        <?php if ($activeCam): ?>
         <!-- Detail Kamera Sederhana -->
         <div class="k-card">
             <h3 class="k-panel__title mb-3"><?= __('info_camera_header') ?></h3>
             <div class="space-y-2.5 text-xs">
                 <div class="flex justify-between py-1 border-b border-slate-100">
                     <span class="text-slate-500"><?= __('field_cam_name') ?></span>
-                    <span class="font-semibold text-slate-800"><?= htmlspecialchars($activeCam['name']) ?></span>
+                    <span class="font-semibold text-slate-800"><?= htmlspecialchars((string)($activeCam['name'] ?? '-')) ?></span>
                 </div>
                 <div class="flex justify-between py-1 border-b border-slate-100">
                     <span class="text-slate-500"><?= __('field_cam_position') ?></span>
-                    <span class="font-semibold text-slate-700"><?= htmlspecialchars($activeCam['location']) ?></span>
+                    <span class="font-semibold text-slate-700"><?= htmlspecialchars((string)($activeCam['location'] ?? '-')) ?></span>
                 </div>
                 <div class="flex justify-between py-1">
                     <span class="text-slate-500"><?= __('field_cam_condition') ?></span>
@@ -100,24 +108,52 @@ include __DIR__ . '/includes/header.php';
                 </div>
             </div>
 
-            <!-- Satu Tombol Saklar Utama: Nyalakan / Matikan Kamera -->
+            <!-- Satu Tombol Saklar Utama: Nyalakan / Matikan Kamera (disembunyikan jika VISION_HIDE_STREAM_TOGGLE=1) -->
             <div class="pt-4 mt-3 border-t border-slate-100 space-y-2">
-                <button type="button" id="btnToggleStream" onclick="toggleStreamProcess('<?= $activeCam['id'] ?>')" 
+                <?php if (getenv('VISION_HIDE_STREAM_TOGGLE') !== '1'): ?>
+                <button type="button" id="btnToggleStream" onclick="toggleStreamProcess('<?= htmlspecialchars((string)$activeCam['id']) ?>')" 
                         class="w-full py-3 px-3 rounded-2xl bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white text-xs font-semibold shadow-md shadow-orange-500/20 transition-colors flex items-center justify-center gap-2">
                     <i data-lucide="play" class="w-4 h-4" id="streamBtnIcon"></i>
                     <span id="streamBtnText"><?= __('btn_turn_on_cam') ?></span>
                 </button>
+                <?php else: ?>
+                <div class="px-3 py-2.5 rounded-2xl bg-slate-100 text-slate-600 text-[11px] font-medium text-center border border-slate-200">
+                    Worker AI dikelola otomatis oleh Task Scheduler PC Kasir
+                </div>
+                <?php endif; ?>
 
-                <button type="button" onclick="deleteCamera('<?= $activeCam['id'] ?>', '<?= htmlspecialchars(addslashes($activeCam['name'])) ?>')" 
+                <button type="button" onclick="deleteCamera('<?= htmlspecialchars((string)$activeCam['id']) ?>', '<?= htmlspecialchars(addslashes((string)($activeCam['name'] ?? ''))) ?>')" 
                         class="w-full py-2 px-3 text-[11px] font-semibold text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors flex items-center justify-center gap-1.5">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                     <span><?= __('btn_delete_camera') ?></span>
                 </button>
             </div>
         </div>
+        <?php endif; ?>
     </div>
 
     <!-- Virtual Line Canvas Editor (2 Cols) -->
+    <?php if (!$activeCam): ?>
+    <div class="lg:col-span-2 k-card k-card--lg flex flex-col items-center justify-center text-center py-14 space-y-4">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center" style="background:var(--k-primary-soft);color:var(--k-primary-ink)">
+            <i data-lucide="video-off" class="w-6 h-6"></i>
+        </div>
+        <div class="max-w-sm space-y-1">
+            <h3 class="text-sm font-semibold" style="color:var(--k-text)">Belum ada kamera CCTV terdaftar</h3>
+            <p class="text-xs" style="color:var(--k-text-muted)">Tambahkan kamera RTSP/IP terlebih dahulu agar Anda dapat mengatur garis pintu masuk dan melihat pratinjau live AI.</p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+            <button type="button" onclick="openRadarDiscoveryModal()" class="k-btn k-btn--primary k-btn--sm">
+                <i data-lucide="radar" class="w-3.5 h-3.5"></i>
+                <span><?= __('btn_scan_network') ?> / Tambah Kamera</span>
+            </button>
+            <button type="button" onclick="openQrScannerModal()" class="k-btn k-btn--secondary k-btn--sm">
+                <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+                <span>Pindai QR</span>
+            </button>
+        </div>
+    </div>
+    <?php else: ?>
     <div class="lg:col-span-2 k-card k-card--lg space-y-4">
         <!-- Header Atur Garis & Live Status (DI LUAR VIDEO) -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -189,7 +225,7 @@ include __DIR__ . '/includes/header.php';
         <div class="relative bg-slate-950 rounded-2xl overflow-hidden shadow-inner border border-slate-800 aspect-video flex items-center justify-center">
             <!-- MJPEG Live Video Feed from AI Worker -->
             <img id="cameraStreamImg" 
-                 src="http://127.0.0.1:8080/video_feed" 
+                 src="" 
                  alt="Live CCTV" 
                  class="absolute inset-0 w-full h-full object-cover select-none pointer-events-none hidden" />
 
@@ -200,7 +236,7 @@ include __DIR__ . '/includes/header.php';
                         <i data-lucide="video" class="w-5 h-5"></i>
                     </div>
                     <div class="text-xs font-semibold text-slate-200">Kamera Belum Aktif</div>
-                    <div class="text-[11px] text-slate-400 mt-1">Klik tombol <strong>"Nyalakan Kamera (Live AI)"</strong> di samping untuk melihat video live streaming.</div>
+                    <div class="text-[11px] text-slate-400 mt-1"><?= isProductionEnv() ? 'Pastikan worker CCTV aktif di PC kasir (Task Scheduler) dan tunnel <strong>VISION_BASE_URL</strong> terhubung.' : 'Klik tombol <strong>"Nyalakan Kamera (Live AI)"</strong> di samping untuk melihat video live streaming.' ?></div>
                 </div>
             </div>
 
@@ -271,13 +307,15 @@ include __DIR__ . '/includes/header.php';
             </div>
         </div>
     </div>
+    <?php endif; ?>
 </div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const canvas = document.getElementById('virtualLineCanvas');
+    if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    const camId = '<?= htmlspecialchars($activeCam['id']) ?>';
+    const camId = '<?= htmlspecialchars((string)($activeCam['id'] ?? '')) ?>';
 
     // Nilai skala dari 1280x720 ke resolusi canvas 640x360
     const scaleX = canvas.width / 1280;
@@ -523,8 +561,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
     document.getElementById('inp_dir').addEventListener('change', function() {
         coords.direction_in = this.value;
-        const dl = document.getElementById('dirLabel');
-        if (dl) dl.innerText = this.value;
         draw();
         checkDirtyState();
     });
@@ -539,8 +575,6 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('inp_x2').value = coords.x2;
             document.getElementById('inp_y2').value = coords.y2;
             document.getElementById('inp_dir').value = coords.direction_in;
-            const dl = document.getElementById('dirLabel');
-            if (dl) dl.innerText = coords.direction_in;
             draw();
             setDirtyState(false);
         });
@@ -575,7 +609,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 setTimeout(() => {
                     btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
                     btn.classList.add('bg-orange-500', 'hover:bg-orange-600');
-                    if (saveText) saveText.innerText = 'Simpan Posisi Garis';
+                    if (saveText) saveText.innerText = <?= json_encode(__('btn_save_line')) ?>;
                     lucide.createIcons();
                 }, 2500);
 
@@ -646,6 +680,7 @@ async function deleteCamera(camId, camName) {
 }
 
 // Live Video Stream Management
+const VISION_BASE_URL = <?= json_encode(getVisionBaseUrl()) ?>;
 let isRunningWorker = false;
 let previousTotalIn = null;
 const DETECTION_SOUND = <?= (getSetting('detection_sound', '0') === '1') ? 'true' : 'false' ?>;
@@ -795,7 +830,7 @@ async function toggleStoreStatus() {
             body: JSON.stringify({
                 action: 'toggle_store_status',
                 status: targetStatus,
-                camera_id: '<?= htmlspecialchars($activeCam['id']) ?>'
+                camera_id: '<?= htmlspecialchars((string)($activeCam['id'] ?? '')) ?>'
             })
         });
         const data = await res.json();
@@ -821,7 +856,7 @@ async function toggleStoreStatus() {
 async function pollLiveCounters() {
     if (!isRunningWorker) return;
     try {
-        const res = await fetch('http://127.0.0.1:8080/status', { cache: 'no-store' });
+        const res = await fetch(VISION_BASE_URL + '/status', { cache: 'no-store' });
         if (res.ok) {
             const data = await res.json();
             if (data && data.is_active) {
@@ -834,10 +869,11 @@ async function pollLiveCounters() {
 }
 
 async function checkStreamStatus() {
+    const activeCamId = '<?= htmlspecialchars((string)($activeCam['id'] ?? '')) ?>';
+    if (!activeCamId) return;
     try {
         const res = await fetch('api/stream_control.php');
         const data = await res.json();
-        const activeCamId = '<?= htmlspecialchars($activeCam['id']) ?>';
         
         // Periksa apakah stream yang aktif memang benar untuk kamera yang sedang dibuka
         const isRunningForThisCam = data.running && (!data.stats || data.stats.camera_id === activeCamId);
@@ -859,11 +895,11 @@ function updateStreamUI(running, stats) {
     const btnText = document.getElementById('streamBtnText');
     const btnIcon = document.getElementById('streamBtnIcon');
 
-    if (!btn || !img) return;
+    if (!img) return;
 
     if (running) {
         if (img.classList.contains('hidden')) {
-            img.src = 'http://127.0.0.1:8080/video_feed?' + new Date().getTime();
+            img.src = VISION_BASE_URL + '/video_feed?' + new Date().getTime();
             img.classList.remove('hidden');
         }
         if (notice) notice.classList.add('hidden');
@@ -876,10 +912,12 @@ function updateStreamUI(running, stats) {
             if (stats) updateCounterNumbers(stats);
         }
 
-        btn.classList.remove('bg-orange-500', 'hover:bg-orange-600', 'shadow-orange-500/20');
-        btn.classList.add('bg-rose-500', 'hover:bg-rose-600', 'shadow-rose-500/20');
-        btnText.innerText = '<?= __('btn_turn_off_cam') ?>';
-        btnIcon.setAttribute('data-lucide', 'square');
+        if (btn && btnText && btnIcon) {
+            btn.classList.remove('bg-orange-500', 'hover:bg-orange-600', 'shadow-orange-500/20');
+            btn.classList.add('bg-rose-500', 'hover:bg-rose-600', 'shadow-rose-500/20');
+            btnText.innerText = '<?= __('btn_turn_off_cam') ?>';
+            btnIcon.setAttribute('data-lucide', 'square');
+        }
     } else {
         img.classList.add('hidden');
         img.src = '';
@@ -890,10 +928,12 @@ function updateStreamUI(running, stats) {
         }
         if (counterPopUp) counterPopUp.classList.add('hidden');
 
-        btn.classList.remove('bg-rose-500', 'hover:bg-rose-600', 'shadow-rose-500/20');
-        btn.classList.add('bg-orange-500', 'hover:bg-orange-600', 'shadow-orange-500/20');
-        btnText.innerText = '<?= __('btn_turn_on_cam') ?>';
-        btnIcon.setAttribute('data-lucide', 'play');
+        if (btn && btnText && btnIcon) {
+            btn.classList.remove('bg-rose-500', 'hover:bg-rose-600', 'shadow-rose-500/20');
+            btn.classList.add('bg-orange-500', 'hover:bg-orange-600', 'shadow-orange-500/20');
+            btnText.innerText = '<?= __('btn_turn_on_cam') ?>';
+            btnIcon.setAttribute('data-lucide', 'play');
+        }
     }
     lucide.createIcons();
 }
@@ -901,8 +941,8 @@ function updateStreamUI(running, stats) {
 async function toggleStreamProcess(camId) {
     const btn = document.getElementById('btnToggleStream');
     const btnText = document.getElementById('streamBtnText');
-    btn.disabled = true;
-    btnText.innerText = 'Memproses...';
+    if (btn) btn.disabled = true;
+    if (btnText) btnText.innerText = 'Memproses...';
 
     const action = isRunningWorker ? 'stop' : 'start';
 
@@ -913,7 +953,9 @@ async function toggleStreamProcess(camId) {
             body: JSON.stringify({ action: action, camera_id: camId })
         });
         const data = await res.json();
-        if (data.message) {
+        if (data.success === false && data.message) {
+            alert(data.message);
+        } else if (data.message) {
             const badge = document.getElementById('saveStatus');
             if (badge) {
                 badge.innerText = data.message;
@@ -925,13 +967,14 @@ async function toggleStreamProcess(camId) {
     } catch(e) {
         alert('Gagal menghubungi kontrol kamera: ' + e.message);
     } finally {
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
         await checkStreamStatus();
     }
 }
 
 // Cek status stream saat pertama kali halaman dimuat dan polling berkala
 document.addEventListener('DOMContentLoaded', function() {
+    if (!'<?= htmlspecialchars((string)($activeCam['id'] ?? '')) ?>') return;
     checkStreamStatus();
     setInterval(checkStreamStatus, 3000);
     setInterval(pollLiveCounters, 800);
@@ -976,16 +1019,16 @@ document.addEventListener('DOMContentLoaded', function() {
 <div id="modalRadarDiscovery" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 overflow-y-auto" data-lenis-prevent>
     <div class="k-modal max-w-lg w-full p-6 sm:p-7 space-y-6 my-8">
         <!-- Header -->
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <button type="button" onclick="closeRadarDiscoveryModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors">
-                <i data-lucide="chevron-left" class="w-5 h-5"></i>
-            </button>
-            <h3 class="text-sm font-semibold text-slate-800">Cari Kamera Otomatis</h3>
+        <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--k-border)">
+            <h3 class="text-sm font-semibold" style="color:var(--k-text)">Cari Kamera Otomatis</h3>
             <div class="flex items-center gap-1">
-                <button type="button" onclick="openQrScannerModal()" title="Pindai Barcode / QR CCTV" class="p-2 text-slate-600 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition">
-                    <i data-lucide="scan" class="w-5 h-5"></i>
+                <button type="button" onclick="openQrScannerModal()" title="Pindai Barcode / QR CCTV"
+                        class="k-btn k-btn--ghost k-btn--sm" style="padding:6px 10px">
+                    <i data-lucide="scan" class="w-4 h-4"></i>
+                    <span>QR</span>
                 </button>
-                <button type="button" onclick="closeRadarDiscoveryModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors">
+                <button type="button" onclick="closeRadarDiscoveryModal()" aria-label="Tutup"
+                        class="p-2 rounded-lg transition-colors hover:bg-slate-100" style="color:var(--k-text-muted)">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -993,39 +1036,39 @@ document.addEventListener('DOMContentLoaded', function() {
 
         <!-- Section Pencarian Radar -->
         <div class="text-center space-y-1.5">
-            <h4 class="text-lg font-semibold text-slate-900 tracking-tight">Mencari Kamera di Sekitar...</h4>
-            <p class="text-xs text-slate-500 max-w-sm mx-auto">
+            <h4 class="text-lg font-semibold tracking-tight" style="color:var(--k-text)">Mencari Kamera di Sekitar...</h4>
+            <p class="text-xs max-w-sm mx-auto" style="color:var(--k-text-muted)">
                 Pastikan kamera CCTV atau HP Anda sudah menyala dan terhubung ke Wi-Fi restoran yang sama.
             </p>
         </div>
 
         <!-- Radar Animation Container -->
-        <div class="relative w-52 h-52 mx-auto flex items-center justify-center my-3">
+        <div class="relative w-48 h-48 mx-auto flex items-center justify-center my-2">
             <!-- Ripple Wave Rings -->
-            <div class="absolute inset-0 rounded-full border border-sky-300/40 radar-ring-pulse-1 pointer-events-none"></div>
-            <div class="absolute inset-0 rounded-full border border-sky-400/35 radar-ring-pulse-2 pointer-events-none"></div>
-            <div class="absolute inset-0 rounded-full border border-sky-400/25 radar-ring-pulse-3 pointer-events-none"></div>
+            <div class="absolute inset-0 rounded-full border border-sky-400/35 radar-ring-pulse-1 pointer-events-none"></div>
+            <div class="absolute inset-0 rounded-full border border-sky-400/25 radar-ring-pulse-2 pointer-events-none"></div>
+            <div class="absolute inset-0 rounded-full border border-sky-400/20 radar-ring-pulse-3 pointer-events-none"></div>
 
             <!-- Concentric Grid Circles -->
-            <div class="absolute w-44 h-44 rounded-full border border-sky-100 bg-sky-50/20"></div>
-            <div class="absolute w-28 h-28 rounded-full border border-sky-200/60"></div>
-            <div class="absolute w-14 h-14 rounded-full border border-sky-300/70"></div>
+            <div class="absolute w-40 h-40 rounded-full border border-sky-500/25 bg-sky-500/5"></div>
+            <div class="absolute w-26 h-26 rounded-full border border-sky-500/25" style="width:6.5rem;height:6.5rem"></div>
+            <div class="absolute w-14 h-14 rounded-full border border-sky-500/35"></div>
 
             <!-- Rotating Radar Sweep Beam -->
-            <div class="absolute w-44 h-44 rounded-full overflow-hidden pointer-events-none">
+            <div class="absolute w-40 h-40 rounded-full overflow-hidden pointer-events-none">
                 <div class="w-full h-full radar-sweep-beam"></div>
             </div>
 
-            <!-- Center Center Point -->
+            <!-- Center Point -->
             <div class="relative z-10 w-4 h-4 rounded-full bg-sky-500 border-2 border-white shadow-md flex items-center justify-center">
-                <span class="w-2 h-2 rounded-full bg-white"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
             </div>
         </div>
 
         <!-- Status & Hasil Pemindaian -->
         <div class="space-y-3">
-            <div id="radarScanStatusText" class="text-center text-xs font-medium text-slate-500 flex items-center justify-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-sky-500 animate-pulse"></span>
+            <div id="radarScanStatusText" class="text-center text-xs font-medium flex items-center justify-center gap-2" style="color:var(--k-text-muted)">
+                <span class="w-2 h-2 rounded-full bg-sky-500 animate-pulse shrink-0"></span>
                 <span>Sedang mencari kamera aktif di Wi-Fi...</span>
             </div>
 
@@ -1035,18 +1078,18 @@ document.addEventListener('DOMContentLoaded', function() {
             <!-- Scan Action Buttons -->
             <div class="flex items-center justify-center gap-2 pt-1">
                 <button type="button" onclick="startRadarDiscoveryScan()" id="btnRadarRescan" 
-                        class="px-4 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold transition-colors flex items-center gap-1.5">
+                        class="k-btn k-btn--secondary k-btn--sm disabled:opacity-60">
                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                     <span>Cari Ulang</span>
                 </button>
             </div>
         </div>
 
-        <!-- Section: Tambahkan Secara Manual (Persis Foto 2) -->
-        <div class="pt-4 border-t border-slate-100 space-y-3">
+        <!-- Section: Pilih Jenis Kamera Langsung -->
+        <div class="pt-4 space-y-3" style="border-top:1px solid var(--k-border)">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-800">Pilih Jenis Kamera Langsung</span>
-                <span class="text-[11px] text-slate-400">Jika tidak ketemu otomatis</span>
+                <span class="text-xs font-semibold" style="color:var(--k-text)">Pilih Jenis Kamera Langsung</span>
+                <span class="text-[11px]" style="color:var(--k-text-faint)">Jika tidak ketemu otomatis</span>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1362,11 +1405,11 @@ function applyCctvPreset(key) {
         portInp.value = '554';
         help.innerText = 'Reolink: Pastikan opsi RTSP diaktifkan di Server Settings Reolink.';
     } else if (key === 'IP_WEBCAM_HP') {
-        typeInp.value = 'RTSP';
+        typeInp.value = 'HTTP_STREAM';
         portInp.value = '8080';
         help.innerText = 'HP Smartphone (IP Webcam): Pasang aplikasi "IP Webcam" dari Play Store. Klik "Start Server", lalu masukkan IP HP & port 8080 di sini.';
     } else if (key === 'DROIDCAM') {
-        typeInp.value = 'RTSP';
+        typeInp.value = 'HTTP_STREAM';
         portInp.value = '4747';
         help.innerText = 'HP Smartphone (DroidCam): Pasang aplikasi "DroidCam" di HP. Buka aplikasi, lalu masukkan IP WiFi & port 4747 di sini (Bisa via WiFi, Bluetooth, atau kabel USB).';
     } else if (key === 'WEBCAM_USB') {
@@ -1529,12 +1572,14 @@ document.getElementById('formAddCam').addEventListener('submit', async function(
         } else {
             alert('Gagal menambahkan kamera: ' + (data.error || 'Terjadi kesalahan'));
             btn.disabled = false;
-            btn.innerText = 'Simpan & Sambungkan Kamera';
+            btn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>Simpan Kamera</span>';
+            lucide.createIcons();
         }
     } catch (err) {
         alert('Error: ' + err.message);
         btn.disabled = false;
-        btn.innerText = 'Simpan & Sambungkan Kamera';
+        btn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>Simpan Kamera</span>';
+        lucide.createIcons();
     }
 });
 
@@ -1574,22 +1619,25 @@ async function startRadarDiscoveryScan() {
     const btnRescan = document.getElementById('btnRadarRescan');
 
     btnRescan.disabled = true;
-    btnRescan.innerHTML = '<span class="animate-spin">&bull;</span> Memindai...';
-    statusText.innerHTML = '<span class="w-2 h-2 rounded-full bg-sky-500 animate-pulse"></span><span>Memindai port RTSP (554), DVR (8000), DroidCam (4747), & IP Webcam (8080)...</span>';
+    btnRescan.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Memindai...</span>';
+    statusText.innerHTML = '<span class="w-2 h-2 rounded-full bg-sky-500 animate-pulse shrink-0"></span><span style="color:var(--k-text-muted)">Memindai RTSP (554), DVR (8000), DroidCam (4747), &amp; IP Webcam (8080)...</span>';
     container.classList.remove('hidden');
-    container.innerHTML = '<div class="text-center py-4 text-xs text-slate-400">Menghubungkan ke pemindai jaringan...</div>';
+    container.innerHTML = '<div class="text-center py-3 text-xs" style="color:var(--k-text-faint)">Menghubungkan ke pemindai jaringan...</div>';
+    lucide.createIcons();
 
     try {
         const res = await fetch('api/cctv_scanner.php?action=scan');
         const data = await res.json();
 
         if (data.devices && data.devices.length > 0) {
-            statusText.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><strong class="text-emerald-700">Ditemukan ${data.devices.length} Perangkat Kamera di Wi-Fi / LAN!</strong>`;
+            statusText.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><strong style="color:var(--k-success)">Ditemukan ${data.devices.length} Perangkat Kamera di Wi-Fi / LAN!</strong>`;
             container.innerHTML = '';
 
             data.devices.forEach(dev => {
                 const card = document.createElement('div');
-                card.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-[var(--k-primary)] hover:bg-[var(--k-primary-soft)] transition-colors flex items-center justify-between gap-3 text-left';
+                card.className = 'p-3 rounded-xl border transition-colors flex items-center justify-between gap-3 text-left';
+                card.style.background = 'var(--k-surface-alt)';
+                card.style.borderColor = 'var(--k-border)';
                 
                 let icon = 'video';
                 if (dev.type === 'DROIDCAM' || dev.type === 'IP_WEBCAM_HP') icon = 'smartphone';
@@ -1597,15 +1645,15 @@ async function startRadarDiscoveryScan() {
 
                 card.innerHTML = `
                     <div class="flex items-center gap-2.5">
-                        <div class="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-600 flex items-center justify-center shrink-0">
+                        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background:var(--k-info-soft);color:var(--k-info)">
                             <i data-lucide="${icon}" class="w-4 h-4"></i>
                         </div>
                         <div>
-                            <div class="text-xs font-semibold text-slate-800">${dev.brand_guess || 'Perangkat CCTV'}</div>
-                            <div class="text-[10px] text-slate-500 font-mono">${dev.ip}:${dev.port} &bull; ${dev.service}</div>
+                            <div class="text-xs font-semibold" style="color:var(--k-text)">${dev.brand_guess || 'Perangkat CCTV'}</div>
+                            <div class="text-[10px] font-mono" style="color:var(--k-text-muted)">${dev.ip}:${dev.port} &bull; ${dev.service}</div>
                         </div>
                     </div>
-                    <button type="button" class="shrink-0 px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold shadow-sm transition-colors flex items-center gap-1">
+                    <button type="button" class="k-btn k-btn--primary k-btn--sm shrink-0">
                         <span>Hubungkan</span>
                         <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                     </button>
@@ -1619,17 +1667,17 @@ async function startRadarDiscoveryScan() {
             });
             lucide.createIcons();
         } else {
-            statusText.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span class="text-amber-800">${data.message || 'Tidak ada port kamera terbuka otomatis.'}</span>`;
+            statusText.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background:var(--k-warning)"></span><span style="color:var(--k-warning)">${data.message || 'Belum ada kamera yang terdeteksi otomatis.'}</span>`;
             container.innerHTML = `
-                <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-center text-xs text-slate-500 space-y-1">
-                    <p class="font-medium text-slate-700">CCTV belum terdeteksi otomatis?</p>
-                    <p class="text-[11px]">Pastikan CCTV berada di jaringan Wi-Fi yang sama, atau pilih salah satu menu <strong>Tambahkan Secara Manual</strong> di bawah.</p>
+                <div class="p-3.5 rounded-xl border text-center text-xs space-y-1" style="background:var(--k-surface-alt);border-color:var(--k-border);color:var(--k-text-muted)">
+                    <p class="font-semibold" style="color:var(--k-text)">CCTV belum terdeteksi otomatis?</p>
+                    <p class="text-[11px]">Pastikan CCTV berada di jaringan Wi-Fi yang sama, atau pilih salah satu menu <strong>Pilih Jenis Kamera Langsung</strong> di bawah.</p>
                 </div>
             `;
         }
     } catch(err) {
-        statusText.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span><span class="text-rose-700">Gagal memindai: ${err.message}</span>`;
-        container.innerHTML = `<div class="text-center py-2 text-xs text-rose-500">Error menghubungi pemindai.</div>`;
+        statusText.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background:var(--k-danger)"></span><span style="color:var(--k-danger)">Gagal memindai: ${err.message}</span>`;
+        container.innerHTML = `<div class="text-center py-2 text-xs" style="color:var(--k-danger)">Error menghubungi pemindai.</div>`;
     } finally {
         btnRescan.disabled = false;
         btnRescan.innerHTML = '<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Pindai Ulang Jaringan</span>';

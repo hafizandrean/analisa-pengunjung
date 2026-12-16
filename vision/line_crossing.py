@@ -100,12 +100,18 @@ class VirtualCountingLine:
         # Sisi berganti tanda jika prev_side * curr_side < 0
         has_crossed = (prev_side * curr_side < 0)
 
-        # Untuk garis horizontal (dy = 0), kita juga dapat memeriksa transisi sumbu Y secara tegas
+        # Untuk garis horizontal (dy ~ 0), periksa transisi sumbu Y secara tegas
         if abs(self.dy) < 5:
             line_y = (self.y1 + self.y2) / 2
-            # Periksa apakah lintasan melintasi line_y
             crossed_horizontal = (py <= line_y <= cy) or (cy <= line_y <= py)
             if crossed_horizontal and (abs(cy - py) > 1):
+                has_crossed = True
+
+        # Untuk garis vertikal (dx ~ 0), periksa transisi sumbu X secara tegas
+        if abs(self.dx) < 5:
+            line_x = (self.x1 + self.x2) / 2
+            crossed_vertical = (px <= line_x <= cx) or (cx <= line_x <= px)
+            if crossed_vertical and (abs(cx - px) > 1):
                 has_crossed = True
 
         if not has_crossed:
@@ -115,16 +121,24 @@ class VirtualCountingLine:
         direction: Optional[str] = None
 
         if self.direction_in == "down":
-            # Bergerak ke bawah (Y membesar): MASUK (IN), Bergerak ke atas (Y mengecil): KELUAR (OUT)
             if cy > py:
                 direction = "IN"
             elif cy < py:
                 direction = "OUT"
         elif self.direction_in == "up":
-            # Bergerak ke atas: MASUK (IN), Bergerak ke bawah: KELUAR (OUT)
             if cy < py:
                 direction = "IN"
             elif cy > py:
+                direction = "OUT"
+        elif self.direction_in == "left":
+            if cx < px:
+                direction = "IN"
+            elif cx > px:
+                direction = "OUT"
+        elif self.direction_in == "right":
+            if cx > px:
+                direction = "IN"
+            elif cx < px:
                 direction = "OUT"
         else:
             # Berbasis orientasi cross product umum

@@ -1,10 +1,13 @@
 import argparse
+import os
 import sys
-from vision.config import VisionWorkerConfig
+from vision.config import VisionWorkerConfig, load_dotenv_if_present
 from vision.worker import VisionWorker
 
 
 def main():
+    load_dotenv_if_present()
+
     parser = argparse.ArgumentParser(
         description="Ayam Bang Jungko — CCTV Visitor Counting Computer Vision Worker (YOLOv8 + ByteTrack)"
     )
@@ -19,6 +22,12 @@ def main():
         type=str,
         default="http://127.0.0.1:8000/api/v1",
         help="URL REST API backend untuk pengiriman event (default: http://127.0.0.1:8000/api/v1)"
+    )
+    parser.add_argument(
+        "--api-key",
+        type=str,
+        default=None,
+        help="API Key (header X-API-Key) untuk autentikasi endpoint backend (default: baca env CV_API_KEY)"
     )
     parser.add_argument(
         "--camera-id",
@@ -70,10 +79,12 @@ def main():
     )
 
     args = parser.parse_args()
+    api_key = (args.api_key if args.api_key is not None else os.environ.get("CV_API_KEY", "")).strip()
 
     config = VisionWorkerConfig(
         video_source=args.video,
         backend_api_url=args.api,
+        api_key=api_key,
         camera_id=args.camera_id,
         session_id=args.session_id,
         confidence_threshold=args.conf,

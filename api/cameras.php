@@ -9,7 +9,7 @@
 define('KONTIVA_APP', true);
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
-require_role('developer');
+require_role(['owner', 'kasir', 'developer']);
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -17,8 +17,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
     exit;
 }
-
-require_once __DIR__ . '/../config/database.php';
 
 try {
     $pdo = getDBConnection();
@@ -76,11 +74,16 @@ try {
         }
 
         if ($action === 'create_camera') {
-            $id = 'cam-' . uniqid();
-            $name = $input['name'] ?? 'Kamera CCTV Baru';
-            $location = $input['location'] ?? 'Area Restoran';
-            $sourceType = $input['source_type'] ?? 'VIDEO_FILE';
-            $sourceUri = $input['source_uri'] ?? 'samples/video_sample.mp4';
+            $id = 'cam-' . bin2hex(random_bytes(6));
+            $name = trim((string)($input['name'] ?? '')) ?: 'Kamera CCTV Baru';
+            $location = trim((string)($input['location'] ?? '')) ?: 'Area Restoran';
+            $sourceType = trim((string)($input['source_type'] ?? 'RTSP')) ?: 'RTSP';
+            $sourceUri = trim((string)($input['source_uri'] ?? ''));
+            if ($sourceUri === '') {
+                http_response_code(422);
+                echo json_encode(['error' => 'source_uri wajib diisi']);
+                exit;
+            }
             $lineCoords = json_encode([
                 'x1' => 100, 'y1' => 360, 'x2' => 1180, 'y2' => 360,
                 'direction_in' => 'down', 'offset' => 30

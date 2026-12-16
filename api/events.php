@@ -6,10 +6,11 @@
  * - POST: Menerima event penyeberangan baru dari Python Computer Vision Worker
  */
 
+define('KONTIVA_APP', true);
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-API-Key');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
@@ -60,7 +61,8 @@ if ($method === 'GET') {
     }
 
     if ($search) {
-        $where[] = "(e.direction LIKE ? OR c.name LIKE ? OR CAST(e.track_id AS TEXT) LIKE ?)";
+        $castType = ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') ? 'TEXT' : 'CHAR';
+        $where[] = "(e.direction LIKE ? OR c.name LIKE ? OR CAST(e.track_id AS {$castType}) LIKE ?)";
         $searchParam = "%$search%";
         $params[] = $searchParam;
         $params[] = $searchParam;
@@ -109,7 +111,15 @@ if ($method === 'POST') {
         exit;
     }
 
-    $cameraId = $data['camera_id'] ?? 'cam-1';
+    $cameraId = trim((string)($data['camera_id'] ?? ''));
+    if ($cameraId === '') {
+        $cameraId = resolveDefaultCameraId($pdo) ?? '';
+    }
+    if ($cameraId === '') {
+        http_response_code(422);
+        echo json_encode(['error' => 'camera_id wajib diisi dan belum ada kamera terdaftar']);
+        exit;
+    }
     $direction = strtoupper($data['direction'] ?? 'IN');
     $countVal = (int)($data['count_value'] ?? 1);
     $trackId = isset($data['track_id']) ? (int)$data['track_id'] : null;
@@ -135,23 +145,35 @@ if ($method === 'POST') {
         exit;
     }
 
-    $eventId = 'evt-' . uniqid();
+    $eventId = 'evt-' . bin2hex(random_bytes(8));
 
-    $sql = "INSERT INTO counting_events (id, camera_id, session_id, event_timestamp, direction, count_value, track_id, confidence, source_mode, metadata_json) 
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute([
-        $eventId,
-        $cameraId,
-        $data['session_id'] ?? null,
-        $timestamp,
-        $direction,
-        $countVal,
-        $trackId,
-        $confidence,
-        $sourceMode,
-        $metadata
-    ]);
+    try {
+        $sql = "INSERT INTO counting_events (id, camera_id, session_id, event_timestamp, direction, count_value, track_id, confidence, source_mode, metadata_json) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            $eventId,
+            $cameraId,
+            $data['session_id'] ?? null,
+            $timestamp,
+            $direction,
+            $countVal,
+            $trackId,
+            $confidence,
+            $sourceMode,
+            $metadata
+        ]);
+    } catch (PDOException $e) {
+        $msg = $e->getMessage();
+        if (stripos($msg, 'foreign key') !== false || stripos($msg, '1452') !== false) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => "camera_id tidak terdaftar: {$cameraId}"]);
+            exit;
+        }
+        http_response_code(500);
+        echo json_encode(['ok' => false, 'error' => 'Gagal menyimpan event']);
+        exit;
+    }
 
     http_response_code(201);
     echo json_encode([

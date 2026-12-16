@@ -85,3 +85,14 @@ def test_diagonal_line_crossing():
         current_frame=10
     )
     assert res in ["IN", "OUT"]
+
+
+def test_vertical_line_crossing_left_and_right():
+    # Vertical line at X=300, Y from 50 to 400
+    line_left = VirtualCountingLine(pt1=(300, 50), pt2=(300, 400), direction_in="left", offset=20)
+    assert line_left.evaluate_crossing(track_id=10, curr_centroid=(280, 200), prev_centroid=(320, 200), current_frame=1) == "IN"
+    assert line_left.evaluate_crossing(track_id=11, curr_centroid=(320, 200), prev_centroid=(280, 200), current_frame=1) == "OUT"
+
+    line_right = VirtualCountingLine(pt1=(300, 50), pt2=(300, 400), direction_in="right", offset=20)
+    assert line_right.evaluate_crossing(track_id=12, curr_centroid=(320, 200), prev_centroid=(280, 200), current_frame=1) == "IN"
+    assert line_right.evaluate_crossing(track_id=13, curr_centroid=(280, 200), prev_centroid=(320, 200), current_frame=1) == "OUT"

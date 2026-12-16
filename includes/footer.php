@@ -18,21 +18,12 @@
     <nav class="k-bottom-nav" role="navigation" aria-label="Navigasi bawah">
         <div class="k-bottom-nav__items">
             <?php
-            $userRole    = $_SESSION['user']['role'] ?? 'owner';
             $currentPage = basename($_SERVER['PHP_SELF']);
-            $ownerBN = [
+            $bnItems = $bottomNavItems ?? [
                 ['href'=>'index.php','icon'=>'layout-dashboard','label'=>'Dashboard'],
-                ['href'=>'analytics.php','icon'=>'bar-chart-3','label'=>'Analitik'],
                 ['href'=>'history.php','icon'=>'history','label'=>'Riwayat'],
-                ['href'=>'profile.php','icon'=>'user-circle','label'=>'Profil'],
+                ['href'=>'settings.php','icon'=>'settings','label'=>'Pengaturan'],
             ];
-            $devBN = [
-                ['href'=>'index.php','icon'=>'layout-dashboard','label'=>'Dashboard'],
-                ['href'=>'system.php','icon'=>'activity','label'=>'Sistem'],
-                ['href'=>'logs.php','icon'=>'file-text','label'=>'Log'],
-                ['href'=>'users.php','icon'=>'users','label'=>'Akun'],
-            ];
-            $bnItems = $userRole === 'developer' ? $devBN : $ownerBN;
             foreach ($bnItems as $bn):
             ?>
             <a href="<?= e($bn['href']) ?>"
@@ -90,11 +81,28 @@
     function showToast(message, type = 'info', duration = 3500) {
         const container = document.getElementById('kToastContainer');
         if (!container) return;
-        const icons = { success: 'check-circle', warn: 'alert-triangle', error: 'x-circle', info: 'info' };
+        const icons = {
+            success: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+            warn: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+            error: '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>',
+            info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>'
+        };
         const toast = document.createElement('div');
         toast.className = `k-toast k-toast--${type}`;
-        toast.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-${icons[type] || 'info'}"/></svg><span>${message}</span>`;
-        // Simple close
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '16');
+        svg.setAttribute('height', '16');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.innerHTML = icons[type] || icons.info;
+        const span = document.createElement('span');
+        span.textContent = String(message ?? '');
+        toast.appendChild(svg);
+        toast.appendChild(span);
         toast.style.cursor = 'pointer';
         toast.onclick = () => toast.remove();
         container.appendChild(toast);

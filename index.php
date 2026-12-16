@@ -185,7 +185,7 @@ include __DIR__ . '/includes/header.php';
         </div>
         <div class="k-panel__body">
             <div class="k-cam-frame">
-                <img id="dashLiveStream" src="http://127.0.0.1:8080/video_feed" class="w-full h-full object-cover hidden" alt="">
+                <img id="dashLiveStream" src="" class="w-full h-full object-cover hidden" alt="">
                 <div id="dashLiveFallback" class="k-cam-frame__fallback">
                     <div class="k-cam-frame__title"><?= __('cctv_status_standby') ?></div>
                     <div class="k-cam-frame__desc"><?= __('cctv_status_standby_desc') ?></div>
@@ -198,7 +198,7 @@ include __DIR__ . '/includes/header.php';
                     <tr><td>Keamanan</td><td style="text-align:right"><?= __('security_safe') ?></td></tr>
                 </tbody>
             </table>
-            <?php if (($_SESSION['user']['role'] ?? '') === 'developer'): ?>
+            <?php if (in_array($_SESSION['user']['role'] ?? '', ['owner', 'kasir', 'developer'], true)): ?>
             <a href="cameras.php" class="k-btn k-btn--secondary k-btn--block" style="margin-top:12px"><?= __('btn_adjust_line') ?></a>
             <?php endif; ?>
         </div>
@@ -330,6 +330,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     } catch (e) { showEmpty('dailyCanvasWrap', 'dailyEmpty'); }
 
     // 3. Status kamera
+    const VISION_BASE_URL = <?= json_encode(getVisionBaseUrl()) ?>;
     async function checkDashStream() {
         try {
             const data = await (await fetch('api/stream_control.php')).json();
@@ -337,9 +338,10 @@ document.addEventListener('DOMContentLoaded', async function () {
             const fallback = document.getElementById('dashLiveFallback');
             const status = document.getElementById('dashCamStatus');
             const label = document.getElementById('dashCamStatusText');
+            const feedBase = data.feed_url || (VISION_BASE_URL + '/video_feed');
             if (data.running) {
                 if (img.classList.contains('hidden')) {
-                    img.src = 'http://127.0.0.1:8080/video_feed?' + Date.now();
+                    img.src = feedBase + '?' + Date.now();
                     img.classList.remove('hidden');
                 }
                 fallback.classList.add('hidden');

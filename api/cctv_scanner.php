@@ -12,7 +12,7 @@
 define('KONTIVA_APP', true);
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
-require_role('developer');
+require_role(['owner', 'kasir', 'developer']);
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -291,27 +291,39 @@ if ($method === 'POST') {
             }
         }
 
-        // 2. Tambahkan IP bawaan pabrik CCTV populer di subnet lokal
-        if (count($ipParts) === 4 && $ipParts[0] !== '127') {
-            $subnet = "{$ipParts[0]}.{$ipParts[1]}.{$ipParts[2]}";
-            $commonCctvOctets = [64, 100, 108, 120, 200]; // 64=Hikvision default, 108=Dahua default
+        // Hapus IP localhost dan SEMUA IP milik komputer ini (dari ipconfig),
+        // sekaligus kumpulkan semua subnet LAN/Wi-Fi aktif agar tidak terpaku pada 1 adaptor virtual.
+        $myHostIps = ['127.0.0.1' => true, $localIp => true];
+        $activeSubnets = [];
+        if (count($ipParts) === 4 && $ipParts[0] !== '127' && $ipParts[0] !== '169') {
+            $activeSubnets["{$ipParts[0]}.{$ipParts[1]}.{$ipParts[2]}"] = true;
+        }
+
+        $ipconfigOut = @shell_exec('ipconfig');
+        if ($ipconfigOut) {
+            preg_match_all('/(?:IPv4 Address|Alamat IPv4)[^\:]*:\s*([0-9\.]+)/i', $ipconfigOut, $myIps);
+            if (!empty($myIps[1])) {
+                foreach ($myIps[1] as $rawIp) {
+                    $myIp = trim($rawIp);
+                    $myHostIps[$myIp] = true;
+                    $octs = explode('.', $myIp);
+                    if (count($octs) === 4 && $octs[0] !== '127' && $octs[0] !== '169') {
+                        $activeSubnets["{$octs[0]}.{$octs[1]}.{$octs[2]}"] = true;
+                    }
+                }
+            }
+        }
+
+        // Tambahkan IP bawaan pabrik CCTV populer di setiap subnet lokal aktif
+        $commonCctvOctets = [64, 100, 108, 120, 200]; // 64=Hikvision default, 108=Dahua default
+        foreach (array_keys($activeSubnets) as $subnet) {
             foreach ($commonCctvOctets as $oct) {
                 $candidates["{$subnet}.{$oct}"] = true;
             }
         }
 
-        // Hapus IP localhost dan SEMUA IP milik komputer ini (dari ipconfig) agar tidak mendeteksi server sendiri
-        unset($candidates['127.0.0.1']);
-        unset($candidates[$localIp]);
-        
-        $ipconfigOut = @shell_exec('ipconfig');
-        if ($ipconfigOut) {
-            preg_match_all('/(?:IPv4 Address|Alamat IPv4)[^\:]*:\s*([0-9\.]+)/i', $ipconfigOut, $myIps);
-            if (!empty($myIps[1])) {
-                foreach ($myIps[1] as $myIp) {
-                    unset($candidates[trim($myIp)]);
-                }
-            }
+        foreach (array_keys($myHostIps) as $hostIp) {
+            unset($candidates[$hostIp]);
         }
 
         // 3. Uji port kamera untuk setiap kandidat IP eksternal

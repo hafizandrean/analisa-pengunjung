@@ -18,11 +18,6 @@ $totStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_eve
 $totStmt->execute([':d' => $selectedDate]);
 $totalDay = (int)$totStmt->fetchColumn();
 
-// Hitung persentase shift secara aman
-$lunchPct = ($totalDay > 0) ? round(($lunchCount ?? 0) / $totalDay * 100, 1) : 0;
-$afternoonPct = ($totalDay > 0) ? round(($afternoonCount ?? 0) / $totalDay * 100, 1) : 0;
-$dinnerPct = ($totalDay > 0) ? round(($dinnerCount ?? 0) / $totalDay * 100, 1) : 0;
-
 // Peak Hours Query
 $peakSql = "SELECT $hourExpr as h, SUM(count_value) as cnt 
             FROM counting_events 

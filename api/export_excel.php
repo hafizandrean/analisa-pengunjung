@@ -41,7 +41,8 @@ try {
     }
 
     if ($search) {
-        $where[] = "(e.direction LIKE ? OR c.name LIKE ? OR CAST(e.track_id AS TEXT) LIKE ?)";
+        $castType = ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') ? 'TEXT' : 'CHAR';
+        $where[] = "(e.direction LIKE ? OR c.name LIKE ? OR CAST(e.track_id AS {$castType}) LIKE ?)";
         $term = "%$search%";
         $params[] = $term;
         $params[] = $term;
@@ -68,14 +69,15 @@ try {
     header("Pragma: no-cache");
     header("Expires: 0");
 
-    // Total hitungan
     $totalRecords = count($rows);
     $totalIn = 0;
     $totalOut = 0;
     foreach ($rows as $r) {
-        if ($r['direction'] === 'IN') $totalIn++;
-        else $totalOut++;
+        $val = (int)($r['count_value'] ?? 1);
+        if ($r['direction'] === 'IN') $totalIn += $val;
+        else $totalOut += $val;
     }
+    $restaurantName = strtoupper(getSetting('restaurant_name', 'Ayam Bang Jungko'));
 
     echo '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
     echo '<head>';
@@ -99,7 +101,7 @@ try {
     echo '<body>';
 
     echo '<table>';
-    echo '<tr><td colspan="7" class="title">AYAM BANG JUNGKO — LAPORAN RIWAYAT PENGUNJUNG</td></tr>';
+    echo '<tr><td colspan="7" class="title">' . htmlspecialchars($restaurantName) . ' — LAPORAN RIWAYAT PENGUNJUNG</td></tr>';
     echo '<tr><td colspan="7" class="subtitle">Sistem CCTV Visitor Counting & Crowd Analytics &bull; Waktu Ekspor: ' . date('d F Y, H:i:s') . ' WIB</td></tr>';
     echo '<tr><td colspan="7" style="height: 10px;"></td></tr>';
 

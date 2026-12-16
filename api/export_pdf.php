@@ -29,11 +29,14 @@ if ($cameraId !== '') {
 }
 $whereSql = 'WHERE ' . implode(' AND ', $where);
 
+$driver   = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+$hourExpr = ($driver === 'sqlite') ? "CAST(strftime('%H', e.event_timestamp) AS INTEGER)" : "HOUR(e.event_timestamp)";
+
 // ---- Ringkasan ----
 $stmt = $pdo->prepare("SELECT
-        SUM(e.direction = 'IN')  AS total_in,
-        SUM(e.direction = 'OUT') AS total_out,
-        COUNT(*)                 AS total_events,
+        COALESCE(SUM(CASE WHEN e.direction = 'IN'  THEN e.count_value ELSE 0 END), 0) AS total_in,
+        COALESCE(SUM(CASE WHEN e.direction = 'OUT' THEN e.count_value ELSE 0 END), 0) AS total_out,
+        COUNT(*) AS total_events,
         COUNT(DISTINCT DATE(e.event_timestamp)) AS hari_aktif
     FROM counting_events e $whereSql");
 $stmt->execute($params);
@@ -45,16 +48,17 @@ $rataHarian = $hariAktif ? round($totalIn / $hariAktif) : 0;
 
 // ---- Rekap per hari ----
 $stmt = $pdo->prepare("SELECT DATE(e.event_timestamp) AS tgl,
-        SUM(e.direction = 'IN') AS masuk, SUM(e.direction = 'OUT') AS keluar
+        COALESCE(SUM(CASE WHEN e.direction = 'IN'  THEN e.count_value ELSE 0 END), 0) AS masuk,
+        COALESCE(SUM(CASE WHEN e.direction = 'OUT' THEN e.count_value ELSE 0 END), 0) AS keluar
     FROM counting_events e $whereSql
     GROUP BY DATE(e.event_timestamp) ORDER BY tgl DESC");
 $stmt->execute($params);
 $perHari = $stmt->fetchAll();
 
 // ---- Jam tersibuk ----
-$stmt = $pdo->prepare("SELECT HOUR(e.event_timestamp) AS jam, COUNT(*) AS jumlah
+$stmt = $pdo->prepare("SELECT {$hourExpr} AS jam, COALESCE(SUM(e.count_value), 0) AS jumlah
     FROM counting_events e $whereSql AND e.direction = 'IN'
-    GROUP BY HOUR(e.event_timestamp) ORDER BY jumlah DESC LIMIT 3");
+    GROUP BY {$hourExpr} ORDER BY jumlah DESC LIMIT 3");
 $stmt->execute($params);
 $jamSibuk = $stmt->fetchAll();
 
@@ -65,7 +69,8 @@ if ($cameraId !== '') {
     $namaKamera = $c->fetchColumn() ?: $cameraId;
 }
 $restaurantName = getSetting('restaurant_name', 'Ayam Bang Jungko');
-$logoPath = __DIR__ . '/../assets/uploads/' . basename(getSetting('restaurant_logo', ''));
+$rawLogo = getSetting('restaurant_logo', '');
+$logoPath = $rawLogo !== '' ? (__DIR__ . '/../assets/uploads/' . basename($rawLogo)) : '';
 
 $bulan = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
           'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -92,11 +97,11 @@ foreach ($perHari as $h) {
     </tr>';
 }
 
-$sibuk = '';
+$sibukParts = [];
 foreach ($jamSibuk as $j) {
-    $sibuk .= sprintf('%02d.00–%02d.59 (%d kunjungan) &nbsp;·&nbsp; ', $j['jam'], $j['jam'], $j['jumlah']);
+    $sibukParts[] = sprintf('%02d.00–%02d.59 (%d kunjungan)', (int)$j['jam'], (int)$j['jam'], (int)$j['jumlah']);
 }
-$sibuk = $sibuk ? rtrim($sibuk, ' &nbsp;·&nbsp; ') : 'Belum ada data.';
+$sibuk = $sibukParts ? implode(' &nbsp;·&nbsp; ', $sibukParts) : 'Belum ada data.';
 
 $logoHtml = '';
 if ($logoPath && is_file($logoPath)) {
@@ -157,7 +162,7 @@ $html = '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><style>
     <div class="right">Dicetak ' . date('d/m/Y H:i') . ' WIB<br>' . htmlspecialchars($user['full_name'] ?? '') . '</div>
 </header>
 
-<footer>Data agregat KONTIVA · Ayam Bang Jungko</footer>
+<footer>Data agregat KONTIVA · ' . htmlspecialchars($restaurantName) . '</footer>
 
 <h1>Laporan Pengunjung</h1>
 <div class="lead">Periode ' . $fmt($from) . ' &ndash; ' . $fmt($to) . '</div>

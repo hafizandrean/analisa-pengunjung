@@ -146,8 +146,6 @@
   border-radius: var(--k-radius-sm);
 }
 @keyframes k-pulse { 50% { opacity: .55; } }
-  100% { background-position: -200% 0; }
-}
 
 /* ---- Toast Notifications ---- */
 .k-toast-container {

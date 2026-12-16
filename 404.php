@@ -3,7 +3,7 @@
  * 404.php — Halaman tidak ditemukan.
  * Dipakai router.php untuk path yang tidak punya berkas tujuan.
  */
-define('KONTIVA_APP', true);
+defined('KONTIVA_APP') or define('KONTIVA_APP', true);
 require_once __DIR__ . '/config/database.php';
 if (session_status() === PHP_SESSION_NONE) session_start();
 $user = $_SESSION['user'] ?? null;
