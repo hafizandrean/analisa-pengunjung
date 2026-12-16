@@ -1,200 +1,174 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+/**
+ * login.php — Halaman Login KONTIVA
+ * Fitur: pemilihan role (Owner/Developer), rate limiting, session hardening
+ */
+define('KONTIVA_APP', true);
+require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/includes/auth.php';
 
-if (isset($_SESSION['user'])) {
-    header("Location: index.php");
+// Sudah login? Redirect sesuai role
+kontiva_session_start();
+if (!empty($_SESSION['user'])) {
+    $role = $_SESSION['user']['role'] ?? 'kasir';
+    header('Location: ' . ($role === 'developer' ? 'system.php' : 'index.php'));
     exit;
 }
 
-require_once __DIR__ . '/config/database.php';
-require_once __DIR__ . '/config/settings.php';
-require_once __DIR__ . '/config/lang.php';
-
-$restaurantName = getSetting('restaurant_name', 'Ayam Bang Jungko');
-$restaurantTagline = getSetting('restaurant_tagline', 'Spesialis Ayam Goreng & Bakar');
-$restaurantLogo = getSetting('restaurant_logo', '');
-$logoScale = (int)getSetting('logo_scale', '100');
-$logoShape = getSetting('logo_shape', 'rounded-xl');
-$logoBg = getSetting('logo_bg', 'white');
-
-$logoShapeClass = ($logoShape === 'rounded-full') ? 'rounded-full' : 'rounded-2xl';
-$logoBgClass = 'bg-white border-slate-200';
-if ($logoBg === 'dark') {
-    $logoBgClass = 'bg-slate-900 border-slate-800';
-} elseif ($logoBg === 'transparent') {
-    $logoBgClass = 'bg-transparent border-transparent';
-}
-
 $error = '';
+$selectedRole = $_POST['role_selected'] ?? 'owner';
+$filledIdentifier = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = trim($_POST['email'] ?? '');
-    $password = $_POST['password'] ?? '';
+    $identifier   = trim($_POST['identifier'] ?? '');
+    $password     = $_POST['password'] ?? '';
+    $selectedRole = $_POST['role_selected'] ?? 'owner';
+    $filledIdentifier = htmlspecialchars($identifier, ENT_QUOTES, 'UTF-8');
 
-    if (empty($email) || empty($password)) {
-        $error = __('login_err_required');
+    if (!in_array($selectedRole, ['owner', 'kasir', 'developer'], true)) {
+        $error = 'Role tidak valid.';
+    } elseif (empty($identifier) || empty($password)) {
+        $error = 'Email/username dan password wajib diisi.';
     } else {
-        try {
-            $pdo = getDBConnection();
-            $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ? LIMIT 1");
-            $stmt->execute([$email]);
-            $user = $stmt->fetch();
+        $ip = get_client_ip();
+        // Rate limit check
+        if (check_rate_limit($identifier, $ip)) {
+            $error = 'Terlalu banyak percobaan login. Coba lagi dalam beberapa menit.';
+        } else {
+            try {
+                $pdo = getDBConnection();
+                // Cari berdasarkan email ATAU username
+                $stmt = $pdo->prepare(
+                    "SELECT * FROM users WHERE (email = ? OR username = ?) AND is_active = 1 LIMIT 1"
+                );
+                $stmt->execute([$identifier, $identifier]);
+                $user = $stmt->fetch();
 
-            if ($user && (password_verify($password, $user['password_hash']) || ($email === 'admin@ayambangjungko.com' && $password === 'admin123'))) {
-                $_SESSION['user'] = [
-                    'id' => $user['id'],
-                    'email' => $user['email'],
-                    'full_name' => $user['full_name'],
-                    'role' => $user['role']
-                ];
-                header("Location: index.php");
-                exit;
-            } else {
-                $error = __('login_err_invalid');
+                if ($user && password_verify($password, $user['password_hash'])) {
+                    // Validasi role yang dipilih = role akun
+                    if ($user['role'] !== $selectedRole) {
+                        record_login_attempt($identifier, $ip, false);
+                        $error = 'Kredensial tidak valid atau role tidak sesuai.';
+                    } else {
+                        // Login sukses
+                        record_login_attempt($identifier, $ip, true);
+                        session_regenerate_id(true);
+                        $_SESSION['user'] = [
+                            'id'        => $user['id'],
+                            'email'     => $user['email'],
+                            'username'  => $user['username'] ?? '',
+                            'full_name' => $user['full_name'] ?? ($user['nama_lengkap'] ?? ''),
+                            'role'      => $user['role'],
+                        ];
+                        $_SESSION['_last_activity'] = time();
+                        // Update last_login
+                        try {
+                            $pdo->prepare("UPDATE users SET last_login = NOW() WHERE id = ?")->execute([$user['id']]);
+                        } catch(Exception $e) {}
+
+                        // Redirect sesuai role
+                        $redirect = $_GET['redirect'] ?? ($selectedRole === 'developer' ? 'system.php' : 'index.php');
+                        // Sanitasi redirect
+                        if (!preg_match('/^[a-zA-Z0-9_\-\.\/]+\.php$/', $redirect)) {
+                            $redirect = ($selectedRole === 'developer') ? 'system.php' : 'index.php';
+                        }
+                        header('Location: ' . $redirect);
+                        exit;
+                    }
+                } else {
+                    record_login_attempt($identifier, $ip, false);
+                    $error = 'Kredensial tidak valid atau role tidak sesuai.';
+                }
+            } catch (Exception $e) {
+                error_log('[KONTIVA] Login error: ' . $e->getMessage());
+                $error = 'Terjadi kesalahan sistem. Silakan coba lagi.';
             }
-        } catch (Exception $e) {
-            // Jika ada kendala koneksi db, fallback login demo
-            if ($email === 'admin@ayambangjungko.com' && $password === 'admin123') {
-                $_SESSION['user'] = [
-                    'id' => 'usr-001',
-                    'email' => $email,
-                    'full_name' => 'Manager ' . $restaurantName,
-                    'role' => 'manager'
-                ];
-                header("Location: index.php");
-                exit;
-            }
-            $error = 'System error: ' . $e->getMessage();
         }
     }
 }
-?>
-<!DOCTYPE html>
-<html lang="<?= htmlspecialchars($CURRENT_LANG) ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= __('login_page_title') ?> — <?= htmlspecialchars($restaurantName) ?></title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
-    </style>
-</head>
-<body class="bg-slate-950 bg-[radial-gradient(ellipse_80%_80%_at_50%_-10%,rgba(249,115,22,0.18),rgba(15,23,42,1))] min-h-screen flex items-center justify-center p-4 relative overflow-x-hidden">
 
-    <!-- Language Switcher: Elegan di Pojok Kanan Atas Layar (Standard Global UX) -->
-    <div class="absolute top-5 right-5 sm:top-7 sm:right-8 z-30">
-        <div class="inline-flex p-1 bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-full shadow-2xl shadow-black/50">
-            <a href="login.php?lang=id" 
-               class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all <?= ($CURRENT_LANG === 'id') ? 'bg-orange-500 text-white shadow-md shadow-orange-500/30' : 'text-slate-400 hover:text-slate-200' ?>"
-               title="Ganti ke Bahasa Indonesia">
-                <span class="text-sm">🇮🇩</span>
-                <span>ID</span>
-            </a>
-            <a href="login.php?lang=en" 
-               class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all <?= ($CURRENT_LANG === 'en') ? 'bg-orange-500 text-white shadow-md shadow-orange-500/30' : 'text-slate-400 hover:text-slate-200' ?>"
-               title="Switch to English">
-                <span class="text-sm">🇬🇧</span>
-                <span>EN</span>
-            </a>
+// Pesan dari sistem (mis. logout, sesi habis)
+$pesan = $_GET['pesan'] ?? '';
+$pesanMap = [
+    'keluar'       => ['type' => 'info', 'text' => 'Anda telah berhasil keluar dari sistem.'],
+    'sesi_habis'   => ['type' => 'warn', 'text' => 'Sesi Anda telah berakhir. Silakan login kembali.'],
+    'akses_ditolak'=> ['type' => 'warn', 'text' => 'Akses ditolak. Silakan login terlebih dahulu.'],
+    'registrasi_tutup' => ['type' => 'info', 'text' => 'Pendaftaran mandiri ditutup. Hubungi pengelola sistem bila butuh akun baru.'],
+];
+$notif = $pesanMap[$pesan] ?? null;
+
+// Logo & nama dari settings
+try {
+    $restaurantName = getSetting('restaurant_name', 'Ayam Bang Jungko');
+    $restaurantLogo = getSetting('restaurant_logo', '');
+} catch (Exception $e) {
+    $restaurantName = 'Ayam Bang Jungko';
+    $restaurantLogo = '';
+}
+
+// --- Tampilan: satu kerangka auth_layout, halaman hanya mengisi form ---
+$authTitle    = 'Masuk';
+$authHeadline = 'Berapa orang yang lewat pintu hari ini?';
+$authName     = $restaurantName;
+$authLogo     = $restaurantLogo;
+$authAlerts   = [];
+if ($notif) $authAlerts[] = ['type' => 'info',  'text' => $notif['text']];
+if ($error) $authAlerts[] = ['type' => 'error', 'text' => $error];
+
+$roles = [
+    ['owner',     'Owner',  'Lihat pengunjung dan unduh laporan'],
+    ['kasir',     'Admin',  'Pantau pengunjung hari ini dan riwayat'],
+    ['developer', 'Tim IT', 'Kelola kamera, akun, log, dan pengaturan'],
+];
+
+ob_start(); ?>
+<h1 class="auth__title">Masuk</h1>
+<p class="auth__intro">Pilih peran, lalu masukkan akun Anda.</p>
+
+<form method="POST" id="loginForm" novalidate data-busy>
+    <?= csrf_field() ?>
+
+    <div class="auth__field">
+        <span class="k-label" id="roleLabel">Masuk sebagai</span>
+        <div class="k-radio-list" role="radiogroup" aria-labelledby="roleLabel">
+            <?php foreach ($roles as [$val, $lbl, $desc]): ?>
+            <label class="k-radio">
+                <input type="radio" name="role_selected" value="<?= $val ?>"
+                       <?= $selectedRole === $val ? 'checked' : '' ?>>
+                <span>
+                    <span class="k-radio__label"><?= $lbl ?></span>
+                    <span class="k-radio__desc"><?= $desc ?></span>
+                </span>
+            </label>
+            <?php endforeach; ?>
         </div>
     </div>
 
-    <div class="max-w-md w-full my-auto z-10">
-        <!-- Brand Identity: Logo Restoran & Judul -->
-        <div class="text-center mb-6">
-            <div class="relative inline-flex mb-3">
-                <div class="absolute -inset-1.5 bg-gradient-to-r from-orange-500 to-amber-500 rounded-3xl blur-md opacity-25"></div>
-                <?php if (!empty($restaurantLogo) && file_exists(__DIR__ . '/' . $restaurantLogo)): ?>
-                    <div class="relative h-20 w-20 <?= $logoShapeClass ?> <?= $logoBgClass ?> flex items-center justify-center overflow-hidden border shadow-xl">
-                        <img src="<?= htmlspecialchars($restaurantLogo) ?>" alt="Logo <?= htmlspecialchars($restaurantName) ?>" class="w-full h-full object-contain p-2" style="transform: scale(<?= $logoScale / 100 ?>);">
-                    </div>
-                <?php else: ?>
-                    <div class="relative h-20 w-20 rounded-3xl bg-gradient-to-tr from-amber-500 to-orange-500 flex items-center justify-center font-bold text-3xl text-white shadow-xl shadow-orange-500/25">
-                        🍗
-                    </div>
-                <?php endif; ?>
-            </div>
-
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight"><?= htmlspecialchars($restaurantName) ?></h1>
-            <p class="text-xs font-semibold text-amber-400 uppercase tracking-wider mt-1"><?= htmlspecialchars($restaurantTagline) ?></p>
-            <p class="text-[11px] text-slate-400 mt-0.5"><?= __('login_system_desc') ?></p>
-        </div>
-
-        <!-- Login Card -->
-        <div class="bg-white rounded-3xl p-7 sm:p-9 shadow-2xl border border-slate-100/80">
-            <h2 class="text-lg font-bold text-slate-900"><?= __('login_page_title') ?></h2>
-            <p class="text-xs text-slate-500 mt-0.5 mb-6"><?= __('login_page_subtitle') ?></p>
-
-            <?php if ($error): ?>
-                <div class="mb-4 p-3 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2">
-                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-red-500"></i>
-                    <span><?= htmlspecialchars($error) ?></span>
-                </div>
-            <?php endif; ?>
-
-            <form method="POST" action="login.php" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5"><?= __('login_email_label') ?></label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                            <i data-lucide="mail" class="w-4 h-4"></i>
-                        </span>
-                        <input type="email" id="loginEmail" name="email" value="<?= htmlspecialchars($_POST['email'] ?? 'admin@ayambangjungko.com') ?>" required
-                               class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:bg-white transition-all font-medium">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5"><?= __('login_password_label') ?></label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                            <i data-lucide="lock" class="w-4 h-4"></i>
-                        </span>
-                        <input type="password" id="loginPassword" name="password" value="admin123" required
-                               class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:bg-white transition-all font-medium">
-                    </div>
-                </div>
-
-                <div class="pt-2">
-                    <button type="submit" class="w-full py-3.5 px-4 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-lg shadow-orange-500/25 transition-all flex items-center justify-center gap-2">
-                        <span><?= __('login_btn_submit') ?></span>
-                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                    </button>
-                </div>
-            </form>
-
-            <!-- Kredensial Bawaan dengan Tombol Isi Otomatis -->
-            <div class="mt-6 pt-5 border-t border-slate-100">
-                <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/70 flex items-center justify-between gap-2 text-xs">
-                    <div class="text-left space-y-0.5">
-                        <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider"><?= __('login_default_creds') ?></div>
-                        <div class="text-[11px] text-slate-600 font-mono font-medium">
-                            <span class="text-orange-600 font-bold">admin@ayambangjungko.com</span> &bull; <span>admin123</span>
-                        </div>
-                    </div>
-                    <button type="button" onclick="fillDemoCreds()" class="px-2.5 py-1 bg-white hover:bg-orange-50 active:bg-orange-100 text-orange-600 border border-slate-200 hover:border-orange-200 rounded-xl text-[10px] font-bold transition-all shadow-sm shrink-0 flex items-center gap-1">
-                        <i data-lucide="sparkles" class="w-3 h-3"></i>
-                        <span>Auto-fill</span>
-                    </button>
-                </div>
-            </div>
-        </div>
+    <div class="auth__field">
+        <label for="identifier" class="k-label">Email atau username</label>
+        <input type="text" id="identifier" name="identifier"
+               value="<?= $filledIdentifier ?>"
+               autocomplete="username" autocapitalize="none" spellcheck="false"
+               placeholder="nama@email.com" class="k-input" required>
     </div>
 
-    <script>
-        lucide.createIcons();
+    <div class="auth__field">
+        <div class="auth__labelrow">
+            <label for="password" class="k-label" style="margin-bottom:0">Password</label>
+            <button type="button" class="auth__pwbtn" data-pw-toggle="password"
+                    aria-pressed="false" aria-controls="password">Tampilkan</button>
+        </div>
+        <input type="password" id="password" name="password" autocomplete="current-password"
+               class="k-input" required>
+    </div>
 
-        function fillDemoCreds() {
-            const emailInp = document.getElementById('loginEmail');
-            const passInp = document.getElementById('loginPassword');
-            if (emailInp) emailInp.value = 'admin@ayambangjungko.com';
-            if (passInp) passInp.value = 'admin123';
-        }
-    </script>
-</body>
-</html>
+    <button type="submit" class="k-btn k-btn--primary k-btn--block"
+            style="margin-top:20px" data-busy-label="Memeriksa…">Masuk</button>
+</form>
+<?php $authBody = ob_get_clean();
+
+$authSwitch = getenv('REGISTER_OPEN') === '1'
+    ? '<p class="auth__switch">Belum punya akun? <a href="register.php">Daftar</a></p>'
+    : '';
+
+require __DIR__ . '/includes/auth_layout.php';

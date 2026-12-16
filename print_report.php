@@ -4,6 +4,9 @@ require_once __DIR__ . '/config/database.php';
 
 $pdo = getDBConnection();
 
+$reportLogo = getSetting('restaurant_logo', '');
+$hasReportLogo = !empty($reportLogo) && file_exists(__DIR__ . '/' . $reportLogo);
+
 $direction = isset($_GET['direction']) ? strtoupper(trim($_GET['direction'])) : '';
 $cameraId = isset($_GET['camera_id']) && $_GET['camera_id'] !== 'all' ? trim($_GET['camera_id']) : '';
 $search = isset($_GET['search']) ? trim($_GET['search']) : '';
@@ -67,8 +70,8 @@ if ($cameraId) {
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Figtree:wght@400;500;600&display=swap');
+        body { font-family: 'Figtree', system-ui, sans-serif; }
         @media print {
             .no-print { display: none !important; }
             body { background: white !important; color: black !important; padding: 0 !important; }
@@ -85,17 +88,17 @@ if ($cameraId) {
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
             </a>
             <div>
-                <h1 class="text-sm font-bold text-slate-900">Pratinjau Dokumen Laporan Pengunjung</h1>
+                <h1 class="text-sm font-semibold text-slate-900">Pratinjau Dokumen Laporan Pengunjung</h1>
                 <p class="text-xs text-slate-500">Gunakan tombol cetak untuk menyimpan sebagai PDF atau print fisik.</p>
             </div>
         </div>
 
         <div class="flex items-center gap-2">
-            <a href="api/export_excel.php?<?= http_build_query($_GET) ?>" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition-all">
+            <a href="api/export_excel.php?<?= http_build_query($_GET) ?>" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
                 <i data-lucide="sheet" class="w-4 h-4"></i>
                 <span>Unduh Excel (.xls)</span>
             </a>
-            <button onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold shadow-md shadow-orange-500/25 transition-all">
+            <button onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold shadow-md shadow-orange-500/25 transition">
                 <i data-lucide="printer" class="w-4 h-4"></i>
                 <span>Cetak / Simpan PDF</span>
             </button>
@@ -103,22 +106,28 @@ if ($cameraId) {
     </div>
 
     <!-- Printable Paper Sheet -->
-    <div class="max-w-5xl mx-auto bg-white p-8 sm:p-12 rounded-3xl shadow-lg border border-slate-200/80 print:border-none print:shadow-none print:p-0">
+    <div class="max-w-5xl mx-auto bg-white p-8 sm:p-12 rounded-2xl shadow-lg border border-slate-200/80 print:border-none print:shadow-none print:p-0">
         <!-- Letterhead Header -->
         <div class="border-b-2 border-slate-900 pb-6 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-4">
-                <div class="h-14 w-14 rounded-2xl bg-orange-500 text-white flex items-center justify-center font-bold text-2xl shadow-md">
-                    🍗
+                <?php if ($hasReportLogo): ?>
+                <div class="h-14 w-14 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shadow-md shrink-0">
+                    <img src="<?= htmlspecialchars($reportLogo) ?>" alt="Logo" class="w-full h-full object-contain p-1">
                 </div>
+                <?php else: ?>
+                <div class="h-14 w-14 rounded-2xl bg-orange-500 text-white flex items-center justify-center shadow-md shrink-0">
+                    <i data-lucide="utensils-crossed" class="w-7 h-7"></i>
+                </div>
+                <?php endif; ?>
                 <div>
-                    <h2 class="text-2xl font-black text-slate-900 tracking-tight">AYAM BANG JUNGKO</h2>
-                    <p class="text-xs font-bold text-orange-600 uppercase tracking-widest mt-0.5">Laporan Jumlah Pengunjung Restoran</p>
+                    <h2 class="text-2xl font-semibold text-slate-900 tracking-tight">AYAM BANG JUNGKO</h2>
+                    <p class="text-xs font-semibold text-orange-600  mt-0.5">Laporan Jumlah Pengunjung Restoran</p>
                     <p class="text-[11px] text-slate-400 mt-1">Catatan Pengunjung Masuk dan Keluar</p>
                 </div>
             </div>
 
             <div class="text-right text-xs space-y-1">
-                <div class="font-bold text-slate-800">Tanggal Cetak:</div>
+                <div class="font-semibold text-slate-800">Tanggal Cetak:</div>
                 <div class="text-slate-600 font-mono"><?= date('d F Y, H:i') ?> WIB</div>
                 <div class="text-[11px] text-slate-400">Dicetak oleh: <?= htmlspecialchars($_SESSION['user']['full_name'] ?? 'Manajer Operasional') ?></div>
             </div>
@@ -127,20 +136,20 @@ if ($cameraId) {
         <!-- Filter & KPI Summary Cards -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
             <div class="bg-slate-50 border border-slate-200/80 p-3.5 rounded-xl">
-                <div class="text-[10px] font-bold uppercase text-slate-400">Kamera Terpilih</div>
-                <div class="text-xs font-bold text-slate-800 mt-1 truncate"><?= htmlspecialchars($cameraName) ?></div>
+                <div class="text-[10px] font-semibold  text-slate-400">Kamera Terpilih</div>
+                <div class="text-xs font-semibold text-slate-800 mt-1 truncate"><?= htmlspecialchars($cameraName) ?></div>
             </div>
             <div class="bg-slate-50 border border-slate-200/80 p-3.5 rounded-xl">
-                <div class="text-[10px] font-bold uppercase text-slate-400">Total Lalu Lalang</div>
-                <div class="text-base font-bold text-slate-900 mt-1"><?= number_format($totalCount) ?> kali melintas</div>
+                <div class="text-[10px] font-semibold  text-slate-400">Total Lalu Lalang</div>
+                <div class="text-base font-semibold text-slate-900 mt-1"><?= number_format($totalCount) ?> kali melintas</div>
             </div>
             <div class="bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl">
-                <div class="text-[10px] font-bold uppercase text-emerald-700">Total Masuk (IN)</div>
-                <div class="text-base font-bold text-emerald-800 mt-1"><?= number_format($totalIn) ?> orang</div>
+                <div class="text-[10px] font-semibold  text-emerald-700">Total Masuk</div>
+                <div class="text-base font-semibold text-emerald-800 mt-1"><?= number_format($totalIn) ?> orang</div>
             </div>
-            <div class="bg-blue-50 border border-blue-200 p-3.5 rounded-xl">
-                <div class="text-[10px] font-bold uppercase text-blue-700">Total Keluar (OUT)</div>
-                <div class="text-base font-bold text-blue-800 mt-1"><?= number_format($totalOut) ?> orang</div>
+            <div class="bg-[#F3EDE6] border border-[#E0D2C2] p-3.5 rounded-xl">
+                <div class="text-[10px] font-semibold  text-[#5A4C41]">Total Keluar</div>
+                <div class="text-base font-semibold text-[#3A2F27] mt-1"><?= number_format($totalOut) ?> orang</div>
             </div>
         </div>
 
@@ -171,11 +180,11 @@ if ($cameraId) {
                             <td class="py-2 px-3 border border-slate-200 text-slate-700">
                                 <?= htmlspecialchars($r['camera_name'] ?: 'CCTV Pintu Masuk') ?>
                             </td>
-                            <td class="py-2 px-3 border border-slate-200 text-center font-bold">
+                            <td class="py-2 px-3 border border-slate-200 text-center font-semibold">
                                 <?php if ($r['direction'] === 'IN'): ?>
-                                    <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">MASUK (IN)</span>
+                                    <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Masuk</span>
                                 <?php else: ?>
-                                    <span class="text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">KELUAR (OUT)</span>
+                                    <span class="text-[#5A4C41] bg-[#F3EDE6] px-2 py-0.5 rounded border border-[#E0D2C2]">Keluar</span>
                                 <?php endif; ?>
                             </td>
                             <td class="py-2 px-3 border border-slate-200 text-center font-mono text-slate-600">
@@ -190,18 +199,6 @@ if ($cameraId) {
             </tbody>
         </table>
 
-        <!-- Signatures / Footer Note -->
-        <div class="mt-12 pt-6 border-t border-slate-200 flex justify-between items-end text-xs text-slate-500">
-            <div>
-                <p class="font-bold text-slate-700">Catatan Privasi:</p>
-                <p class="text-[11px] text-slate-400">Sistem ini hanya menghitung jumlah orang yang lewat di depan kamera. Sistem tidak mengambil foto ataupun menyimpan wajah pengunjung.</p>
-            </div>
-            <div class="text-center w-48">
-                <div class="text-[11px] text-slate-400 mb-12">Mengetahui,</div>
-                <div class="border-b border-slate-400 pb-1 font-bold text-slate-800"><?= htmlspecialchars($_SESSION['user']['full_name'] ?? 'Manajer Operasional') ?></div>
-                <div class="text-[10px] text-slate-400 mt-0.5">Operasional Ayam Bang Jungko</div>
-            </div>
-        </div>
     </div>
 
     <script>lucide.createIcons();</script>

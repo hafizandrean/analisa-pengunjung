@@ -1,13 +1,13 @@
 <?php
 /**
  * API Simpan Pengaturan Sistem & Kustomisasi
- * api/settings.php
+ * api/settings.php — Developer only
  */
-
+define('KONTIVA_APP', true);
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/auth.php';
 header('Content-Type: application/json; charset=utf-8');
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_role('developer');
 require_once __DIR__ . '/../config/settings.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
