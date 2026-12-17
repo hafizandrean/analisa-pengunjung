@@ -179,7 +179,7 @@ include __DIR__ . '/includes/header.php';
     <div class="k-panel">
         <div class="k-panel__head">
             <div class="k-panel__title"><?= __('cctv_status_title') ?></div>
-            <span class="k-status k-status--on" id="dashCamStatus">
+            <span class="k-status k-status--off" id="dashCamStatus">
                 <span class="k-status__dot"></span><span id="dashCamStatusText">Menunggu</span>
             </span>
         </div>
@@ -331,15 +331,18 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     // 3. Status kamera
     const VISION_BASE_URL = <?= json_encode(getVisionBaseUrl()) ?>;
+    const SELECTED_CAM = <?= json_encode($selectedCamera) ?>;
     async function checkDashStream() {
         try {
-            const data = await (await fetch('api/stream_control.php')).json();
+            const data = await (await fetch('api/stream_control.php', { cache: 'no-store' })).json();
             const img = document.getElementById('dashLiveStream');
             const fallback = document.getElementById('dashLiveFallback');
             const status = document.getElementById('dashCamStatus');
             const label = document.getElementById('dashCamStatusText');
             const feedBase = data.feed_url || (VISION_BASE_URL + '/video_feed');
-            if (data.running) {
+            const statsCamId = data.stats ? data.stats.camera_id : null;
+            const matchesSelected = (SELECTED_CAM === 'all' || !statsCamId || statsCamId === SELECTED_CAM);
+            if (data.running && matchesSelected) {
                 if (img.classList.contains('hidden')) {
                     img.src = feedBase + '?' + Date.now();
                     img.classList.remove('hidden');
@@ -349,9 +352,10 @@ document.addEventListener('DOMContentLoaded', async function () {
                 label.textContent = 'Online';
             } else {
                 img.classList.add('hidden');
+                if (img.getAttribute('src')) img.src = '';
                 fallback.classList.remove('hidden');
                 status.className = 'k-status k-status--off';
-                label.textContent = 'Standby';
+                label.textContent = data.connecting && matchesSelected ? 'Menghubungkan' : 'Standby';
             }
         } catch (e) {}
     }

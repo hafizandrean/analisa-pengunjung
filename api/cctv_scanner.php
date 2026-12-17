@@ -119,6 +119,112 @@ $cctvPresets = [
     ]
 ];
 
+/**
+ * Mendeteksi merek kamera IP dari header WWW-Authenticate / Server pada respon RTSP DESCRIBE.
+ */
+function detectRtspBrandFromHeaders(string $headers, string $ip): array {
+    $lower = strtolower($headers);
+    if (str_contains($lower, 'tp-link') || str_contains($lower, 'tapo')) {
+        return [
+            'type' => 'TAPO',
+            'brand_guess' => 'TP-Link Tapo',
+            'default_uri' => "rtsp://{$ip}:554/stream1",
+        ];
+    }
+    if (str_contains($lower, 'hikvision') || str_contains($lower, 'hilook') || str_contains($lower, 'ezviz')) {
+        return [
+            'type' => 'HIKVISION',
+            'brand_guess' => 'Kamera Hikvision / Ezviz',
+            'default_uri' => "rtsp://{$ip}:554/Streaming/Channels/101",
+        ];
+    }
+    if (str_contains($lower, 'dahua') || str_contains($lower, 'imou')) {
+        return [
+            'type' => 'DAHUA',
+            'brand_guess' => 'Kamera Dahua / Imou',
+            'default_uri' => "rtsp://{$ip}:554/cam/realmonitor?channel=1&subtype=0",
+        ];
+    }
+    if (str_contains($lower, 'reolink')) {
+        return [
+            'type' => 'REOLINK',
+            'brand_guess' => 'Kamera Reolink',
+            'default_uri' => "rtsp://{$ip}:554/h264Preview_01_main",
+        ];
+    }
+    if (str_contains($lower, 'uniview') || str_contains($lower, 'unv')) {
+        return [
+            'type' => 'UNIVIEW',
+            'brand_guess' => 'Kamera Uniview (UNV)',
+            'default_uri' => "rtsp://{$ip}:554/unicast/c1/s0/live",
+        ];
+    }
+    return [
+        'type' => 'RTSP',
+        'brand_guess' => 'Kamera CCTV Toko',
+        'default_uri' => "rtsp://{$ip}:554/live",
+    ];
+}
+
+/**
+ * Mengirim satu request RTSP dan membaca header status responnya.
+ */
+function sendRtspRequest($fp, string $method, string $cleanUri, int $cseq, string $authHeader = ''): array {
+    $req = "{$method} {$cleanUri} RTSP/1.0\r\nCSeq: {$cseq}\r\nUser-Agent: AyamBangJungko-CCTV\r\n";
+    if ($method === 'DESCRIBE') {
+        $req .= "Accept: application/sdp\r\n";
+    }
+    if ($authHeader !== '') {
+        $req .= "Authorization: {$authHeader}\r\n";
+    }
+    $req .= "\r\n";
+
+    @fwrite($fp, $req);
+    $raw = '';
+    $deadline = microtime(true) + 1.5;
+    while (!feof($fp) && microtime(true) < $deadline) {
+        $chunk = @fread($fp, 1024);
+        if ($chunk === false || $chunk === '') break;
+        $raw .= $chunk;
+        if (str_contains($raw, "\r\n\r\n")) break;
+    }
+
+    $code = 0;
+    if (preg_match('/RTSP\/1\.\d\s+(\d{3})/', $raw, $m)) {
+        $code = intval($m[1]);
+    }
+    return ['code' => $code, 'raw' => $raw];
+}
+
+/**
+ * Membangun header Authorization RTSP (Digest atau Basic) dari WWW-Authenticate.
+ */
+function buildRtspAuthHeader(string $rawHeaders, string $method, string $cleanUri, string $user, string $pass): ?string {
+    if (preg_match('/WWW-Authenticate:\s*Digest\s+([^\r\n]+)/i', $rawHeaders, $m)) {
+        $params = [];
+        if (preg_match_all('/(\w+)="([^"]*)"/', $m[1], $kv, PREG_SET_ORDER)) {
+            foreach ($kv as $pair) {
+                $params[strtolower($pair[1])] = $pair[2];
+            }
+        }
+        $realm = $params['realm'] ?? '';
+        $nonce = $params['nonce'] ?? '';
+        if ($nonce !== '') {
+            $ha1 = md5("{$user}:{$realm}:{$pass}");
+            $ha2 = md5("{$method}:{$cleanUri}");
+            $response = md5("{$ha1}:{$nonce}:{$ha2}");
+            return sprintf(
+                'Digest username="%s", realm="%s", nonce="%s", uri="%s", response="%s"',
+                $user, $realm, $nonce, $cleanUri, $response
+            );
+        }
+    }
+    if (stripos($rawHeaders, 'WWW-Authenticate: Basic') !== false) {
+        return 'Basic ' . base64_encode("{$user}:{$pass}");
+    }
+    return null;
+}
+
 if ($method === 'GET') {
     $action = $_GET['action'] ?? 'presets';
 
@@ -181,8 +287,12 @@ if ($method === 'POST') {
         // Jika RTSP atau HTTP Stream
         $host = '';
         $port = 554;
+        $rtspUser = '';
+        $rtspPass = '';
 
-        if (preg_match('/^(?:rtsp|http|https):\/\/(?:([^:]+):([^@]+)@)?([^\/:]+)(?::(\d+))?/', $uri, $matches)) {
+        if (preg_match('/^(?:rtsp|http|https):\/\/(?:([^:\/@]+):([^@\/]*)@)?([^\/:]+)(?::(\d+))?/', $uri, $matches)) {
+            $rtspUser = urldecode($matches[1] ?? '');
+            $rtspPass = urldecode($matches[2] ?? '');
             $host = $matches[3];
             $port = !empty($matches[4]) ? intval($matches[4]) : (strpos($uri, 'http') === 0 ? 8080 : 554);
         } else {
@@ -210,32 +320,86 @@ if ($method === 'POST') {
 
         if ($fp) {
             $diagMsg = "Koneksi ke {$host}:{$port} berhasil ({$latency}ms).";
-            
-            // Jika port RTSP (554), coba handshake singkat protokol RTSP
+            $testSuccess = true;
+            $detectedBrand = null;
+
+            // Jika port RTSP (554) atau URI rtsp://, uji DESCRIBE agar autentikasi & stream path terverifikasi
             if ($port === 554 || strpos($uri, 'rtsp://') === 0) {
                 stream_set_timeout($fp, 1);
-                $cleanUri = preg_replace('/:\/\/([^:]+):([^@]+)@/', '://', $uri);
-                $probe = "OPTIONS {$cleanUri} RTSP/1.0\r\nCSeq: 1\r\nUser-Agent: AyamBangJungko-CCTV\r\n\r\n";
-                @fwrite($fp, $probe);
-                $resHeader = @fread($fp, 256);
-                
-                if ($resHeader && strpos($resHeader, 'RTSP/1.0') !== false) {
-                    if (strpos($resHeader, '401') !== false) {
-                        $diagMsg = "Port RTSP 554 aktif & merespons (401 Auth). Perangkat CCTV terdeteksi & siap menerima koneksi kredensial!";
-                    } elseif (strpos($resHeader, '200') !== false) {
-                        $diagMsg = "Layanan RTSP aktif normal & siap disiarkan (200 OK)!";
+                $cleanUri = preg_replace('/:\/\/([^:]+):([^@]*)@/', '://', $uri);
+                $descRes = sendRtspRequest($fp, 'DESCRIBE', $cleanUri, 1);
+                $code = $descRes['code'];
+
+                if ($descRes['raw'] !== '') {
+                    $brandInfo = detectRtspBrandFromHeaders($descRes['raw'], $host);
+                    if ($brandInfo['type'] !== 'RTSP') {
+                        $detectedBrand = $brandInfo['brand_guess'];
+                    }
+                }
+
+                if ($code === 401 && $rtspUser !== '') {
+                    $authHeader = buildRtspAuthHeader($descRes['raw'], 'DESCRIBE', $cleanUri, $rtspUser, $rtspPass);
+                    if ($authHeader !== null) {
+                        // Buka ulang koneksi bila kamera menutup socket setelah 401
+                        if (feof($fp)) {
+                            fclose($fp);
+                            $fp = @fsockopen($host, $port, $errno, $errstr, 2.0);
+                            if ($fp) stream_set_timeout($fp, 1);
+                        }
+                        if ($fp) {
+                            $authRes = sendRtspRequest($fp, 'DESCRIBE', $cleanUri, 2, $authHeader);
+                            $code = $authRes['code'];
+                        }
+                    }
+                }
+
+                if ($code === 200) {
+                    $diagMsg = "Layanan RTSP terhubung & autentikasi valid (200 OK)! Kamera siap ditayangkan.";
+                } elseif ($code === 401) {
+                    $testSuccess = false;
+                    $hintBrand = $detectedBrand ? " (Terdeteksi: {$detectedBrand})" : '';
+                    $diagMsg = "Port RTSP terhubung, namun Username / Kata Sandi ditolak (401 Unauthorized){$hintBrand}. Klik 'Atur Port / Username' untuk memeriksa Username Camera Account CCTV Anda.";
+                } elseif ($code === 404) {
+                    $testSuccess = false;
+                    $diagMsg = "Autentikasi diterima, tetapi jalur stream RTSP tidak ditemukan (404). Coba ganti pilihan Jenis / Merek Kamera.";
+                } elseif ($code > 0) {
+                    $diagMsg = "Layanan RTSP merespons (HTTP/RTSP {$code}).";
+                } else {
+                    // Fallback ke OPTIONS jika kamera tidak membalas DESCRIBE
+                    $optRes = sendRtspRequest($fp, 'OPTIONS', $cleanUri, 3);
+                    if ($optRes['code'] === 200) {
+                        $diagMsg = "Layanan RTSP aktif normal (OPTIONS 200 OK).";
+                    }
+                }
+            } elseif (str_starts_with($uri, 'http://') || str_starts_with($uri, 'https://')) {
+                stream_set_timeout($fp, 1);
+                $path = parse_url($uri, PHP_URL_PATH) ?: '/';
+                $query = parse_url($uri, PHP_URL_QUERY);
+                $targetPath = $path . ($query ? "?{$query}" : '');
+                @fwrite($fp, "GET {$targetPath} HTTP/1.0\r\nHost: {$host}\r\n\r\n");
+                $httpHead = @fread($fp, 256);
+                if ($httpHead && preg_match('/HTTP\/1\.\d\s+(\d{3})/', $httpHead, $hm)) {
+                    $hCode = intval($hm[1]);
+                    if ($hCode >= 200 && $hCode < 400) {
+                        $diagMsg = "Stream HTTP kamera aktif & merespons ({$hCode} OK, {$latency}ms)!";
+                    } elseif ($hCode === 401) {
+                        $testSuccess = false;
+                        $diagMsg = "Stream HTTP meminta autentikasi (401 Unauthorized).";
                     } else {
-                        $diagMsg = "Layanan RTSP kamera merespons dengan status protokol valid.";
+                        $testSuccess = false;
+                        $diagMsg = "Port HTTP aktif, namun path stream {$targetPath} mengembalikan HTTP {$hCode}.";
                     }
                 }
             }
             fclose($fp);
             echo json_encode([
-                'success' => true,
+                'success' => $testSuccess,
                 'host' => $host,
                 'port' => $port,
                 'latency_ms' => $latency,
-                'message' => $diagMsg
+                'detected_brand' => $detectedBrand,
+                'message' => $testSuccess ? $diagMsg : null,
+                'error' => $testSuccess ? null : $diagMsg,
             ]);
         } else {
             // Jika port 554 gagal, periksa apakah web port 80 atau 8000 menyala (ala DVR Viewer)
@@ -326,27 +490,85 @@ if ($method === 'POST') {
             unset($candidates[$hostIp]);
         }
 
-        // 3. Uji port kamera untuk setiap kandidat IP eksternal
-        foreach (array_keys($candidates) as $targetIp) {
+        // 3. Uji port kamera secara paralel menggunakan curl_multi (selesai < 0.5 detik)
+        $portsToProbe = [554, 4747, 8080, 8000];
+        $openByIp = [];
+
+        if (function_exists('curl_multi_init')) {
+            $mh = curl_multi_init();
+            $handles = [];
+            foreach (array_keys($candidates) as $targetIp) {
+                foreach ($portsToProbe as $port) {
+                    $ch = curl_init("http://{$targetIp}:{$port}/");
+                    curl_setopt($ch, CURLOPT_CONNECT_ONLY, true);
+                    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT_MS, 350);
+                    curl_setopt($ch, CURLOPT_TIMEOUT_MS, 450);
+                    curl_multi_add_handle($mh, $ch);
+                    $handles[spl_object_id($ch)] = [$targetIp, $port, $ch];
+                }
+            }
+
+            $active = null;
+            do {
+                $mrc = curl_multi_exec($mh, $active);
+                if ($active) {
+                    curl_multi_select($mh, 0.05);
+                }
+            } while ($active && $mrc === CURLM_OK);
+
+            while ($info = curl_multi_info_read($mh)) {
+                if ($info['msg'] === CURLMSG_DONE && $info['result'] === CURLE_OK) {
+                    $oid = spl_object_id($info['handle']);
+                    if (isset($handles[$oid])) {
+                        [$ip, $port] = $handles[$oid];
+                        $openByIp[$ip][$port] = true;
+                    }
+                }
+            }
+
+            foreach ($handles as [$ip, $port, $ch]) {
+                curl_multi_remove_handle($mh, $ch);
+                curl_close($ch);
+            }
+            curl_multi_close($mh);
+        } else {
+            foreach (array_keys($candidates) as $targetIp) {
+                foreach ($portsToProbe as $port) {
+                    $fp = @fsockopen($targetIp, $port, $errno, $errstr, 0.12);
+                    if ($fp) {
+                        fclose($fp);
+                        $openByIp[$targetIp][$port] = true;
+                    }
+                }
+            }
+        }
+
+        // 4. Identifikasi jenis/merek hanya untuk IP yang port-nya terbuka
+        foreach ($openByIp as $targetIp => $openPorts) {
             // Port 554: Standar RTSP (Hikvision, Dahua, Tapo, Bardi, XMeye)
-            $fp = @fsockopen($targetIp, 554, $errno, $errstr, 0.12);
-            if ($fp) {
-                fclose($fp);
+            if (!empty($openPorts[554])) {
+                $rawProbe = '';
+                $fp = @fsockopen($targetIp, 554, $errno, $errstr, 0.3);
+                if ($fp) {
+                    stream_set_timeout($fp, 0, 350000);
+                    $probeRes = sendRtspRequest($fp, 'DESCRIBE', "rtsp://{$targetIp}:554/", 1);
+                    $rawProbe = $probeRes['raw'];
+                    fclose($fp);
+                }
+                $brandInfo = detectRtspBrandFromHeaders($rawProbe, $targetIp);
                 $discovered[] = [
                     'ip' => $targetIp,
                     'port' => 554,
-                    'type' => 'RTSP',
-                    'brand_guess' => ($targetIp === '192.168.1.64' ? 'Kamera Hikvision' : ($targetIp === '192.168.1.108' ? 'Kamera Dahua' : 'Kamera CCTV Toko')),
+                    'type' => $brandInfo['type'],
+                    'brand_guess' => $brandInfo['brand_guess'],
                     'service' => 'Siaran Video CCTV',
-                    'default_uri' => "rtsp://admin:admin123@{$targetIp}:554/live"
+                    'default_uri' => $brandInfo['default_uri']
                 ];
                 continue;
             }
 
             // Port 4747: DroidCam Smartphone (Android / iOS)
-            $fpDroid = @fsockopen($targetIp, 4747, $errno, $errstr, 0.10);
-            if ($fpDroid) {
-                fclose($fpDroid);
+            if (!empty($openPorts[4747])) {
                 $discovered[] = [
                     'ip' => $targetIp,
                     'port' => 4747,
@@ -359,37 +581,44 @@ if ($method === 'POST') {
             }
 
             // Port 8080: IP Webcam Smartphone Asli di Wi-Fi
-            $fpWebcam = @fsockopen($targetIp, 8080, $errno, $errstr, 0.10);
-            if ($fpWebcam) {
-                // Pastikan bukan web server biasa, coba baca respon
-                stream_set_timeout($fpWebcam, 0, 300000);
-                @fwrite($fpWebcam, "GET /video HTTP/1.0\r\nHost: {$targetIp}\r\n\r\n");
-                $respH = @fread($fpWebcam, 128);
-                fclose($fpWebcam);
+            if (!empty($openPorts[8080])) {
+                $fpWebcam = @fsockopen($targetIp, 8080, $errno, $errstr, 0.25);
+                if ($fpWebcam) {
+                    stream_set_timeout($fpWebcam, 0, 300000);
+                    @fwrite($fpWebcam, "GET /video HTTP/1.0\r\nHost: {$targetIp}\r\n\r\n");
+                    $respH = (string)@fread($fpWebcam, 256);
+                    fclose($fpWebcam);
 
-                // Jika merespon MJPEG atau HTTP valid
-                $discovered[] = [
-                    'ip' => $targetIp,
-                    'port' => 8080,
-                    'type' => 'IP_WEBCAM_HP',
-                    'brand_guess' => 'Kamera HP (IP Webcam)',
-                    'service' => 'Siaran Video HP',
-                    'default_uri' => "http://{$targetIp}:8080/video"
-                ];
-                continue;
+                    $respLower = strtolower($respH);
+                    $isVideoStream = str_contains($respLower, '200 ok')
+                        && (str_contains($respLower, 'multipart/x-mixed-replace')
+                            || str_contains($respLower, 'image/jpeg')
+                            || str_contains($respLower, 'ip webcam')
+                            || str_contains($respLower, 'mjpeg'));
+
+                    if ($isVideoStream) {
+                        $discovered[] = [
+                            'ip' => $targetIp,
+                            'port' => 8080,
+                            'type' => 'IP_WEBCAM_HP',
+                            'brand_guess' => 'Kamera HP (IP Webcam)',
+                            'service' => 'Siaran Video HP',
+                            'default_uri' => "http://{$targetIp}:8080/video"
+                        ];
+                        continue;
+                    }
+                }
             }
 
             // Port 8000: Port Hikvision SADP / DVR NVR Asli
-            $fp8000 = @fsockopen($targetIp, 8000, $errno, $errstr, 0.10);
-            if ($fp8000) {
-                fclose($fp8000);
+            if (!empty($openPorts[8000])) {
                 $discovered[] = [
                     'ip' => $targetIp,
-                    'port' => 8000,
+                    'port' => 554,
                     'type' => 'HIKVISION',
                     'brand_guess' => 'Kamera CCTV Hikvision / DVR',
-                    'service' => 'Siaran Video DVR Toko',
-                    'default_uri' => "rtsp://admin:admin123@{$targetIp}:554/Streaming/Channels/101"
+                    'service' => 'Siaran Video DVR Toko (Port 8000/554)',
+                    'default_uri' => "rtsp://{$targetIp}:554/Streaming/Channels/101"
                 ];
                 continue;
             }

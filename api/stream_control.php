@@ -29,11 +29,20 @@ $visionBaseUrl = getVisionBaseUrl();
 $statusUrl = "{$visionBaseUrl}/status";
 $feedUrl = "{$visionBaseUrl}/video_feed";
 
+function isLocalVisionUrl(string $url): bool {
+    $host = strtolower((string)(parse_url($url, PHP_URL_HOST) ?? ''));
+    return in_array($host, ['127.0.0.1', 'localhost', '::1'], true);
+}
+
 function callWorkerEndpoint(string $url, int $timeoutSeconds = 2): array {
+    $isLocal = isLocalVisionUrl($url);
+    $connectTimeoutMs = $isLocal ? 250 : ($timeoutSeconds * 1000);
+    $timeoutMs = $isLocal ? max(500, min(800, $timeoutSeconds * 1000)) : ($timeoutSeconds * 1000);
+
     $ch = curl_init($url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_TIMEOUT, $timeoutSeconds);
-    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, $timeoutSeconds);
+    curl_setopt($ch, CURLOPT_TIMEOUT_MS, $timeoutMs);
+    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT_MS, $connectTimeoutMs);
     $response = curl_exec($ch);
     $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
@@ -66,9 +75,103 @@ function checkStreamStatus(string $statusUrl): array {
     ];
 }
 
-function isLocalVisionUrl(string $url): bool {
-    $host = strtolower((string)(parse_url($url, PHP_URL_HOST) ?? ''));
-    return in_array($host, ['127.0.0.1', 'localhost', '::1'], true);
+function canRunLocalWorker(string $visionBaseUrl): bool {
+    return !isProductionEnv()
+        && getenv('VISION_ALLOW_LOCAL_EXEC') !== '0'
+        && isLocalVisionUrl($visionBaseUrl)
+        && function_exists('popen');
+}
+
+function resolvePythonBinary(string $rootDir): string {
+    $envBin = trim((string)(getenv('PYTHON_BIN') ?: ''));
+    if ($envBin !== '') {
+        return $envBin;
+    }
+
+    $isWin = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN';
+    $candidates = $isWin
+        ? [
+            $rootDir . DIRECTORY_SEPARATOR . '.venv' . DIRECTORY_SEPARATOR . 'Scripts' . DIRECTORY_SEPARATOR . 'python.exe',
+            $rootDir . DIRECTORY_SEPARATOR . 'venv' . DIRECTORY_SEPARATOR . 'Scripts' . DIRECTORY_SEPARATOR . 'python.exe',
+        ]
+        : [
+            $rootDir . DIRECTORY_SEPARATOR . '.venv' . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'python',
+            $rootDir . DIRECTORY_SEPARATOR . 'venv' . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'python',
+        ];
+
+    foreach ($candidates as $path) {
+        if (is_file($path)) {
+            return $path;
+        }
+    }
+
+    if ($isWin && function_exists('shell_exec')) {
+        $whereOut = @shell_exec('where python 2>NUL');
+        if ($whereOut) {
+            foreach (preg_split('/\r\n|\r|\n/', trim($whereOut)) as $line) {
+                $line = trim($line);
+                if ($line !== '' && stripos($line, 'WindowsApps') === false && is_file($line)) {
+                    return $line;
+                }
+            }
+        }
+        return 'python';
+    }
+
+    return 'python3';
+}
+
+function spawnLocalWorker(string $cameraId, string $visionBaseUrl): void {
+    $rootDir = realpath(__DIR__ . '/..');
+    $script = $rootDir . DIRECTORY_SEPARATOR . 'vision' . DIRECTORY_SEPARATOR . 'worker_php.py';
+    $pyBin = resolvePythonBinary($rootDir);
+    $logDir = $rootDir . DIRECTORY_SEPARATOR . 'vision' . DIRECTORY_SEPARATOR . 'logs';
+    if (!is_dir($logDir)) {
+        @mkdir($logDir, 0755, true);
+    }
+    $logFile = $logDir . DIRECTORY_SEPARATOR . 'worker.log';
+    $errFile = $logDir . DIRECTORY_SEPARATOR . 'worker.err.log';
+
+    $port = (int)(parse_url($visionBaseUrl, PHP_URL_PORT) ?: 8080);
+    $apiUrl = trim((string)(getenv('PHP_API_URL') ?: ''));
+    if ($apiUrl === '' && !empty($_SERVER['HTTP_HOST'])) {
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $apiUrl = "{$scheme}://{$_SERVER['HTTP_HOST']}/api/events.php";
+    }
+
+    if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
+        $psArgs = [$script, "--camera-id={$cameraId}", "--port={$port}"];
+        if ($apiUrl !== '') {
+            $psArgs[] = "--api={$apiUrl}";
+        }
+        $escapedArgs = implode(', ', array_map(static fn(string $a): string => "'" . str_replace("'", "''", $a) . "'", $psArgs));
+        $psSingle = static fn(string $s): string => "'" . str_replace("'", "''", $s) . "'";
+        $psScript = sprintf(
+            'Start-Process -FilePath %s -ArgumentList @(%s) -WorkingDirectory %s -RedirectStandardOutput %s -RedirectStandardError %s -WindowStyle Hidden',
+            $psSingle($pyBin),
+            $escapedArgs,
+            $psSingle($rootDir),
+            $psSingle($logFile),
+            $psSingle($errFile)
+        );
+        $utf16 = function_exists('mb_convert_encoding')
+            ? mb_convert_encoding($psScript, 'UTF-16LE', 'UTF-8')
+            : iconv('UTF-8', 'UTF-16LE', $psScript);
+        if ($utf16 !== false) {
+            $cmd = 'powershell -NoProfile -NonInteractive -EncodedCommand ' . base64_encode($utf16);
+            @pclose(@popen($cmd, 'r'));
+            return;
+        }
+        $args = ' --camera-id=' . escapeshellarg($cameraId) . ' --port=' . $port
+            . ($apiUrl !== '' ? ' --api=' . escapeshellarg($apiUrl) : '');
+        $cmd = 'start /B "" ' . escapeshellarg($pyBin) . ' ' . escapeshellarg($script) . $args;
+        @pclose(@popen($cmd, 'r'));
+    } else {
+        $args = ' --camera-id=' . escapeshellarg($cameraId) . ' --port=' . $port
+            . ($apiUrl !== '' ? ' --api=' . escapeshellarg($apiUrl) : '');
+        $cmd = escapeshellarg($pyBin) . ' ' . escapeshellarg($script) . $args . ' > ' . escapeshellarg($logFile) . ' 2>&1 &';
+        @exec($cmd);
+    }
 }
 
 $method = $_SERVER['REQUEST_METHOD'];
@@ -80,6 +183,8 @@ if ($method === 'GET') {
         'running' => $status['running'],
         'worker_online' => $status['worker_online'],
         'paused' => $status['paused'],
+        'connecting' => !empty($status['stats']['connecting']),
+        'last_error' => $status['stats']['last_error'] ?? null,
         'feed_url' => $feedUrl,
         'vision_base_url' => $visionBaseUrl,
         'stats' => $status['stats'],
@@ -106,6 +211,8 @@ if ($method === 'POST') {
             'running' => $status['running'],
             'worker_online' => $status['worker_online'],
             'paused' => $status['paused'],
+            'connecting' => !empty($status['stats']['connecting']),
+            'last_error' => $status['stats']['last_error'] ?? null,
             'feed_url' => $feedUrl,
             'vision_base_url' => $visionBaseUrl,
             'stats' => $status['stats'],
@@ -116,6 +223,15 @@ if ($method === 'POST') {
     if ($action === 'start') {
         $status = checkStreamStatus($statusUrl);
         $currentCam = $status['stats']['camera_id'] ?? null;
+        $allowLocalExec = canRunLocalWorker($visionBaseUrl);
+        $workerInError = (($status['stats']['status'] ?? '') === 'error');
+
+        if ($status['worker_online'] && $allowLocalExec && (($currentCam !== null && $currentCam !== '' && $currentCam !== $cameraId) || $workerInError)) {
+            // Hentikan worker kamera sebelumnya / worker error agar diganti bersih ke kamera target
+            callWorkerEndpoint("{$visionBaseUrl}/shutdown", 2);
+            usleep(350000);
+            $status = checkStreamStatus($statusUrl);
+        }
 
         if ($status['running'] && ($currentCam === null || $currentCam === $cameraId)) {
             echo json_encode([
@@ -128,60 +244,32 @@ if ($method === 'POST') {
             exit;
         }
 
-        // Jika worker online (misalnya sedang pause/standby), aktifkan kembali lewat HTTP endpoint
-        if ($status['worker_online']) {
-            callWorkerEndpoint("{$visionBaseUrl}/resume", 2);
-            $newStatus = ['running' => false, 'worker_online' => true];
-            for ($i = 0; $i < 4; $i++) {
-                usleep(400000);
-                $newStatus = checkStreamStatus($statusUrl);
-                if ($newStatus['running']) break;
+        // Jika worker online (sedang pause atau sedang menghubungkan), aktifkan kembali lewat HTTP endpoint
+        if ($status['worker_online'] && ($currentCam === null || $currentCam === $cameraId)) {
+            if ($status['paused']) {
+                callWorkerEndpoint("{$visionBaseUrl}/resume", 2);
             }
             echo json_encode([
                 'success' => true,
-                'running' => $newStatus['running'],
-                'worker_online' => $newStatus['worker_online'],
-                'message' => $newStatus['running']
-                    ? 'Kamera CCTV dan modul AI kembali aktif!'
-                    : 'Perintah lanjutkan telah dikirim ke worker.',
+                'starting' => true,
+                'running' => false,
+                'worker_online' => true,
+                'message' => 'Menghubungkan live stream kamera...',
                 'feed_url' => $feedUrl,
             ]);
             exit;
         }
 
-        // Mode dev lokal opsional (harus diaktifkan eksplisit dan bukan produksi)
-        $allowLocalExec = !isProductionEnv()
-            && getenv('VISION_ALLOW_LOCAL_EXEC') === '1'
-            && isLocalVisionUrl($visionBaseUrl)
-            && function_exists('popen');
-
         if ($allowLocalExec) {
-            $rootDir = realpath(__DIR__ . '/..');
-            $script = $rootDir . DIRECTORY_SEPARATOR . 'vision' . DIRECTORY_SEPARATOR . 'worker_php.py';
-            $pyBin = trim((string)(getenv('PYTHON_BIN') ?: 'python'));
-            $safeCam = escapeshellarg($cameraId);
-
-            if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
-                $cmd = "start /B \"\" " . escapeshellarg($pyBin) . " " . escapeshellarg($script) . " --camera-id={$safeCam}";
-                @pclose(@popen($cmd, 'r'));
-            } else {
-                @exec(escapeshellarg($pyBin) . " " . escapeshellarg($script) . " --camera-id={$safeCam} > /dev/null 2>&1 &");
-            }
-
-            $newStatus = ['running' => false, 'worker_online' => false];
-            for ($i = 0; $i < 6; $i++) {
-                usleep(500000);
-                $newStatus = checkStreamStatus($statusUrl);
-                if ($newStatus['running']) break;
-            }
+            // Luncurkan worker secara non-blocking agar php -S tidak deadlock saat worker memanggil cv_config.php
+            spawnLocalWorker($cameraId, $visionBaseUrl);
 
             echo json_encode([
-                'success' => $newStatus['running'],
-                'running' => $newStatus['running'],
-                'worker_online' => $newStatus['worker_online'],
-                'message' => $newStatus['running']
-                    ? 'Kamera CCTV dan modul AI berhasil dinyalakan!'
-                    : 'Worker belum aktif, periksa log python lokal.',
+                'success' => true,
+                'starting' => true,
+                'running' => false,
+                'worker_online' => false,
+                'message' => 'Menyalakan kamera & modul AI... Mohon tunggu beberapa detik.',
                 'feed_url' => $feedUrl,
             ]);
             exit;

@@ -1,7 +1,42 @@
+import sys
+import types
 from collections import deque
 from typing import Dict, List, Any, Tuple, Optional
 import numpy as np
 from ultralytics import YOLO
+
+
+def _ensure_lap_or_scipy_fallback() -> None:
+    """Jika ekstensi C lap._lapjv diblokir (mis. Windows Application Control), sediakan fallback scipy."""
+    if "lap" in sys.modules:
+        return
+    try:
+        import lap  # noqa: F401
+        _ = lap.__version__
+    except (ImportError, OSError, AssertionError, AttributeError):
+        from scipy.optimize import linear_sum_assignment
+
+        fallback_lap = types.ModuleType("lap")
+        fallback_lap.__version__ = "0.5.13-scipy"
+
+        def _lapjv_scipy(cost_matrix: np.ndarray, extend_cost: bool = True, cost_limit: float = float("inf")):
+            cm = np.asarray(cost_matrix, dtype=float)
+            n_rows, n_cols = cm.shape
+            x = np.full(n_rows, -1, dtype=int)
+            y = np.full(n_cols, -1, dtype=int)
+            if n_rows > 0 and n_cols > 0:
+                row_ind, col_ind = linear_sum_assignment(cm)
+                for r, c in zip(row_ind, col_ind):
+                    if cm[r, c] <= cost_limit:
+                        x[r] = int(c)
+                        y[c] = int(r)
+            return 0.0, x, y
+
+        fallback_lap.lapjv = _lapjv_scipy
+        sys.modules["lap"] = fallback_lap
+
+
+_ensure_lap_or_scipy_fallback()
 
 
 class ByteTrackTracker:

@@ -21,13 +21,31 @@ class FrameBuffer:
         self._paused: bool = False
         self.stats = {
             "status": "idle",
-            "camera_id": "cam-1",
+            "camera_id": "",
             "total_in": 0,
             "total_out": 0,
             "fps": 0.0,
             "paused": False,
+            "connecting": False,
+            "last_error": None,
             "updated_at": 0
         }
+
+    def set_connection_state(
+        self,
+        camera_id: Optional[str] = None,
+        status: Optional[str] = None,
+        connecting: Optional[bool] = None,
+        last_error: Optional[str] = None,
+    ):
+        with self.lock:
+            if camera_id is not None:
+                self.stats["camera_id"] = camera_id
+            if status is not None:
+                self.stats["status"] = status
+            if connecting is not None:
+                self.stats["connecting"] = connecting
+            self.stats["last_error"] = last_error
 
     def update(self, frame: np.ndarray, stats: dict = None, quality: int = 70):
         try:
@@ -61,8 +79,13 @@ class FrameBuffer:
             if paused:
                 self.jpeg_bytes = None
                 self.stats["status"] = "paused"
+                self.stats["connecting"] = False
+                self.stats["last_error"] = None
+                self.stats["fps"] = 0.0
             else:
-                self.stats["status"] = "running"
+                self.stats["status"] = "connecting"
+                self.stats["connecting"] = True
+                self.stats["last_error"] = None
 
     def is_paused(self) -> bool:
         with self.lock:
@@ -186,6 +209,10 @@ class StreamHandler(BaseHTTPRequestHandler):
             self.end_headers()
 
 
+class ReusableThreadingHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+
+
 class VideoStreamServer:
     """Server MJPEG yang berjalan di thread terpisah."""
     def __init__(self, host: str = "0.0.0.0", port: int = 8080):
@@ -196,7 +223,7 @@ class VideoStreamServer:
 
     def start(self):
         try:
-            self.server = ThreadingHTTPServer((self.host, self.port), StreamHandler)
+            self.server = ReusableThreadingHTTPServer((self.host, self.port), StreamHandler)
             self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
             self.thread.start()
             print(f"[StreamServer] Server streaming CCTV berjalan di http://127.0.0.1:{self.port}/video_feed")

@@ -342,10 +342,15 @@ function resolveDefaultCameraId(PDO $pdo): ?string {
 
 function fetchLiveWorkerStatus(?string $visionBaseUrl = null, int $timeoutMs = 1500): array {
     $base = $visionBaseUrl ? rtrim($visionBaseUrl, '/') : getVisionBaseUrl();
+    $host = strtolower((string)(parse_url($base, PHP_URL_HOST) ?? ''));
+    $isLocal = in_array($host, ['127.0.0.1', 'localhost', '::1'], true);
+    $connectMs = $isLocal ? min(250, $timeoutMs) : $timeoutMs;
+    $totalMs = $isLocal ? min(600, $timeoutMs) : $timeoutMs;
+
     $ch = curl_init("{$base}/status");
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_TIMEOUT_MS, $timeoutMs);
-    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT_MS, $timeoutMs);
+    curl_setopt($ch, CURLOPT_TIMEOUT_MS, $totalMs);
+    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT_MS, $connectMs);
     $resp = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $err  = curl_error($ch);

@@ -81,7 +81,12 @@ try {
             $sourceUri = trim((string)($input['source_uri'] ?? ''));
             if ($sourceUri === '') {
                 http_response_code(422);
-                echo json_encode(['error' => 'source_uri wajib diisi']);
+                echo json_encode(['error' => 'Alamat sumber kamera (source_uri) wajib diisi']);
+                exit;
+            }
+            if (in_array($sourceType, ['RTSP', 'HTTP_STREAM'], true) && !parse_url($sourceUri, PHP_URL_HOST)) {
+                http_response_code(422);
+                echo json_encode(['error' => 'Alamat IP atau URL kamera tidak valid']);
                 exit;
             }
             $lineCoords = json_encode([
@@ -105,6 +110,19 @@ try {
             }
             $stmt = $pdo->prepare("DELETE FROM cameras WHERE id = ?");
             $stmt->execute([$cameraId]);
+
+            // Jika kamera yang dihapus sedang aktif distreaming oleh worker, hentikan / jeda worker
+            $visionBase = getVisionBaseUrl();
+            $liveStatus = fetchLiveWorkerStatus($visionBase, 1000);
+            if ($liveStatus['reachable'] && ($liveStatus['camera_id'] === $cameraId || $liveStatus['camera_id'] === '')) {
+                $endpoint = (!isProductionEnv() && getenv('VISION_ALLOW_LOCAL_EXEC') !== '0') ? '/shutdown' : '/pause';
+                $ch = curl_init("{$visionBase}{$endpoint}");
+                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                curl_setopt($ch, CURLOPT_TIMEOUT, 1);
+                @curl_exec($ch);
+                curl_close($ch);
+            }
+
             echo json_encode(['success' => true, 'message' => 'Kamera berhasil dihapus']);
             exit;
         }

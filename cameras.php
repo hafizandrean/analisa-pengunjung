@@ -210,7 +210,7 @@ include __DIR__ . '/includes/header.php';
                         <span id="operatingStatusText">Tutup &bull; Standby</span>
                     </div>
 
-                    <span class="text-xs font-mono font-semibold text-slate-300 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700" id="popFps">20 FPS</span>
+                    <span class="text-xs font-mono font-semibold text-slate-300 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700" id="popFps">0 FPS</span>
 
                     <!-- Tombol Buka / Tutup Restoran (Manual & Otomatis) -->
                     <button type="button" id="btnToggleStoreStatus" data-is-open="0" onclick="toggleStoreStatus()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-semibold transition-colors shadow-md shadow-emerald-600/30 flex items-center gap-1.5" title="Klik untuk membuka/menutup restoran">
@@ -227,7 +227,7 @@ include __DIR__ . '/includes/header.php';
             <img id="cameraStreamImg" 
                  src="" 
                  alt="Live CCTV" 
-                 class="absolute inset-0 w-full h-full object-cover select-none pointer-events-none hidden" />
+                 class="absolute inset-0 w-full h-full object-fill select-none pointer-events-none hidden" />
 
             <!-- Fallback Overlay saat kamera belum dinyalakan -->
             <div id="streamOfflineNotice" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-0">
@@ -235,8 +235,8 @@ include __DIR__ . '/includes/header.php';
                     <div class="w-10 h-10 mx-auto rounded-xl bg-orange-500/10 text-orange-400 flex items-center justify-center mb-2">
                         <i data-lucide="video" class="w-5 h-5"></i>
                     </div>
-                    <div class="text-xs font-semibold text-slate-200">Kamera Belum Aktif</div>
-                    <div class="text-[11px] text-slate-400 mt-1"><?= isProductionEnv() ? 'Pastikan worker CCTV aktif di PC kasir (Task Scheduler) dan tunnel <strong>VISION_BASE_URL</strong> terhubung.' : 'Klik tombol <strong>"Nyalakan Kamera (Live AI)"</strong> di samping untuk melihat video live streaming.' ?></div>
+                    <div class="text-xs font-semibold text-slate-200" id="streamOfflineTitle">Kamera Belum Aktif</div>
+                    <div class="text-[11px] text-slate-400 mt-1" id="streamOfflineDesc"><?= isProductionEnv() ? 'Pastikan worker CCTV aktif di PC kasir (Task Scheduler) dan tunnel <strong>VISION_BASE_URL</strong> terhubung.' : 'Klik tombol <strong>"' . e(__('btn_turn_on_cam')) . '"</strong> di samping untuk melihat video live streaming.' ?></div>
                 </div>
             </div>
 
@@ -681,9 +681,45 @@ async function deleteCamera(camId, camName) {
 
 // Live Video Stream Management
 const VISION_BASE_URL = <?= json_encode(getVisionBaseUrl()) ?>;
+const IS_LOCAL_VISION = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/i.test(VISION_BASE_URL);
+const ACTIVE_CAM_ID = <?= json_encode((string)($activeCam['id'] ?? '')) ?>;
+const DEFAULT_OFFLINE_TITLE = 'Kamera Belum Aktif';
+const DEFAULT_OFFLINE_DESC = <?= json_encode(isProductionEnv()
+    ? 'Pastikan worker CCTV aktif di PC kasir (Task Scheduler) dan tunnel <strong>VISION_BASE_URL</strong> terhubung.'
+    : 'Klik tombol <strong>"' . e(__('btn_turn_on_cam')) . '"</strong> di samping untuk melihat video live streaming.') ?>;
 let isRunningWorker = false;
+let isConnectingWorker = false;
+let isScanningRadar = false;
+let fastPollTimer = null;
+let connectStartedAt = 0;
 let previousTotalIn = null;
+let lastStoreOpenState = null;
+let lastStreamUiKey = '';
+let lastFeedBaseUrl = '';
 const DETECTION_SOUND = <?= (getSetting('detection_sound', '0') === '1') ? 'true' : 'false' ?>;
+
+function startFastStatusPolling() {
+    if (fastPollTimer) return;
+    connectStartedAt = Date.now();
+    fastPollTimer = setInterval(() => {
+        if (!isConnectingWorker || (Date.now() - connectStartedAt > 35000)) {
+            stopFastStatusPolling();
+            if (isConnectingWorker && !isRunningWorker) {
+                isConnectingWorker = false;
+                checkStreamStatus();
+            }
+            return;
+        }
+        checkStreamStatus();
+    }, 1000);
+}
+
+function stopFastStatusPolling() {
+    if (fastPollTimer) {
+        clearInterval(fastPollTimer);
+        fastPollTimer = null;
+    }
+}
 
 // Web Audio API Synthesized Bell Chime (Ding-Dong)
 function playChimeSound() {
@@ -764,17 +800,21 @@ function updateCounterNumbers(stats) {
     const storeText = document.getElementById('storeStatusBtnText');
     const storeIcon = document.getElementById('storeStatusBtnIcon');
     if (btnStore && storeText && stats.is_open !== undefined) {
-        btnStore.setAttribute('data-is-open', stats.is_open ? '1' : '0');
-        if (stats.is_open) {
-            btnStore.className = 'px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 border border-slate-700 hover:border-rose-500/40 text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-sm';
-            storeText.innerText = '<?= __('btn_close_store') ?>';
-            if (storeIcon) storeIcon.setAttribute('data-lucide', 'square');
-        } else {
-            btnStore.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-semibold transition-colors shadow-md shadow-emerald-600/30 flex items-center gap-1.5';
-            storeText.innerText = '<?= __('btn_open_store') ?>';
-            if (storeIcon) storeIcon.setAttribute('data-lucide', 'play');
+        const nextOpenState = Boolean(stats.is_open);
+        btnStore.setAttribute('data-is-open', nextOpenState ? '1' : '0');
+        if (lastStoreOpenState !== nextOpenState) {
+            lastStoreOpenState = nextOpenState;
+            if (nextOpenState) {
+                btnStore.className = 'px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 border border-slate-700 hover:border-rose-500/40 text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-sm';
+                storeText.innerText = '<?= __('btn_close_store') ?>';
+                if (storeIcon) storeIcon.setAttribute('data-lucide', 'square');
+            } else {
+                btnStore.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-semibold transition-colors shadow-md shadow-emerald-600/30 flex items-center gap-1.5';
+                storeText.innerText = '<?= __('btn_open_store') ?>';
+                if (storeIcon) storeIcon.setAttribute('data-lucide', 'play');
+            }
+            lucide.createIcons();
         }
-        lucide.createIcons();
     }
 }
 
@@ -868,27 +908,81 @@ async function pollLiveCounters() {
     }
 }
 
-async function checkStreamStatus() {
-    const activeCamId = '<?= htmlspecialchars((string)($activeCam['id'] ?? '')) ?>';
-    if (!activeCamId) return;
+async function fetchStreamStatusPayload() {
+    // Query langsung ke worker HTTP agar tidak membebani single-threaded php -S saat startup/scan
     try {
-        const res = await fetch('api/stream_control.php');
-        const data = await res.json();
-        
-        // Periksa apakah stream yang aktif memang benar untuk kamera yang sedang dibuka
-        const isRunningForThisCam = data.running && (!data.stats || data.stats.camera_id === activeCamId);
-        updateStreamUI(isRunningForThisCam, data.stats);
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 700);
+        const res = await fetch(VISION_BASE_URL + '/status', { cache: 'no-store', signal: ctrl.signal });
+        clearTimeout(timer);
+        if (res.ok) {
+            const s = await res.json();
+            return {
+                running: Boolean(s.is_active),
+                worker_online: true,
+                paused: Boolean(s.paused),
+                connecting: Boolean(s.connecting),
+                last_error: s.last_error || null,
+                feed_url: VISION_BASE_URL + '/video_feed',
+                stats: s,
+            };
+        }
+    } catch (e) {
+        // Jika local worker (127.0.0.1/localhost) menolak koneksi, berarti memang belum aktif (tidak perlu membebani PHP)
+        if (IS_LOCAL_VISION) {
+            return {
+                running: false,
+                worker_online: false,
+                paused: false,
+                connecting: false,
+                last_error: null,
+                feed_url: VISION_BASE_URL + '/video_feed',
+                stats: null,
+            };
+        }
+    }
+
+    const res = await fetch('api/stream_control.php', { cache: 'no-store' });
+    return await res.json();
+}
+
+async function checkStreamStatus() {
+    if (!ACTIVE_CAM_ID || isScanningRadar) return;
+    try {
+        const data = await fetchStreamStatusPayload();
+
+        const statsCamId = data.stats ? data.stats.camera_id : null;
+        const isSameCam = (!statsCamId || statsCamId === ACTIVE_CAM_ID);
+        const isRunningForThisCam = Boolean(data.running && isSameCam);
+        const workerConnecting = Boolean(!data.running && data.worker_online && isSameCam && (data.connecting || (data.stats && data.stats.status === 'connecting')));
+        const workerError = isSameCam ? (data.last_error || (data.stats && data.stats.last_error) || null) : null;
+
+        if (isRunningForThisCam) {
+            isConnectingWorker = false;
+            stopFastStatusPolling();
+        } else if (workerError && (Date.now() - connectStartedAt > 12000)) {
+            isConnectingWorker = false;
+            stopFastStatusPolling();
+        }
+
+        updateStreamUI(isRunningForThisCam, data.stats, {
+            isConnecting: isConnectingWorker || workerConnecting,
+            error: workerError,
+            feedUrl: data.feed_url || (VISION_BASE_URL + '/video_feed'),
+        });
     } catch(e) {
-        updateStreamUI(false, null);
+        updateStreamUI(false, null, { isConnecting: isConnectingWorker, error: null, feedUrl: VISION_BASE_URL + '/video_feed' });
     }
 }
 
-function updateStreamUI(running, stats) {
+function updateStreamUI(running, stats, opts = {}) {
     isRunningWorker = running;
     window.setStreamLiveState(running);
 
     const img = document.getElementById('cameraStreamImg');
     const notice = document.getElementById('streamOfflineNotice');
+    const offlineTitle = document.getElementById('streamOfflineTitle');
+    const offlineDesc = document.getElementById('streamOfflineDesc');
     const badge = document.getElementById('liveStreamBadge');
     const counterPopUp = document.getElementById('liveCounterPopUp');
     const btn = document.getElementById('btnToggleStream');
@@ -897,9 +991,13 @@ function updateStreamUI(running, stats) {
 
     if (!img) return;
 
+    const uiKey = running ? 'running' : (opts.error ? 'error:' + opts.error : (opts.isConnecting ? 'connecting' : 'offline'));
+
     if (running) {
+        const feedBase = opts.feedUrl || (VISION_BASE_URL + '/video_feed');
+        lastFeedBaseUrl = feedBase;
         if (img.classList.contains('hidden')) {
-            img.src = VISION_BASE_URL + '/video_feed?' + new Date().getTime();
+            img.src = feedBase + '?' + new Date().getTime();
             img.classList.remove('hidden');
         }
         if (notice) notice.classList.add('hidden');
@@ -912,7 +1010,8 @@ function updateStreamUI(running, stats) {
             if (stats) updateCounterNumbers(stats);
         }
 
-        if (btn && btnText && btnIcon) {
+        if (btn && btnText && btnIcon && lastStreamUiKey !== uiKey) {
+            btn.disabled = false;
             btn.classList.remove('bg-orange-500', 'hover:bg-orange-600', 'shadow-orange-500/20');
             btn.classList.add('bg-rose-500', 'hover:bg-rose-600', 'shadow-rose-500/20');
             btnText.innerText = '<?= __('btn_turn_off_cam') ?>';
@@ -920,31 +1019,62 @@ function updateStreamUI(running, stats) {
         }
     } else {
         img.classList.add('hidden');
-        img.src = '';
+        if (img.getAttribute('src')) img.src = '';
         if (notice) notice.classList.remove('hidden');
+        if (offlineTitle && offlineDesc) {
+            if (opts.error) {
+                offlineTitle.innerText = 'Gagal Membuka Stream Kamera';
+                offlineDesc.innerText = opts.error;
+            } else if (opts.isConnecting) {
+                offlineTitle.innerText = 'Menghubungkan Kamera...';
+                offlineDesc.innerText = 'Menyalakan modul AI Vision & membuka siaran live CCTV. Mohon tunggu beberapa detik...';
+            } else {
+                offlineTitle.innerText = DEFAULT_OFFLINE_TITLE;
+                offlineDesc.innerHTML = DEFAULT_OFFLINE_DESC;
+            }
+        }
         if (badge) {
             badge.classList.add('hidden');
             badge.classList.remove('inline-flex');
         }
         if (counterPopUp) counterPopUp.classList.add('hidden');
 
-        if (btn && btnText && btnIcon) {
+        if (btn && btnText && btnIcon && lastStreamUiKey !== uiKey) {
             btn.classList.remove('bg-rose-500', 'hover:bg-rose-600', 'shadow-rose-500/20');
             btn.classList.add('bg-orange-500', 'hover:bg-orange-600', 'shadow-orange-500/20');
-            btnText.innerText = '<?= __('btn_turn_on_cam') ?>';
-            btnIcon.setAttribute('data-lucide', 'play');
+            if (opts.isConnecting) {
+                btnText.innerText = 'Menghubungkan...';
+                btnIcon.setAttribute('data-lucide', 'loader-2');
+            } else {
+                btn.disabled = false;
+                btnText.innerText = '<?= __('btn_turn_on_cam') ?>';
+                btnIcon.setAttribute('data-lucide', 'play');
+            }
         }
     }
-    lucide.createIcons();
+
+    if (lastStreamUiKey !== uiKey) {
+        lastStreamUiKey = uiKey;
+        lucide.createIcons();
+    }
 }
 
-async function toggleStreamProcess(camId) {
+async function toggleStreamProcess(camId, isAutoStart = false) {
     const btn = document.getElementById('btnToggleStream');
     const btnText = document.getElementById('streamBtnText');
-    if (btn) btn.disabled = true;
-    if (btnText) btnText.innerText = 'Memproses...';
-
     const action = isRunningWorker ? 'stop' : 'start';
+
+    if (btn) btn.disabled = true;
+    if (btnText) btnText.innerText = action === 'start' ? 'Menghubungkan...' : 'Memproses...';
+
+    if (action === 'start') {
+        isConnectingWorker = true;
+        updateStreamUI(false, null, { isConnecting: true, error: null });
+        startFastStatusPolling();
+    } else {
+        isConnectingWorker = false;
+        stopFastStatusPolling();
+    }
 
     try {
         const res = await fetch('api/stream_control.php', {
@@ -953,29 +1083,74 @@ async function toggleStreamProcess(camId) {
             body: JSON.stringify({ action: action, camera_id: camId })
         });
         const data = await res.json();
-        if (data.success === false && data.message) {
-            alert(data.message);
-        } else if (data.message) {
-            const badge = document.getElementById('saveStatus');
-            if (badge) {
-                badge.innerText = data.message;
-                badge.classList.remove('hidden');
-                setTimeout(() => { badge.classList.add('hidden'); badge.innerText = 'Tersimpan!'; }, 3500);
+        if (data.success === false) {
+            isConnectingWorker = false;
+            stopFastStatusPolling();
+            if (data.message) {
+                if (isAutoStart) {
+                    updateStreamUI(false, null, { isConnecting: false, error: data.message });
+                } else {
+                    alert(data.message);
+                }
+            }
+        } else {
+            if (data.running) {
+                isConnectingWorker = false;
+                stopFastStatusPolling();
+            } else if (data.starting) {
+                isConnectingWorker = true;
+                startFastStatusPolling();
+            }
+            if (data.message) {
+                const badge = document.getElementById('saveStatus');
+                if (badge) {
+                    badge.innerText = data.message;
+                    badge.classList.remove('hidden');
+                    setTimeout(() => { badge.classList.add('hidden'); badge.innerText = 'Tersimpan!'; }, 3500);
+                }
             }
         }
-        await checkStreamStatus();
     } catch(e) {
-        alert('Gagal menghubungi kontrol kamera: ' + e.message);
+        isConnectingWorker = false;
+        stopFastStatusPolling();
+        if (!isAutoStart) {
+            alert('Gagal menghubungi kontrol kamera: ' + e.message);
+        }
     } finally {
-        if (btn) btn.disabled = false;
+        if (btn && !isConnectingWorker) btn.disabled = false;
         await checkStreamStatus();
     }
 }
 
 // Cek status stream saat pertama kali halaman dimuat dan polling berkala
 document.addEventListener('DOMContentLoaded', function() {
-    if (!'<?= htmlspecialchars((string)($activeCam['id'] ?? '')) ?>') return;
-    checkStreamStatus();
+    if (!ACTIVE_CAM_ID) return;
+
+    const streamImg = document.getElementById('cameraStreamImg');
+    if (streamImg) {
+        streamImg.addEventListener('error', function() {
+            if (isRunningWorker && lastFeedBaseUrl) {
+                setTimeout(() => {
+                    if (isRunningWorker && !streamImg.classList.contains('hidden')) {
+                        streamImg.src = lastFeedBaseUrl + '?' + new Date().getTime();
+                    }
+                }, 1500);
+            }
+        });
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const shouldAutoStart = urlParams.get('autostart') === '1';
+    if (shouldAutoStart) {
+        urlParams.delete('autostart');
+        const nextQuery = urlParams.toString();
+        const nextUrl = window.location.pathname + (nextQuery ? '?' + nextQuery : '');
+        window.history.replaceState({}, '', nextUrl);
+        toggleStreamProcess(ACTIVE_CAM_ID, true);
+    } else {
+        checkStreamStatus();
+    }
+
     setInterval(checkStreamStatus, 3000);
     setInterval(pollLiveCounters, 800);
 });
@@ -1260,6 +1435,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         <option value="TAPO">TP-Link Tapo (C200 / C210)</option>
                         <option value="BARDI">Bardi / Tuya Smart Cam</option>
                         <option value="XIONGMAI">XiongMai / XMeye / SPC (DVR)</option>
+                        <option value="UNIVIEW">Uniview (UNV)</option>
+                        <option value="REOLINK">Reolink</option>
                         <option value="MANUAL_RTSP">Kamera IP Lainnya</option>
                     </optgroup>
                     <optgroup label="Kamera HP Smartphone">
@@ -1278,13 +1455,20 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="gridNetworkFields">
                     <div>
                         <label class="block text-[10px] font-semibold text-slate-500 mb-1">Alamat IP Kamera</label>
-                        <input type="text" id="builder_ip" value="192.168.1.64" oninput="rebuildUri()" placeholder="Contoh: 192.168.1.50"
+                        <input type="text" id="builder_ip" value="" oninput="rebuildUri()" placeholder="Contoh: 192.168.1.50"
                                class="w-full text-xs font-mono bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
                     </div>
                     <div>
                         <label class="block text-[10px] font-semibold text-slate-500 mb-1">Kata Sandi Kamera</label>
-                        <input type="password" id="builder_pass" value="admin123" oninput="rebuildUri()" placeholder="Kata Sandi CCTV"
+                        <input type="password" id="builder_pass" value="" oninput="rebuildUri()" placeholder="Masukkan kata sandi CCTV"
                                class="w-full text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:border-[var(--k-primary)] focus:ring-2 focus:ring-[rgba(194,65,12,.14)]">
+                    </div>
+
+                    <!-- Field khusus RTSP Kustom (MANUAL_RTSP) -->
+                    <div id="gridCustomRtspPath" class="hidden col-span-2">
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">Jalur Stream RTSP (Path)</label>
+                        <input type="text" id="builder_rtsp_path" value="/live" oninput="rebuildUri()" placeholder="Contoh: /live atau /stream1"
+                               class="w-full text-xs font-mono bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800">
                     </div>
 
                     <!-- Input Lanjutan (Port, Channel, User) disembunyikan agar rapi -->
@@ -1332,7 +1516,7 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
 
             <!-- URL Tersembunyi (Disimpan di latar belakang tanpa membingungkan user) -->
-            <input type="hidden" id="new_cam_uri" value="rtsp://admin:admin123@192.168.1.64:554/Streaming/Channels/101">
+            <input type="hidden" id="new_cam_uri" value="">
             <input type="hidden" id="new_cam_type" value="RTSP">
             
             <!-- Status Uji Koneksi -->
@@ -1362,11 +1546,21 @@ document.addEventListener('DOMContentLoaded', function() {
 <script>
 let currentPresetKey = 'HIKVISION';
 
+function clearTestConnStatus() {
+    const statusBox = document.getElementById('testConnStatus');
+    if (!statusBox) return;
+    statusBox.classList.add('hidden');
+    statusBox.classList.remove('bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'bg-rose-50', 'text-rose-800', 'border-rose-200', 'bg-sky-50', 'text-sky-800', 'border-sky-200', 'bg-slate-100', 'text-slate-700', 'border-slate-200');
+    statusBox.innerHTML = '';
+}
+
 function applyCctvPreset(key) {
     currentPresetKey = key;
     const gridNet = document.getElementById('gridNetworkFields');
     const gridUsb = document.getElementById('gridUsbFields');
     const gridFile = document.getElementById('gridFileFields');
+    const gridCustomPath = document.getElementById('gridCustomRtspPath');
+    const advFields = document.getElementById('advancedNetworkFields');
     const help = document.getElementById('presetHelpText');
     const typeInp = document.getElementById('new_cam_type');
     const portInp = document.getElementById('builder_port');
@@ -1375,6 +1569,8 @@ function applyCctvPreset(key) {
     gridNet.classList.remove('hidden');
     gridUsb.classList.add('hidden');
     gridFile.classList.add('hidden');
+    if (gridCustomPath) gridCustomPath.classList.add('hidden');
+    if (advFields) advFields.classList.add('hidden');
 
     if (key === 'HIKVISION') {
         typeInp.value = 'RTSP';
@@ -1387,7 +1583,8 @@ function applyCctvPreset(key) {
     } else if (key === 'TAPO') {
         typeInp.value = 'RTSP';
         portInp.value = '554';
-        help.innerText = 'TP-Link Tapo: Pastikan membuat "Camera Account" di aplikasi Tapo > Pengaturan Perangkat > Pengaturan Lanjutan.';
+        if (advFields) advFields.classList.remove('hidden');
+        help.innerText = 'TP-Link Tapo: Masukkan Username & Kata Sandi dari "Camera Account" di aplikasi Tapo > Pengaturan Perangkat > Pengaturan Lanjutan.';
     } else if (key === 'BARDI') {
         typeInp.value = 'RTSP';
         portInp.value = '554';
@@ -1424,55 +1621,94 @@ function applyCctvPreset(key) {
         help.innerText = 'File Video: Masukkan lokasi file MP4 rekaman di komputer.';
     } else {
         typeInp.value = 'RTSP';
-        help.innerText = 'Masukkan URL RTSP lengkap dari kamera CCTV IP Anda.';
+        portInp.value = '554';
+        if (gridCustomPath) gridCustomPath.classList.remove('hidden');
+        if (advFields) advFields.classList.remove('hidden');
+        help.innerText = 'Kamera IP Lainnya: Masukkan IP, Username, Kata Sandi, Port, dan Jalur Stream RTSP kamera Anda.';
     }
 
     rebuildUri();
 }
 
-function rebuildUri() {
+function rebuildUri(preserveTestStatus = false) {
+    if (!preserveTestStatus) {
+        clearTestConnStatus();
+    }
     const key = currentPresetKey;
     const uriInp = document.getElementById('new_cam_uri');
-    const ip = document.getElementById('builder_ip').value.trim() || '192.168.1.64';
-    const port = document.getElementById('builder_port').value.trim() || '554';
+    const ip = document.getElementById('builder_ip').value.trim();
+    const port = document.getElementById('builder_port').value.trim() || (key === 'IP_WEBCAM_HP' ? '8080' : (key === 'DROIDCAM' ? '4747' : '554'));
     const ch = document.getElementById('builder_channel').value.trim() || '1';
-    const user = encodeURIComponent(document.getElementById('builder_user').value.trim() || 'admin');
-    const pass = encodeURIComponent(document.getElementById('builder_pass').value.trim() || 'admin123');
+    const rawUser = document.getElementById('builder_user').value.trim();
+    const rawPass = document.getElementById('builder_pass').value;
+
+    if (key === 'WEBCAM_USB') {
+        uriInp.value = document.getElementById('builder_usb_index').value;
+        return;
+    }
+    if (key === 'VIDEO_FILE') {
+        uriInp.value = document.getElementById('builder_file_path').value.trim();
+        return;
+    }
+
+    if (!ip) {
+        uriInp.value = '';
+        return;
+    }
+
+    if (key === 'IP_WEBCAM_HP' || key === 'DROIDCAM') {
+        uriInp.value = `http://${ip}:${port}/video`;
+        return;
+    }
+
+    const userEnc = encodeURIComponent(rawUser || 'admin');
+    const passEnc = rawPass !== '' ? encodeURIComponent(rawPass) : '';
+    const auth = passEnc !== '' ? `${userEnc}:${passEnc}@` : (rawUser !== '' ? `${userEnc}@` : '');
 
     if (key === 'HIKVISION') {
-        uriInp.value = `rtsp://${user}:${pass}@${ip}:${port}/Streaming/Channels/${ch}01`;
+        uriInp.value = `rtsp://${auth}${ip}:${port}/Streaming/Channels/${ch}01`;
     } else if (key === 'DAHUA') {
-        uriInp.value = `rtsp://${user}:${pass}@${ip}:${port}/cam/realmonitor?channel=${ch}&subtype=0`;
+        uriInp.value = `rtsp://${auth}${ip}:${port}/cam/realmonitor?channel=${ch}&subtype=0`;
     } else if (key === 'TAPO') {
-        uriInp.value = `rtsp://${user}:${pass}@${ip}:${port}/stream1`;
+        uriInp.value = `rtsp://${auth}${ip}:${port}/stream1`;
     } else if (key === 'BARDI') {
-        uriInp.value = `rtsp://${user}:${pass}@${ip}:${port}/live/ch0`;
+        uriInp.value = `rtsp://${auth}${ip}:${port}/live/ch0`;
     } else if (key === 'XIONGMAI') {
-        uriInp.value = `rtsp://${user}:${pass}@${ip}:${port}/user=${user}_password=${pass}_channel=${ch}_stream=0.sdp`;
+        uriInp.value = `rtsp://${auth}${ip}:${port}/user=${userEnc}_password=${passEnc}_channel=${ch}_stream=0.sdp`;
     } else if (key === 'UNIVIEW') {
-        uriInp.value = `rtsp://${user}:${pass}@${ip}:${port}/unicast/c${ch}/s0/live`;
+        uriInp.value = `rtsp://${auth}${ip}:${port}/unicast/c${ch}/s0/live`;
     } else if (key === 'REOLINK') {
         const paddedCh = String(ch).padStart(2, '0');
-        uriInp.value = `rtsp://${user}:${pass}@${ip}:${port}/h264Preview_${paddedCh}_main`;
-    } else if (key === 'IP_WEBCAM_HP' || key === 'DROIDCAM') {
-        uriInp.value = `http://${ip}:${port}/video`;
-    } else if (key === 'WEBCAM_USB') {
-        uriInp.value = document.getElementById('builder_usb_index').value;
-    } else if (key === 'VIDEO_FILE') {
-        uriInp.value = document.getElementById('builder_file_path').value.trim() || 'samples/video_sample.mp4';
+        uriInp.value = `rtsp://${auth}${ip}:${port}/h264Preview_${paddedCh}_main`;
+    } else if (key === 'MANUAL_RTSP') {
+        const customInput = (document.getElementById('builder_rtsp_path')?.value || '/live').trim();
+        if (/^rtsp:\/\//i.test(customInput)) {
+            uriInp.value = customInput;
+        } else {
+            const path = customInput.startsWith('/') ? customInput : '/' + customInput;
+            uriInp.value = `rtsp://${auth}${ip}:${port}${path}`;
+        }
     }
 }
 
 // Uji Sambungan Kamera (Ping / Socket Check)
 async function testCctvConnection() {
+    rebuildUri(true);
     const btn = document.getElementById('btnTestConn');
     const statusBox = document.getElementById('testConnStatus');
     const uri = document.getElementById('new_cam_uri').value.trim();
     const type = document.getElementById('new_cam_type').value;
 
+    if (!uri) {
+        statusBox.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'bg-slate-100', 'text-slate-700', 'border-slate-200', 'bg-sky-50', 'text-sky-800', 'border-sky-200');
+        statusBox.classList.add('bg-rose-50', 'text-rose-800', 'border', 'border-rose-200');
+        statusBox.innerHTML = '<strong>Alamat Kosong:</strong> Masukkan alamat IP atau sumber kamera terlebih dahulu.';
+        return;
+    }
+
     btn.disabled = true;
     btn.innerHTML = '<span class="animate-spin">&bull;</span> Menguji...';
-    statusBox.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'bg-rose-50', 'text-rose-800', 'border-rose-200');
+    statusBox.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'bg-rose-50', 'text-rose-800', 'border-rose-200', 'bg-sky-50', 'text-sky-800', 'border-sky-200');
     statusBox.classList.add('bg-slate-100', 'text-slate-700', 'border', 'border-slate-200');
     statusBox.innerText = 'Menghubungi perangkat kamera...';
 
@@ -1497,57 +1733,22 @@ async function testCctvConnection() {
         statusBox.innerText = 'Error: ' + e.message;
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i data-lucide="radio" class="w-3.5 h-3.5"></i><span>Uji Sambungan Kamera</span>';
+        btn.innerHTML = '<i data-lucide="radio" class="w-3.5 h-3.5"></i><span>Tes Sambungan</span>';
         lucide.createIcons();
-    }
-}
-
-// Pindai Otomatis CCTV di Wi-Fi / LAN
-async function scanNetworkCctv() {
-    const box = document.getElementById('scanResultsBox');
-    const list = document.getElementById('scanDevicesList');
-    const title = document.getElementById('scanResultTitle');
-
-    box.classList.remove('hidden');
-    title.innerText = 'Sedang memindai jaringan Wi-Fi/LAN restoran...';
-    list.innerHTML = '<div class="text-[11px] text-slate-500">Mencari port 554 (RTSP) dan 8000 di subnet lokal...</div>';
-
-    try {
-        const res = await fetch('api/cctv_scanner.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'scan' })
-        });
-        const data = await res.json();
-
-        if (data.devices && data.devices.length > 0) {
-            title.innerText = `Ditemukan ${data.devices.length} Perangkat CCTV Aktif:`;
-            list.innerHTML = '';
-            data.devices.forEach(d => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'w-full text-left p-1.5 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-100 flex items-center justify-between text-xs text-slate-800';
-                btn.innerHTML = `<span><strong>${d.ip}</strong> (${d.service} - Port ${d.port})</span> <span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded font-semibold">Pilih IP</span>`;
-                btn.onclick = function() {
-                    document.getElementById('builder_ip').value = d.ip;
-                    document.getElementById('builder_port').value = d.port;
-                    rebuildUri();
-                    box.classList.add('hidden');
-                };
-                list.appendChild(btn);
-            });
-        } else {
-            title.innerText = 'Pindai Selesai';
-            list.innerHTML = `<div class="text-[11px] text-slate-600">${data.message}</div>`;
-        }
-    } catch (e) {
-        title.innerText = 'Gagal Memindai';
-        list.innerHTML = `<div class="text-[11px] text-rose-600">Error: ${e.message}</div>`;
     }
 }
 
 document.getElementById('formAddCam').addEventListener('submit', async function(e) {
     e.preventDefault();
+    rebuildUri(true);
+
+    const uriVal = document.getElementById('new_cam_uri').value.trim();
+    const typeVal = document.getElementById('new_cam_type').value;
+    if (!uriVal) {
+        alert('Masukkan alamat IP atau sumber kamera terlebih dahulu.');
+        return;
+    }
+
     const btn = document.getElementById('btnSubmitNewCam');
     btn.disabled = true;
     btn.innerText = 'Menyimpan...';
@@ -1556,8 +1757,8 @@ document.getElementById('formAddCam').addEventListener('submit', async function(
         action: 'create_camera',
         name: document.getElementById('new_cam_name').value.trim(),
         location: document.getElementById('new_cam_loc').value.trim(),
-        source_type: document.getElementById('new_cam_type').value,
-        source_uri: document.getElementById('new_cam_uri').value.trim()
+        source_type: typeVal,
+        source_uri: uriVal
     };
 
     try {
@@ -1568,7 +1769,7 @@ document.getElementById('formAddCam').addEventListener('submit', async function(
         });
         const data = await res.json();
         if (data.success) {
-            window.location.href = 'cameras.php?id=' + encodeURIComponent(data.id);
+            window.location.href = 'cameras.php?id=' + encodeURIComponent(data.id) + '&autostart=1';
         } else {
             alert('Gagal menambahkan kamera: ' + (data.error || 'Terjadi kesalahan'));
             btn.disabled = false;
@@ -1618,6 +1819,7 @@ async function startRadarDiscoveryScan() {
     const container = document.getElementById('radarDiscoveredContainer');
     const btnRescan = document.getElementById('btnRadarRescan');
 
+    isScanningRadar = true;
     btnRescan.disabled = true;
     btnRescan.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Memindai...</span>';
     statusText.innerHTML = '<span class="w-2 h-2 rounded-full bg-sky-500 animate-pulse shrink-0"></span><span style="color:var(--k-text-muted)">Memindai RTSP (554), DVR (8000), DroidCam (4747), &amp; IP Webcam (8080)...</span>';
@@ -1625,8 +1827,12 @@ async function startRadarDiscoveryScan() {
     container.innerHTML = '<div class="text-center py-3 text-xs" style="color:var(--k-text-faint)">Menghubungkan ke pemindai jaringan...</div>';
     lucide.createIcons();
 
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 12000);
+
     try {
-        const res = await fetch('api/cctv_scanner.php?action=scan');
+        const res = await fetch('api/cctv_scanner.php?action=scan', { cache: 'no-store', signal: ctrl.signal });
+        clearTimeout(timer);
         const data = await res.json();
 
         if (data.devices && data.devices.length > 0) {
@@ -1676,9 +1882,13 @@ async function startRadarDiscoveryScan() {
             `;
         }
     } catch(err) {
-        statusText.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background:var(--k-danger)"></span><span style="color:var(--k-danger)">Gagal memindai: ${err.message}</span>`;
+        clearTimeout(timer);
+        const msg = err.name === 'AbortError' ? 'Waktu pemindaian habis. Coba klik Cari Ulang.' : err.message;
+        statusText.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background:var(--k-danger)"></span><span style="color:var(--k-danger)">Gagal memindai: ${msg}</span>`;
         container.innerHTML = `<div class="text-center py-2 text-xs" style="color:var(--k-danger)">Error menghubungi pemindai.</div>`;
     } finally {
+        clearTimeout(timer);
+        isScanningRadar = false;
         btnRescan.disabled = false;
         btnRescan.innerHTML = '<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Pindai Ulang Jaringan</span>';
         lucide.createIcons();
@@ -1691,11 +1901,20 @@ function connectDiscoveredDevice(dev) {
     document.getElementById('modalAddCam').classList.remove('hidden');
 
     let targetPreset = 'HIKVISION';
-    if (dev.type === 'DROIDCAM') targetPreset = 'DROIDCAM';
-    else if (dev.type === 'IP_WEBCAM_HP') targetPreset = 'IP_WEBCAM_HP';
-    else if (dev.brand_guess && dev.brand_guess.includes('Dahua')) targetPreset = 'DAHUA';
+    const knownPresets = ['HIKVISION', 'DAHUA', 'TAPO', 'BARDI', 'XIONGMAI', 'UNIVIEW', 'REOLINK', 'DROIDCAM', 'IP_WEBCAM_HP'];
+    if (dev.type && knownPresets.includes(dev.type)) {
+        targetPreset = dev.type;
+    } else if (dev.brand_guess) {
+        const bg = dev.brand_guess.toLowerCase();
+        if (bg.includes('tapo') || bg.includes('tp-link')) targetPreset = 'TAPO';
+        else if (bg.includes('dahua') || bg.includes('imou')) targetPreset = 'DAHUA';
+        else if (bg.includes('reolink')) targetPreset = 'REOLINK';
+        else if (bg.includes('uniview')) targetPreset = 'UNIVIEW';
+    }
 
     document.getElementById('cam_preset_select').value = targetPreset;
+    document.getElementById('builder_pass').value = '';
+    document.getElementById('builder_user').value = targetPreset === 'TAPO' ? '' : 'admin';
     applyCctvPreset(targetPreset);
 
     document.getElementById('builder_ip').value = dev.ip;
@@ -1703,7 +1922,16 @@ function connectDiscoveredDevice(dev) {
     document.getElementById('new_cam_name').value = (dev.brand_guess || 'CCTV') + ' (' + dev.ip + ')';
 
     rebuildUri();
-    testCctvConnection();
+    if (targetPreset === 'IP_WEBCAM_HP' || targetPreset === 'DROIDCAM') {
+        testCctvConnection();
+    } else {
+        const statusBox = document.getElementById('testConnStatus');
+        if (statusBox) {
+            statusBox.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'bg-rose-50', 'text-rose-800', 'border-rose-200', 'bg-slate-100', 'text-slate-700', 'border-slate-200');
+            statusBox.classList.add('bg-sky-50', 'text-sky-800', 'border', 'border-sky-200');
+            statusBox.innerHTML = `<strong>Perangkat Ditemukan (${dev.ip}:${dev.port}):</strong> Masukkan Username &amp; Kata Sandi kamera lalu klik <strong>Tes Sambungan</strong> atau langsung <strong>Simpan Kamera</strong>.`;
+        }
+    }
 }
 
 // Kontrol Pemindai QR Code & Barcode (Foto 3)
@@ -1778,38 +2006,59 @@ function handleQrCodeDetected(text) {
 
     let ip = '';
     let port = '554';
+    let user = '';
+    let pass = '';
+    let path = '';
     let preset = 'HIKVISION';
 
-    const urlMatch = text.match(/(?:https?|rtsp):\/\/([^\/:]+)(?::(\d+))?/i);
+    const urlMatch = text.match(/^(https?|rtsp):\/\/(?:([^:\/@]+)(?::([^@\/]*))?@)?([^\/:]+)(?::(\d+))?(\/.*)?$/i);
     const ipMatch = text.match(/\b(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\b/);
 
     if (urlMatch) {
-        ip = urlMatch[1];
-        if (urlMatch[2]) port = urlMatch[2];
+        const scheme = urlMatch[1].toLowerCase();
+        user = urlMatch[2] ? decodeURIComponent(urlMatch[2]) : '';
+        pass = urlMatch[3] ? decodeURIComponent(urlMatch[3]) : '';
+        ip = urlMatch[4];
+        port = urlMatch[5] || (scheme === 'http' ? '8080' : '554');
+        path = urlMatch[6] || '';
         if (port === '4747') preset = 'DROIDCAM';
-        else if (port === '8080') preset = 'IP_WEBCAM_HP';
+        else if (port === '8080' || scheme === 'http') preset = 'IP_WEBCAM_HP';
+        else if (path.includes('stream1')) preset = 'TAPO';
+        else if (path.includes('realmonitor')) preset = 'DAHUA';
+        else if (path && !path.includes('Streaming/Channels')) preset = 'MANUAL_RTSP';
     } else if (ipMatch) {
         ip = ipMatch[1];
-    } else {
-        ip = '192.168.1.64';
     }
 
     document.getElementById('modalAddCam').classList.remove('hidden');
     document.getElementById('cam_preset_select').value = preset;
     applyCctvPreset(preset);
 
-    if (ip) document.getElementById('builder_ip').value = ip;
-    if (port) document.getElementById('builder_port').value = port;
-    document.getElementById('new_cam_name').value = 'CCTV QR ' + (text.substring(0, 14));
+    document.getElementById('builder_ip').value = ip;
+    document.getElementById('builder_port').value = port;
+    if (user) document.getElementById('builder_user').value = user;
+    document.getElementById('builder_pass').value = pass;
+    if (path && document.getElementById('builder_rtsp_path')) {
+        document.getElementById('builder_rtsp_path').value = path;
+    }
+    document.getElementById('new_cam_name').value = ip ? ('CCTV ' + ip) : 'CCTV QR';
 
     rebuildUri();
-    alert('QR Code / Barcode Berhasil Dikenali!\nNilai: ' + text);
-    testCctvConnection();
+    if (ip) {
+        testCctvConnection();
+    } else {
+        const statusBox = document.getElementById('testConnStatus');
+        if (statusBox) {
+            statusBox.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'bg-rose-50', 'text-rose-800', 'border-rose-200');
+            statusBox.classList.add('bg-sky-50', 'text-sky-800', 'border', 'border-sky-200');
+            statusBox.innerText = 'Kode terbaca (' + text + '). Silakan lengkapi Alamat IP & Kata Sandi kamera.';
+        }
+    }
 }
 
 // Masukkan Setup Code Manual
 function promptManualSetupCode() {
-    const code = prompt('Masukkan Setup Code, IP Kamera, atau URL RTSP (Misal: 192.168.1.64 atau http://192.168.1.20:8080):');
+    const code = prompt('Masukkan IP Kamera atau URL RTSP/HTTP lengkap (Misal: 192.168.1.50 atau rtsp://user:pass@192.168.1.50:554/stream1):');
     if (code && code.trim()) {
         handleQrCodeDetected(code.trim());
     }

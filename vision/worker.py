@@ -56,6 +56,12 @@ class VisionWorker:
         # Server HTTP MJPEG Streaming untuk Browser
         self.stream_server = None
         if config.enable_stream:
+            GLOBAL_FRAME_BUFFER.set_connection_state(
+                camera_id=config.camera_id,
+                status="connecting",
+                connecting=True,
+                last_error=None,
+            )
             self.stream_server = VideoStreamServer(port=config.stream_port)
             self.stream_server.start()
 
@@ -251,7 +257,7 @@ class VisionWorker:
                 c = cv2.VideoCapture(int(source_input), backend)
                 c.set(cv2.CAP_PROP_BUFFERSIZE, 1)
             elif is_stream:
-                os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "rtsp_transport;tcp|fflags;nobuffer|flags;low_delay"
+                os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "rtsp_transport;tcp|fflags;nobuffer|flags;low_delay|stimeout;5000000"
                 c = cv2.VideoCapture(source_input, cv2.CAP_FFMPEG)
                 c.set(cv2.CAP_PROP_BUFFERSIZE, 1)
             else:
@@ -263,6 +269,14 @@ class VisionWorker:
         cap = open_capture()
         if not cap.isOpened() and not is_stream:
             raise RuntimeError(f"Gagal membuka sumber video: {self.config.video_source}")
+
+        if not cap.isOpened() and is_stream and self.config.enable_stream:
+            GLOBAL_FRAME_BUFFER.set_connection_state(
+                camera_id=self.config.camera_id,
+                status="error",
+                connecting=True,
+                last_error="Gagal membuka stream kamera. Periksa IP, port, username/password, atau merek kamera.",
+            )
 
         width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 1280
         height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or 720
@@ -287,10 +301,12 @@ class VisionWorker:
             self.frames_processed = self.config.start_frame
 
         processed_in_this_run = 0
+        was_paused = False
 
         try:
             while self.is_running:
                 if GLOBAL_FRAME_BUFFER.is_paused():
+                    was_paused = True
                     if cap is not None:
                         cap.release()
                         cap = None
@@ -302,12 +318,20 @@ class VisionWorker:
                     continue
 
                 if cap is None:
+                    reconnect_delay = 2.0
                     cap = open_capture()
 
                 ret, frame = cap.read()
 
                 if not ret or frame is None:
                     if is_stream and self.config.auto_reconnect:
+                        if self.config.enable_stream:
+                            GLOBAL_FRAME_BUFFER.set_connection_state(
+                                camera_id=self.config.camera_id,
+                                status="error",
+                                connecting=True,
+                                last_error="Stream kamera tidak dapat dibaca atau kredensial RTSP ditolak. Mencoba menghubungkan ulang...",
+                            )
                         print(f"[VisionWorker] Sambungan stream RTSP terputus. Mencoba reconnect dalam {reconnect_delay:.1f} detik...")
                         cap.release()
                         time.sleep(reconnect_delay)
@@ -320,6 +344,13 @@ class VisionWorker:
                     else:
                         print("[VisionWorker] Akhir berkas video tercapai (EOF).")
                         break
+
+                frame_h, frame_w = frame.shape[:2]
+                if frame_w > 0 and frame_h > 0 and (frame_w != width or frame_h != height or was_paused):
+                    width, height = frame_w, frame_h
+                    was_paused = False
+                    self._sync_remote_config(width, height, initial=False)
+                    self._apply_line_coords(self.config.line_coords, width, height)
 
                 reconnect_delay = 2.0
                 self.frames_processed += 1
@@ -408,6 +439,8 @@ class VisionWorker:
                         stats={
                             "status": "running",
                             "camera_id": self.config.camera_id,
+                            "connecting": False,
+                            "last_error": None,
                             "total_in": self.total_in,
                             "total_out": self.total_out,
                             "fps": round(current_fps, 1),

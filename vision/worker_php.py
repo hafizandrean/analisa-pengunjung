@@ -43,8 +43,8 @@ def fetch_camera_config_from_api(
     config_url: str,
     camera_id: str,
     api_key: str,
-    retries: int = 3,
-    retry_delay: float = 2.0,
+    retries: int = 4,
+    retry_delay: float = 1.5,
 ) -> Optional[Dict[str, Any]]:
     """Mengambil konfigurasi kamera & koordinat garis dari MySQL via GET api/cv_config.php."""
     headers = {}
@@ -58,7 +58,7 @@ def fetch_camera_config_from_api(
                 config_url,
                 params={"camera_id": camera_id},
                 headers=headers,
-                timeout=5.0,
+                timeout=8.0,
             )
             if resp.status_code == 200:
                 data = resp.json()
@@ -95,7 +95,7 @@ def main() -> int:
     default_port = int(os.environ.get("VISION_STREAM_PORT", "8080"))
 
     parser = argparse.ArgumentParser(description="Ayam Bang Jungko AI Vision Worker -> PHP Native")
-    parser.add_argument("--camera-id", type=str, default="cam-1", help="ID Kamera di database MySQL (misal: cam-1)")
+    parser.add_argument("--camera-id", type=str, default="", help="ID Kamera di database (kosong = kamera aktif pertama)")
     parser.add_argument("--video", type=str, default=None, help="Override URL RTSP stream atau index webcam (dev: file video)")
     parser.add_argument("--api", type=str, default=default_api_url, help="URL endpoint API PHP Native (events.php)")
     parser.add_argument("--config-url", type=str, default=None, help="Override URL endpoint cv_config.php")
@@ -116,6 +116,7 @@ def main() -> int:
 
     cam_data = fetch_camera_config_from_api(config_url, args.camera_id, api_key)
     cam_info = (cam_data or {}).get("camera") or {}
+    effective_camera_id = str(cam_info.get("id") or args.camera_id or "cam-default")
 
     video_source = args.video
     if not video_source and cam_data:
@@ -157,7 +158,7 @@ def main() -> int:
     print("=" * 70)
     print("Ayam Bang Jungko — AI Vision Worker & Live CCTV Streamer")
     print("=" * 70)
-    print(f"Kamera ID        : {args.camera_id} ({cam_info.get('name', 'Kamera')})")
+    print(f"Kamera ID        : {effective_camera_id} ({cam_info.get('name', 'Kamera')})")
     print(f"Config API       : {config_url}")
     print(f"Sumber Video     : {video_source_val}")
     print(f"Garis Virtual    : ({line_coords.get('x1')},{line_coords.get('y1')}) -> ({line_coords.get('x2')},{line_coords.get('y2')}) [{line_coords.get('direction_in')}]")
@@ -171,7 +172,7 @@ def main() -> int:
 
     config = VisionWorkerConfig(
         video_source=str(video_source_val),
-        camera_id=args.camera_id,
+        camera_id=effective_camera_id,
         backend_api_url=args.api,
         config_api_url=config_url,
         heartbeat_api_url=heartbeat_url,
