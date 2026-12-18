@@ -13,15 +13,15 @@ $isSqlite = ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite');
 $dateExpr = $isSqlite ? "strftime('%Y-%m-%d', event_timestamp)" : "DATE(event_timestamp)";
 $hourExpr = $isSqlite ? "CAST(strftime('%H', event_timestamp) AS INTEGER)" : "HOUR(event_timestamp)";
 
-// Total pengunjung pada tanggal terpilih
-$totStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE $dateExpr = :d");
+// Total pengunjung pada tanggal terpilih (hanya MASUK/IN agar 1 orang tidak terhitung 2x)
+$totStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE $dateExpr = :d AND direction = 'IN'");
 $totStmt->execute([':d' => $selectedDate]);
 $totalDay = (int)$totStmt->fetchColumn();
 
 // Peak Hours Query
 $peakSql = "SELECT $hourExpr as h, SUM(count_value) as cnt 
             FROM counting_events 
-            WHERE $dateExpr = :d 
+            WHERE $dateExpr = :d AND direction = 'IN'
             GROUP BY h 
             ORDER BY cnt DESC 
             LIMIT 5";
@@ -31,20 +31,20 @@ $peakRows = $peakStmt->fetchAll();
 
 // Hitung total per Shift Ayam Bang Jungko
 // Shift 1: Makan Siang (11:00 - 14:59)
-$lunchStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE $dateExpr = :d AND $hourExpr BETWEEN 11 AND 14");
+$lunchStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE $dateExpr = :d AND direction = 'IN' AND $hourExpr BETWEEN 11 AND 14");
 $lunchStmt->execute([':d' => $selectedDate]);
 $lunchCount = (int)$lunchStmt->fetchColumn();
 $lunchPct = ($totalDay > 0) ? round(($lunchCount / $totalDay) * 100, 1) : 0;
 
 // Shift 2: Sore Hari (15:00 - 17:59)
-$afternoonStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE $dateExpr = :d AND $hourExpr BETWEEN 15 AND 17");
+$afternoonStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE $dateExpr = :d AND direction = 'IN' AND $hourExpr BETWEEN 15 AND 17");
 $afternoonStmt->execute([':d' => $selectedDate]);
 $afternoonCount = (int)$afternoonStmt->fetchColumn();
 $afternoonPct = ($totalDay > 0) ? round(($afternoonCount / $totalDay) * 100, 1) : 0;
 
 // Shift 3: Makan Malam (18:00 s/d Tutup)
 $closingTime = getSetting('closing_time', '22:00');
-$dinnerStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE $dateExpr = :d AND $hourExpr >= 18");
+$dinnerStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE $dateExpr = :d AND direction = 'IN' AND $hourExpr >= 18");
 $dinnerStmt->execute([':d' => $selectedDate]);
 $dinnerCount = (int)$dinnerStmt->fetchColumn();
 $dinnerPct = ($totalDay > 0) ? round(($dinnerCount / $totalDay) * 100, 1) : 0;

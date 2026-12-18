@@ -24,8 +24,9 @@ try {
     $cameraId = isset($_GET['camera_id']) && $_GET['camera_id'] !== 'all' ? trim($_GET['camera_id']) : null;
     $today = date('Y-m-d');
     $yesterday = date('Y-m-d', strtotime('-1 day'));
-    $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
-    $fourteenDaysAgo = date('Y-m-d', strtotime('-14 days'));
+    // 7 hari terakhir = hari ini + 6 hari sebelumnya (bukan 8 hari)
+    $sevenDaysAgo = date('Y-m-d', strtotime('-6 days'));
+    $fourteenDaysAgo = date('Y-m-d', strtotime('-13 days'));
 
     $camFilter = $cameraId ? "AND camera_id = :cam" : "";
     $params = $cameraId ? [':cam' => $cameraId] : [];
@@ -39,10 +40,11 @@ try {
     $todayOutStmt->execute(array_merge([':today' => $today], $params));
     $todayOut = (int)$todayOutStmt->fetchColumn();
 
-    $totalToday = $todayIn + $todayOut;
+    // Pengunjung = orang yang MASUK (IN); OUT tidak dijumlahkan agar 1 orang tidak terhitung 2x
+    $totalToday = $todayIn;
 
     // 2. Kemarin (untuk tren)
-    $yesterdayStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE DATE(event_timestamp) = :yesterday $camFilter");
+    $yesterdayStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE DATE(event_timestamp) = :yesterday AND direction = 'IN' $camFilter");
     $yesterdayStmt->execute(array_merge([':yesterday' => $yesterday], $params));
     $yesterdayTotal = (int)$yesterdayStmt->fetchColumn();
 
@@ -52,12 +54,12 @@ try {
     }
 
     // 3. Minggu Ini (7 hari terakhir)
-    $weekStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE DATE(event_timestamp) >= :week_start $camFilter");
+    $weekStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE DATE(event_timestamp) >= :week_start AND direction = 'IN' $camFilter");
     $weekStmt->execute(array_merge([':week_start' => $sevenDaysAgo], $params));
     $totalWeek = (int)$weekStmt->fetchColumn();
 
     // Minggu Sebelumnya (hari ke-8 s/d ke-14)
-    $prevWeekStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE DATE(event_timestamp) >= :two_weeks_ago AND DATE(event_timestamp) < :week_start $camFilter");
+    $prevWeekStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE DATE(event_timestamp) >= :two_weeks_ago AND DATE(event_timestamp) < :week_start AND direction = 'IN' $camFilter");
     $prevWeekStmt->execute(array_merge([':two_weeks_ago' => $fourteenDaysAgo, ':week_start' => $sevenDaysAgo], $params));
     $lastWeekTotal = (int)$prevWeekStmt->fetchColumn();
 
@@ -75,7 +77,7 @@ try {
 
     $busiestSql = "SELECT $hourExpr as hour_val, SUM(count_value) as cnt 
                    FROM counting_events 
-                   WHERE DATE(event_timestamp) = :today $camFilter 
+                   WHERE DATE(event_timestamp) = :today AND direction = 'IN' $camFilter 
                    GROUP BY hour_val 
                    ORDER BY cnt DESC 
                    LIMIT 1";
@@ -97,7 +99,7 @@ try {
     $currentDineIn = max(0, $todayIn - $todayOut);
 
     // 6. Status worker sebenarnya (live endpoint / heartbeat terbaru)
-    $liveWorker = fetchLiveWorkerStatus(null, 800);
+    $liveWorker = fetchAllWorkersStatus(800); // gabungan semua kamera
     $workerStatus = $liveWorker['status'];
     if (!$liveWorker['reachable']) {
         try {

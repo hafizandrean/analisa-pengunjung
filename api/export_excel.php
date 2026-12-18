@@ -8,6 +8,7 @@ define('KONTIVA_APP', true);
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_login(); // semua role boleh unduh data pengunjung
+require_once __DIR__ . '/../includes/report_helpers.php';
 
 try {
     $pdo = getDBConnection();
@@ -29,16 +30,11 @@ try {
         $params[] = $cameraId;
     }
 
-    $from = $_GET['from'] ?? '';
-    $to   = $_GET['to']   ?? '';
-    if ($from && preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) {
-        $where[] = "DATE(e.event_timestamp) >= ?";
-        $params[] = $from;
-    }
-    if ($to && preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) {
-        $where[] = "DATE(e.event_timestamp) <= ?";
-        $params[] = $to;
-    }
+    // Periode laporan (selalu jelas tercantum di berkas, walau tanggal tidak dipilih)
+    $period = report_resolve_period($pdo, $_GET['from'] ?? null, $_GET['to'] ?? null);
+    $where[] = "DATE(e.event_timestamp) BETWEEN ? AND ?";
+    $params[] = $period['from'];
+    $params[] = $period['to'];
 
     if ($search) {
         $castType = ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') ? 'TEXT' : 'CHAR';
@@ -61,7 +57,7 @@ try {
     $stmt->execute($params);
     $rows = $stmt->fetchAll();
 
-    $filename = "Laporan_Pengunjung_AyamBangJungko_" . date('Ymd_His') . ".xls";
+    $filename = "Laporan_Pengunjung_" . report_filename_period($period) . ".xls";
 
     header("Content-Type: application/vnd.ms-excel; charset=utf-8");
     header("Content-Disposition: attachment; filename=\"$filename\"");
@@ -104,6 +100,14 @@ try {
     echo '<tr><td colspan="7" class="title">' . htmlspecialchars($restaurantName) . ' — LAPORAN RIWAYAT PENGUNJUNG</td></tr>';
     echo '<tr><td colspan="7" class="subtitle">Sistem CCTV Visitor Counting & Crowd Analytics &bull; Waktu Ekspor: ' . date('d F Y, H:i:s') . ' WIB</td></tr>';
     echo '<tr><td colspan="7" style="height: 10px;"></td></tr>';
+
+    // Keterangan periode & filter data
+    echo '<tr><td colspan="7" class="meta-box" style="font-size:11pt;"><strong>Periode Data:</strong> ' . htmlspecialchars($period['label']) . '</td></tr>';
+    echo '<tr>';
+    echo '<td colspan="2" class="meta-box"><strong>Kamera:</strong> ' . htmlspecialchars(report_camera_name($pdo, $cameraId)) . '</td>';
+    echo '<td colspan="2" class="meta-box"><strong>Arah:</strong> ' . htmlspecialchars(report_direction_label($direction)) . '</td>';
+    echo '<td colspan="3" class="meta-box"><strong>Kata Kunci:</strong> ' . htmlspecialchars($search ?: '-') . '</td>';
+    echo '</tr>';
 
     // Summary Box
     echo '<tr>';

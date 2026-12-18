@@ -9,7 +9,7 @@
 define('KONTIVA_APP', true);
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
-require_role(['owner', 'kasir', 'developer']);
+$authUser = require_role(['owner', 'kasir', 'developer']);
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -22,6 +22,15 @@ try {
     $pdo = getDBConnection();
     $method = $_SERVER['REQUEST_METHOD'];
 
+    // Restoran (owner/kasir) boleh menambah, menghapus & mengatur garis kamera sendiri.
+    // Mengubah alamat sumber kamera (update_source) khusus Tim IT.
+    $peekInput = ($method === 'POST') ? (json_decode((string)file_get_contents('php://input'), true) ?: []) : [];
+    if ($method === 'POST' && ($peekInput['action'] ?? '') === 'update_source' && ($authUser['role'] ?? '') !== 'developer') {
+        http_response_code(403);
+        echo json_encode(['error' => 'Alamat sumber kamera hanya dapat diubah oleh Tim IT.']);
+        exit;
+    }
+
     if ($method === 'GET') {
         $stmt = $pdo->query("SELECT * FROM cameras ORDER BY created_at ASC");
         $cameras = $stmt->fetchAll();
@@ -32,13 +41,13 @@ try {
                 'x1' => 100, 'y1' => 360, 'x2' => 1180, 'y2' => 360,
                 'direction_in' => 'down', 'offset' => 30
             ];
-            // Mask URL bila sensitif
-            if (strpos($cam['source_uri'], '@') !== false) {
-                $cam['masked_uri'] = preg_replace('/:\/\/([^:]+):([^@]+)@/', '://$1:***@', $cam['source_uri']);
-            } else {
-                $cam['masked_uri'] = $cam['source_uri'];
-            }
+            // Samarkan password RTSP/HTTP; source_uri asli TIDAK dikirim ke browser
+            // (worker Python mengambilnya lewat cv_config.php yang dilindungi API key).
+            $masked = preg_replace('#://([^:/@]+):([^/]*)@#', '://$1:***@', (string)$cam['source_uri']);
+            $cam['masked_uri'] = $masked;
+            $cam['source_uri'] = $masked;
         }
+        unset($cam);
 
         echo json_encode($cameras);
         exit;
@@ -64,7 +73,39 @@ try {
                 exit;
             }
 
-            $lineJson = is_string($lineCoords) ? $lineCoords : json_encode($lineCoords);
+            // Validasi ketat: hanya angka & arah yang dikenal yang boleh disimpan
+            // (mencegah XSS tersimpan dan crash worker karena nilai non-angka).
+            if (is_string($lineCoords)) {
+                $lineCoords = json_decode($lineCoords, true);
+            }
+            if (!is_array($lineCoords)) {
+                http_response_code(422);
+                echo json_encode(['error' => 'Format koordinat garis tidak valid']);
+                exit;
+            }
+            $clean = [];
+            foreach (['x1', 'y1', 'x2', 'y2'] as $k) {
+                if (!isset($lineCoords[$k]) || !is_numeric($lineCoords[$k])) {
+                    http_response_code(422);
+                    echo json_encode(['error' => "Koordinat {$k} wajib berupa angka"]);
+                    exit;
+                }
+                $clean[$k] = max(0, min(4096, (int)round((float)$lineCoords[$k])));
+            }
+            $dir = strtolower((string)($lineCoords['direction_in'] ?? 'down'));
+            $clean['direction_in'] = in_array($dir, ['down', 'up', 'left', 'right'], true) ? $dir : 'down';
+            if (isset($lineCoords['offset']) && is_numeric($lineCoords['offset'])) {
+                $clean['offset'] = max(5, min(200, (int)$lineCoords['offset']));
+            } else {
+                // Pertahankan offset yang sudah tersimpan bila editor tidak mengirimkannya
+                $old = $pdo->prepare("SELECT line_coords FROM cameras WHERE id = ?");
+                $old->execute([$cameraId]);
+                $oldCoords = json_decode((string)$old->fetchColumn(), true);
+                $clean['offset'] = (is_array($oldCoords) && isset($oldCoords['offset']) && is_numeric($oldCoords['offset']))
+                    ? max(5, min(200, (int)$oldCoords['offset']))
+                    : 35;
+            }
+            $lineJson = json_encode($clean);
 
             $stmt = $pdo->prepare("UPDATE cameras SET line_coords = ? WHERE id = ?");
             $stmt->execute([$lineJson, $cameraId]);
@@ -112,7 +153,8 @@ try {
             $stmt->execute([$cameraId]);
 
             // Jika kamera yang dihapus sedang aktif distreaming oleh worker, hentikan / jeda worker
-            $visionBase = getVisionBaseUrl();
+            // Multi-kamera: hentikan hanya worker milik kamera ini (port-nya sendiri)
+            $visionBase = getCameraVisionUrl((string)$cameraId);
             $liveStatus = fetchLiveWorkerStatus($visionBase, 1000);
             if ($liveStatus['reachable'] && ($liveStatus['camera_id'] === $cameraId || $liveStatus['camera_id'] === '')) {
                 $endpoint = (!isProductionEnv() && getenv('VISION_ALLOW_LOCAL_EXEC') !== '0') ? '/shutdown' : '/pause';
@@ -123,7 +165,39 @@ try {
                 curl_close($ch);
             }
 
+            releaseCameraVisionPort((string)$cameraId);
+
             echo json_encode(['success' => true, 'message' => 'Kamera berhasil dihapus']);
+            exit;
+        }
+
+        if ($action === 'update_source') {
+            $cameraId = trim((string)($input['camera_id'] ?? ''));
+            $sourceUri = trim((string)($input['source_uri'] ?? ''));
+            // "***" = pakai sandi lama (sandi tidak pernah dikirim ke browser)
+            if ($cameraId !== '' && str_contains($sourceUri, ':***@')) {
+                $oldStmt = $pdo->prepare("SELECT source_uri FROM cameras WHERE id = ?");
+                $oldStmt->execute([$cameraId]);
+                $oldUri = (string)($oldStmt->fetchColumn() ?: '');
+                if (preg_match('#://[^:/@]*:([^/]*)@#', $oldUri, $pm)) {
+                    $sourceUri = str_replace(':***@', ':' . $pm[1] . '@', $sourceUri);
+                }
+            }
+            if ($cameraId === '' || $sourceUri === '' || strlen($sourceUri) > 500 || str_contains($sourceUri, ':***@')
+                || !preg_match('#^(rtsp|rtsps|http|https)://#i', $sourceUri) || !parse_url($sourceUri, PHP_URL_HOST)
+                || preg_match('/[\s<>"\']/', $sourceUri)) {
+                http_response_code(422);
+                echo json_encode(['error' => 'Alamat kamera tidak valid. Contoh: rtsp://user:sandi@resto:35554/stream2']);
+                exit;
+            }
+            $stmt = $pdo->prepare("UPDATE cameras SET source_uri = ? WHERE id = ?");
+            $stmt->execute([$sourceUri, $cameraId]);
+            if ($stmt->rowCount() === 0 && !$pdo->query("SELECT 1 FROM cameras WHERE id = " . $pdo->quote($cameraId))->fetchColumn()) {
+                http_response_code(404);
+                echo json_encode(['error' => 'Kamera tidak ditemukan']);
+                exit;
+            }
+            echo json_encode(['success' => true, 'message' => 'Alamat kamera diperbarui. Worker menyambung ulang dalam ±1 menit.']);
             exit;
         }
 

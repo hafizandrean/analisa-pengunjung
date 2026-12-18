@@ -67,11 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         } catch(Exception $e) {}
 
                         // Redirect sesuai role
-                        $redirect = $_GET['redirect'] ?? ($selectedRole === 'developer' ? 'system.php' : 'index.php');
-                        // Sanitasi redirect
-                        if (!preg_match('/^[a-zA-Z0-9_\-\.\/]+\.php$/', $redirect)) {
-                            $redirect = ($selectedRole === 'developer') ? 'system.php' : 'index.php';
-                        }
+                        $redirect = safe_redirect_target($_GET['redirect'] ?? null, ($selectedRole === 'developer' ? 'system.php' : 'index.php'));
                         header('Location: ' . $redirect);
                         exit;
                     }

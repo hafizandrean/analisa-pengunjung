@@ -12,6 +12,7 @@
 define('KONTIVA_APP', true);
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
+// Restoran (owner/kasir) & Tim IT boleh menambah kamera sendiri
 require_role(['owner', 'kasir', 'developer']);
 
 header('Content-Type: application/json; charset=utf-8');
@@ -250,6 +251,14 @@ if ($method === 'POST') {
     if ($action === 'test') {
         $sourceType = $input['source_type'] ?? 'RTSP';
         $uri = trim($input['source_uri'] ?? '');
+        // Host khusus "resto" = IP publik restoran (lihat includes/resto_link.php)
+        if (resto_uri_uses_token($uri)) {
+            if (resto_current_host() === '') {
+                echo json_encode(['success' => false, 'error' => 'IP restoran belum diketahui. Buka menu Koneksi Kamera untuk mengaturnya.']);
+                exit;
+            }
+            $uri = resto_resolve_uri($uri);
+        }
 
         if ($uri === '' || $uri === null) {
             echo json_encode(['success' => false, 'error' => 'Alamat kamera tidak boleh kosong']);
@@ -429,6 +438,16 @@ if ($method === 'POST') {
 
     // 2. PINDAI CCTV DI JARINGAN LOKAL (Auto-Discovery ala Tuya / Bardi / SADP)
     do_scan:
+    if ($action === 'scan' && visionProxyEnabled()) {
+        // Di server online, server tidak berada di Wi-Fi restoran: pindai jaringan tidak bermakna.
+        echo json_encode([
+            'success' => true,
+            'cameras' => [],
+            'server_mode' => true,
+            'message' => 'Server online tidak berada di Wi-Fi restoran. Untuk kamera Tapo, gunakan "Hubungkan lewat Akun Tapo".',
+        ]);
+        exit;
+    }
     if ($action === 'scan') {
         // Ambil IP lokal komputer
         $localIp = getHostByName(getHostName());
@@ -478,10 +497,11 @@ if ($method === 'POST') {
             }
         }
 
-        // Tambahkan IP bawaan pabrik CCTV populer di setiap subnet lokal aktif
-        $commonCctvOctets = [64, 100, 108, 120, 200]; // 64=Hikvision default, 108=Dahua default
+        // Pindai SELURUH IP (1-254) di setiap subnet lokal aktif. Tabel ARP hanya berisi perangkat
+        // yang baru berkomunikasi dengan komputer ini, sehingga kamera dengan IP baru (DHCP) sering terlewat.
+        // Probe berjalan paralel (curl_multi), ±1-2 detik untuk beberapa subnet /24.
         foreach (array_keys($activeSubnets) as $subnet) {
-            foreach ($commonCctvOctets as $oct) {
+            for ($oct = 1; $oct <= 254; $oct++) {
                 $candidates["{$subnet}.{$oct}"] = true;
             }
         }
@@ -501,8 +521,8 @@ if ($method === 'POST') {
                 foreach ($portsToProbe as $port) {
                     $ch = curl_init("http://{$targetIp}:{$port}/");
                     curl_setopt($ch, CURLOPT_CONNECT_ONLY, true);
-                    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT_MS, 350);
-                    curl_setopt($ch, CURLOPT_TIMEOUT_MS, 450);
+                    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT_MS, 700); // kamera Wi-Fi (mode hemat daya) kadang lambat membalas
+                    curl_setopt($ch, CURLOPT_TIMEOUT_MS, 800);
                     curl_multi_add_handle($mh, $ch);
                     $handles[spl_object_id($ch)] = [$targetIp, $port, $ch];
                 }

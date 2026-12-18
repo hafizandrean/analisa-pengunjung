@@ -17,8 +17,9 @@ $cameras = $pdo->query("SELECT id, name, location FROM cameras WHERE is_active =
 // 1. Data Ringkasan Hari Ini
 $today = date('Y-m-d');
 $yesterday = date('Y-m-d', strtotime('-1 day'));
-$sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
-$fourteenDaysAgo = date('Y-m-d', strtotime('-14 days'));
+// 7 hari terakhir = hari ini + 6 hari sebelumnya (bukan 8 hari)
+$sevenDaysAgo = date('Y-m-d', strtotime('-6 days'));
+$fourteenDaysAgo = date('Y-m-d', strtotime('-13 days'));
 
 // Hari Ini
 $inStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE DATE(event_timestamp) = :d AND direction = 'IN' $camFilter");
@@ -28,21 +29,22 @@ $todayIn = (int)$inStmt->fetchColumn();
 $outStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE DATE(event_timestamp) = :d AND direction = 'OUT' $camFilter");
 $outStmt->execute(array_merge([':d' => $today], $params));
 $todayOut = (int)$outStmt->fetchColumn();
-$totalToday = $todayIn + $todayOut;
+// Pengunjung = orang yang MASUK (IN). OUT adalah orang yang sama saat pulang, jadi tidak dijumlahkan.
+$totalToday = $todayIn;
 
 // Kemarin
-$yestStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE DATE(event_timestamp) = :d $camFilter");
+$yestStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE DATE(event_timestamp) = :d AND direction = 'IN' $camFilter");
 $yestStmt->execute(array_merge([':d' => $yesterday], $params));
 $yesterdayTotal = (int)$yestStmt->fetchColumn();
 $trendToday = $yesterdayTotal > 0 ? round((($totalToday - $yesterdayTotal) / $yesterdayTotal) * 100, 1) : 0;
 
 // Minggu Ini (7 hari)
-$weekStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE DATE(event_timestamp) >= :w $camFilter");
+$weekStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE DATE(event_timestamp) >= :w AND direction = 'IN' $camFilter");
 $weekStmt->execute(array_merge([':w' => $sevenDaysAgo], $params));
 $totalWeek = (int)$weekStmt->fetchColumn();
 
 // Minggu Lalu
-$lastWeekStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE DATE(event_timestamp) >= :w1 AND DATE(event_timestamp) < :w2 $camFilter");
+$lastWeekStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE DATE(event_timestamp) >= :w1 AND DATE(event_timestamp) < :w2 AND direction = 'IN' $camFilter");
 $lastWeekStmt->execute(array_merge([':w1' => $fourteenDaysAgo, ':w2' => $sevenDaysAgo], $params));
 $lastWeekTotal = (int)$lastWeekStmt->fetchColumn();
 $trendWeek = $lastWeekTotal > 0 ? round((($totalWeek - $lastWeekTotal) / $lastWeekTotal) * 100, 1) : 0;
@@ -52,14 +54,14 @@ $averageDaily = $totalWeek > 0 ? round($totalWeek / 7.0, 1) : 0;
 // Jam Tersibuk
 $isSqlite = ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite');
 $hourExpr = $isSqlite ? "CAST(strftime('%H', event_timestamp) AS INTEGER)" : "HOUR(event_timestamp)";
-$busiestStmt = $pdo->prepare("SELECT $hourExpr as h, SUM(count_value) as cnt FROM counting_events WHERE DATE(event_timestamp) = :d $camFilter GROUP BY h ORDER BY cnt DESC LIMIT 1");
+$busiestStmt = $pdo->prepare("SELECT $hourExpr as h, SUM(count_value) as cnt FROM counting_events WHERE DATE(event_timestamp) = :d AND direction = 'IN' $camFilter GROUP BY h ORDER BY cnt DESC LIMIT 1");
 $busiestStmt->execute(array_merge([':d' => $today], $params));
 $busiestRow = $busiestStmt->fetch();
 $busiestHour = ($busiestRow && isset($busiestRow['h'])) ? sprintf("%02d:00 - %02d:00", $busiestRow['h'], $busiestRow['h'] + 1) : "Belum Ada Data";
 $busiestCount = ($busiestRow && isset($busiestRow['cnt'])) ? (int)$busiestRow['cnt'] : 0;
 
 // 8 Event Terakhir
-$recentStmt = $pdo->prepare("SELECT e.*, c.name as camera_name FROM counting_events e LEFT JOIN cameras c ON e.camera_id = c.id $camFilter ORDER BY e.event_timestamp DESC LIMIT 8");
+$recentStmt = $pdo->prepare("SELECT e.*, c.name as camera_name FROM counting_events e LEFT JOIN cameras c ON e.camera_id = c.id " . ($camFilter ? "WHERE e.camera_id = :cam" : "") . " ORDER BY e.event_timestamp DESC LIMIT 8");
 $recentStmt->execute($params);
 $recentEvents = $recentStmt->fetchAll();
 
@@ -307,7 +309,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     // 2. Tren tujuh hari
     try {
         const dailyData = await (await fetch(`api/analytics.php?type=daily&days=7`)).json();
-        const dTotals = dailyData.map(d => d.total);
+        const dTotals = dailyData.map(d => d.count_in);
         if (!dTotals.reduce((a, b) => a + Number(b), 0)) {
             showEmpty('dailyCanvasWrap', 'dailyEmpty');
         } else {
@@ -334,25 +336,33 @@ document.addEventListener('DOMContentLoaded', async function () {
     const SELECTED_CAM = <?= json_encode($selectedCamera) ?>;
     async function checkDashStream() {
         try {
-            const data = await (await fetch('api/stream_control.php', { cache: 'no-store' })).json();
+            const qs = SELECTED_CAM !== 'all' ? ('?camera_id=' + encodeURIComponent(SELECTED_CAM)) : '';
+            const data = await (await fetch('api/stream_control.php' + qs, { cache: 'no-store' })).json();
             const img = document.getElementById('dashLiveStream');
             const fallback = document.getElementById('dashLiveFallback');
             const status = document.getElementById('dashCamStatus');
             const label = document.getElementById('dashCamStatusText');
             const feedBase = data.feed_url || (VISION_BASE_URL + '/video_feed');
-            const statsCamId = data.stats ? data.stats.camera_id : null;
+            const statsCamId = data.camera_id || (data.stats ? data.stats.camera_id : null);
             const matchesSelected = (SELECTED_CAM === 'all' || !statsCamId || statsCamId === SELECTED_CAM);
             if (data.running && matchesSelected) {
-                if (img.classList.contains('hidden')) {
+                // Ganti sumber video bila kamera yang ditampilkan berubah
+                if (img.dataset.feed !== feedBase) {
+                    img.dataset.feed = feedBase;
                     img.src = feedBase + '?' + Date.now();
+                }
+                if (img.classList.contains('hidden')) {
                     img.classList.remove('hidden');
                 }
                 fallback.classList.add('hidden');
                 status.className = 'k-status k-status--on';
-                label.textContent = 'Online';
+                label.textContent = (SELECTED_CAM === 'all' && data.total > 1)
+                    ? `Online · ${data.running_count}/${data.total} kamera`
+                    : 'Online';
             } else {
                 img.classList.add('hidden');
                 if (img.getAttribute('src')) img.src = '';
+                img.dataset.feed = '';
                 fallback.classList.remove('hidden');
                 status.className = 'k-status k-status--off';
                 label.textContent = data.connecting && matchesSelected ? 'Menghubungkan' : 'Standby';

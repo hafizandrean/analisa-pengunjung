@@ -96,3 +96,31 @@ def test_vertical_line_crossing_left_and_right():
     line_right = VirtualCountingLine(pt1=(300, 50), pt2=(300, 400), direction_in="right", offset=20)
     assert line_right.evaluate_crossing(track_id=12, curr_centroid=(320, 200), prev_centroid=(280, 200), current_frame=1) == "IN"
     assert line_right.evaluate_crossing(track_id=13, curr_centroid=(280, 200), prev_centroid=(320, 200), current_frame=1) == "OUT"
+
+
+def test_jitter_on_line_counted_once():
+    # Orang berdiri tepat di garis pintu, centroid goyang +-5px selama 300 frame
+    line = VirtualCountingLine(pt1=(100, 360), pt2=(1180, 360), direction_in="down", offset=35, cooldown_frames=30)
+    events = []
+    prev = (600, 355)
+    for f in range(1, 300):
+        cur = (600, 365 if f % 2 else 355)
+        d = line.evaluate_crossing(track_id=1, curr_centroid=cur, prev_centroid=prev, current_frame=f)
+        prev = cur
+        if d:
+            events.append(d)
+    assert events == ["IN"]
+
+
+def test_real_in_then_out_counted_both():
+    line = VirtualCountingLine(pt1=(100, 360), pt2=(1180, 360), direction_in="down", offset=35, cooldown_frames=30)
+    path_in = [(600, y) for y in range(300, 451, 10)]      # masuk sampai jauh di dalam
+    path_out = [(600, y) for y in range(450, 299, -10)]    # kemudian keluar lagi
+    events = []
+    prev = path_in[0]
+    for f, cur in enumerate(path_in[1:] + path_out[1:], start=1):
+        d = line.evaluate_crossing(track_id=7, curr_centroid=cur, prev_centroid=prev, current_frame=f * 5)
+        prev = cur
+        if d:
+            events.append(d)
+    assert events == ["IN", "OUT"]

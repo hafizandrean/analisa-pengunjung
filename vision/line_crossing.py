@@ -74,23 +74,39 @@ class VirtualCountingLine:
         cx, cy = curr_centroid
         px, py = prev_centroid
 
+        # Hitung sisi garis untuk posisi sebelumnya dan saat ini
+        prev_side = self._cross_product_side(px, py)
+        curr_side = self._cross_product_side(cx, cy)
+
+        # Hysteresis: setelah sebuah track dihitung, ia baru "siap" dihitung lagi (arah sebaliknya)
+        # bila centroid-nya sudah benar-benar menjauh > offset dari garis di sisi yang ia masuki.
+        # Mencegah orang yang berdiri/goyang tepat di garis pintu tercatat IN/OUT berulang-ulang.
+        existing = self.track_states.get(track_id)
+        if existing is not None and existing["counted_dir"] is not None and not existing["armed"]:
+            dist = abs(curr_side) / self.line_length if self.line_length > 0 else 0.0
+            curr_sign = 1 if curr_side > 0 else (-1 if curr_side < 0 else 0)
+            if curr_sign == existing["counted_side"] and dist > self.offset:
+                existing["armed"] = True
+
         # Jika objek tidak berada di sekitar bentang garis, lewati
         if not self._is_near_line_segment(cx, cy) and not self._is_near_line_segment(px, py):
             return None
-
-        # Hitung sisi garis untuk posisi sebelumnya dan saat ini
-        prev_side = self._cross_product_side(px, py)
-        curr_side = self._cross_product_side(cx, py_curr := cy)
 
         # Inisialisasi state jika track baru terlihat
         if track_id not in self.track_states:
             self.track_states[track_id] = {
                 "counted_dir": None,
                 "counted_at_frame": -999,
-                "initial_side": 1 if prev_side >= 0 else -1
+                "initial_side": 1 if prev_side >= 0 else -1,
+                "counted_side": 0,
+                "armed": True,
             }
 
         state = self.track_states[track_id]
+
+        # Track yang sudah dihitung tetapi belum menjauh dari garis tidak boleh dihitung lagi
+        if state["counted_dir"] is not None and not state["armed"]:
+            return None
 
         # Pencegahan double counting berbasis cooldown frame
         if current_frame - state["counted_at_frame"] < self.cooldown_frames:
@@ -157,6 +173,10 @@ class VirtualCountingLine:
         # Catat peristiwa sukses dihitung
         state["counted_dir"] = direction
         state["counted_at_frame"] = current_frame
+        # Sisi tujuan; jika centroid tepat di atas garis, pakai kebalikan sisi asal
+        ref_side = curr_side if curr_side != 0 else -prev_side
+        state["counted_side"] = 1 if ref_side > 0 else -1
+        state["armed"] = False
 
         return direction
 

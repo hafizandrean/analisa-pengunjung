@@ -16,6 +16,9 @@
 
 defined('KONTIVA_APP') or die('Akses langsung tidak diizinkan.');
 
+require_once __DIR__ . '/resto_link.php';
+require_once __DIR__ . '/tapo_cloud.php';
+
 // Session hardening — harus dipanggil SEBELUM session_start()
 function kontiva_session_start(): void {
     if (session_status() === PHP_SESSION_ACTIVE) return;
@@ -85,6 +88,9 @@ function require_login(): array {
         header('Location: /login.php?redirect=' . $redirect);
         exit;
     }
+
+    // Server: catat IP publik pengguna (iPad kasir di Wi-Fi restoran) untuk menemukan kamera restoran
+    resto_note_client_ip();
 
     return $_SESSION['user'];
 }
@@ -211,6 +217,18 @@ function record_login_attempt(string $username, string $ip, bool $success): void
     } catch (Exception $e) {
         error_log('[KONTIVA] record_login_attempt error: ' . $e->getMessage());
     }
+}
+
+// ---- Helper: validasi tujuan redirect setelah login (cegah open redirect) ----
+// Hanya path lokal seperti "index.php", "/cameras.php" atau "/cameras.php?id=cam-1".
+// Menolak "//domain.com/x.php", "https://...", backslash, dan path traversal.
+function safe_redirect_target(?string $target, string $fallback): string {
+    $target = (string)$target;
+    if ($target === '' || strlen($target) > 300) return $fallback;
+    if (!preg_match('#^/?[A-Za-z0-9_\-]+(?:/[A-Za-z0-9_\-]+)*\.php(?:\?[A-Za-z0-9_\-=&%.]*)?$#', $target)) {
+        return $fallback;
+    }
+    return $target;
 }
 
 // ---- Helper: dapatkan IP klien ----

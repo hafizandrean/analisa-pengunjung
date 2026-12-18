@@ -151,7 +151,7 @@ try {
         $targetDate = isset($_GET['date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['date']) ? $_GET['date'] : date('Y-m-d');
 
         // Total hari tersebut
-        $totalStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE $dateExpr = :target_date");
+        $totalStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE $dateExpr = :target_date AND direction = 'IN'");
         $totalStmt->execute([':target_date' => $targetDate]);
         $totalDay = max(1, (int)$totalStmt->fetchColumn());
 
@@ -159,7 +159,7 @@ try {
                     $hourExpr as hour_val,
                     SUM(count_value) as cnt
                 FROM counting_events 
-                WHERE $dateExpr = :target_date
+                WHERE $dateExpr = :target_date AND direction = 'IN'
                 GROUP BY hour_val 
                 ORDER BY cnt DESC 
                 LIMIT 5";
@@ -175,7 +175,11 @@ try {
             $cnt = (int)$r['cnt'];
             $pct = round(($cnt / $totalDay) * 100, 1);
 
-            $label = ($h >= 11 && $h <= 14) ? "Makan Siang" : (($h >= 17 && $h <= 20) ? "Makan Malam" : "Sore Hari");
+            if ($h >= 11 && $h <= 14)      $label = "Makan Siang";
+            elseif ($h >= 15 && $h <= 16)  $label = "Sore Hari";
+            elseif ($h >= 17 && $h <= 20)  $label = "Makan Malam";
+            elseif ($h >= 21 || $h < 4)    $label = "Malam Hari";
+            else                           $label = "Pagi Hari";
             $occupancy = ($pct >= 20.0) ? "PADAT" : (($pct >= 10.0) ? "SEDANG" : "LENGANG");
 
             $peakItems[] = [
@@ -198,11 +202,11 @@ try {
             $currD = date('Y-m-d', strtotime("$today -" . (6 - $i) . " days"));
             $prevD = date('Y-m-d', strtotime("$currD -7 days"));
 
-            $currStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE $dateExpr = :d");
+            $currStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE $dateExpr = :d AND direction = 'IN'");
             $currStmt->execute([':d' => $currD]);
             $currCnt = (int)$currStmt->fetchColumn();
 
-            $prevStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE $dateExpr = :d");
+            $prevStmt = $pdo->prepare("SELECT COALESCE(SUM(count_value), 0) FROM counting_events WHERE $dateExpr = :d AND direction = 'IN'");
             $prevStmt->execute([':d' => $prevD]);
             $prevCnt = (int)$prevStmt->fetchColumn();
 

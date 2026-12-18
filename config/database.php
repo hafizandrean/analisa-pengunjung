@@ -70,7 +70,15 @@ function getDBConnection(): PDO {
             $pdo->exec("SET NAMES utf8mb4");
             return $pdo;
         } catch (PDOException $e) {
-            error_log("Koneksi MySQL gagal (" . $e->getMessage() . "), beralih ke SQLite.");
+            // Jangan diam-diam beralih ke SQLite: data akan tampak "hilang" dan akun bisa berbeda.
+            // Fallback hanya bila diizinkan eksplisit lewat DB_ALLOW_SQLITE_FALLBACK=1 (bukan produksi).
+            error_log("[KONTIVA] Koneksi MySQL gagal: " . $e->getMessage());
+            $allowFallback = getenv('DB_ALLOW_SQLITE_FALLBACK') === '1' && !isProductionEnv();
+            if (!$allowFallback) {
+                $pdo = null;
+                throw new RuntimeException('Koneksi database MySQL gagal. Pastikan MySQL (Laragon) menyala dan konfigurasi DB_* di .env benar.');
+            }
+            error_log("[KONTIVA] DB_ALLOW_SQLITE_FALLBACK=1: beralih ke SQLite.");
             $driver = 'sqlite';
         }
     }
@@ -190,7 +198,14 @@ function initializeSQLiteDatabase(PDO $pdo): void {
 }
 
 function seedSQLiteMasterData(PDO $pdo): void {
-    $hash = password_hash('admin123', PASSWORD_BCRYPT);
+    // Tidak ada password bawaan yang bisa ditebak: pakai SQLITE_ADMIN_PASSWORD dari .env,
+    // atau buat password acak yang dicatat sekali ke error log PHP.
+    $initialPass = (string)(getenv('SQLITE_ADMIN_PASSWORD') ?: '');
+    if ($initialPass === '') {
+        $initialPass = bin2hex(random_bytes(8));
+        error_log("[KONTIVA] Database SQLite baru dibuat. Login Tim IT: admin / {$initialPass} (segera ganti password).");
+    }
+    $hash = password_hash($initialPass, PASSWORD_BCRYPT);
     $pdo->prepare("INSERT OR IGNORE INTO users (id, email, username, password_hash, full_name, nama_lengkap, role)
         VALUES (?, ?, ?, ?, ?, ?, ?)")
         ->execute(['usr-001', 'admin@ayambangjungko.com', 'admin', $hash, 'Admin Developer', 'Admin Developer', 'developer']);
@@ -384,6 +399,174 @@ function fetchLiveWorkerStatus(?string $visionBaseUrl = null, int $timeoutMs = 1
         'stats'     => null,
         'error'     => $err ?: ($code > 0 ? "HTTP {$code}" : 'Tidak terjangkau'),
     ];
+}
+
+// ---- Multi-kamera: setiap kamera punya worker & port streaming sendiri ----
+// Port disimpan di app_settings dengan kunci "vision_port_<camera_id>" agar tetap stabil
+// walau kamera lain dihapus/ditambah (tanpa perlu mengubah skema tabel cameras).
+
+/** Apakah VISION_BASE_URL bisa dipecah per port (lokal / punya port eksplisit)? */
+function visionSupportsPerCameraPorts(): bool {
+    $base = getVisionBaseUrl();
+    $host = strtolower((string)(parse_url($base, PHP_URL_HOST) ?? ''));
+    $isLocal = in_array($host, ['127.0.0.1', 'localhost', '::1'], true);
+    return $isLocal || parse_url($base, PHP_URL_PORT) !== null;
+}
+
+function visionUrlWithPort(int $port): string {
+    $base = getVisionBaseUrl();
+    $p = parse_url($base);
+    $scheme = $p['scheme'] ?? 'http';
+    $host = $p['host'] ?? '127.0.0.1';
+    if (str_contains($host, ':')) $host = "[{$host}]"; // IPv6
+    $path = rtrim($p['path'] ?? '', '/');
+    return "{$scheme}://{$host}:{$port}{$path}";
+}
+
+/** Port streaming worker untuk kamera tertentu (dialokasikan sekali lalu disimpan). */
+function getCameraVisionPort(string $cameraId): int {
+    $basePort = (int)(parse_url(getVisionBaseUrl(), PHP_URL_PORT) ?: 8080);
+    if ($cameraId === '' || !visionSupportsPerCameraPorts()) return $basePort;
+
+    $all = getAllSettings();
+    $key = 'vision_port_' . $cameraId;
+    if (!empty($all[$key]) && (int)$all[$key] > 0) {
+        return (int)$all[$key];
+    }
+
+    // Port yang sudah dipakai kamera lain
+    $used = [];
+    foreach ($all as $k => $v) {
+        if (str_starts_with((string)$k, 'vision_port_') && (int)$v > 0) {
+            $used[(int)$v] = true;
+        }
+    }
+    // Jangan bentrok dengan port web PHP (mis. 127.0.0.1:8000)
+    $webPort = (int)($_SERVER['SERVER_PORT'] ?? 0);
+    $port = $basePort;
+    while (isset($used[$port]) || $port === $webPort || $port === 8000) {
+        $port++;
+    }
+    saveSetting($key, (string)$port);
+    return $port;
+}
+
+/** Base URL worker (tanpa slash akhir) untuk kamera tertentu. */
+function getCameraVisionUrl(string $cameraId): string {
+    if ($cameraId === '' || !visionSupportsPerCameraPorts()) return getVisionBaseUrl();
+    return visionUrlWithPort(getCameraVisionPort($cameraId));
+}
+
+/** Worker berjalan di server & diakses browser lewat api/vision_proxy.php (VISION_PROXY=1). */
+function visionProxyEnabled(): bool {
+    return getenv('VISION_PROXY') === '1';
+}
+
+/**
+ * URL worker yang dipakai BROWSER. Di server (VISION_PROXY=1) worker hanya mendengar di
+ * 127.0.0.1, jadi browser diarahkan ke proxy yang wajib login. Di laptop: URL worker langsung.
+ */
+function getCameraVisionPublicUrl(string $cameraId): string {
+    if (visionProxyEnabled() && $cameraId !== '') {
+        return 'api/vision_proxy.php/' . rawurlencode($cameraId);
+    }
+    return getCameraVisionUrl($cameraId);
+}
+
+/** Hapus alokasi port saat kamera dihapus. */
+function releaseCameraVisionPort(string $cameraId): void {
+    try {
+        $pdo = getDBConnection();
+        $pdo->prepare("DELETE FROM app_settings WHERE setting_key = ?")->execute(['vision_port_' . $cameraId]);
+        getAllSettings(true);
+    } catch (Exception $e) {
+        error_log('[KONTIVA] releaseCameraVisionPort: ' . $e->getMessage());
+    }
+}
+
+/**
+ * Status semua worker kamera sekaligus (paralel via curl_multi).
+ * Mengembalikan ringkasan gabungan (bentuk sama dengan fetchLiveWorkerStatus)
+ * + 'workers' => [camera_id => status] + 'running_count' / 'total'.
+ */
+function fetchAllWorkersStatus(int $timeoutMs = 800): array {
+    $cams = [];
+    try {
+        $cams = getDBConnection()->query("SELECT id, name FROM cameras ORDER BY created_at ASC")->fetchAll();
+    } catch (Exception $e) {}
+
+    $offline = static fn(?string $err = null) => [
+        'reachable' => false, 'running' => false, 'paused' => false, 'status' => 'OFFLINE',
+        'fps' => 0.0, 'camera_id' => null, 'stats' => null, 'error' => $err ?? 'Tidak terjangkau',
+    ];
+
+    $urls = [];
+    foreach ($cams as $c) {
+        $urls[(string)$c['id']] = getCameraVisionUrl((string)$c['id']);
+    }
+
+    $workers = [];
+    if ($urls) {
+        $mh = curl_multi_init();
+        $handles = [];
+        foreach ($urls as $camId => $base) {
+            $host = strtolower((string)(parse_url($base, PHP_URL_HOST) ?? ''));
+            $isLocal = in_array($host, ['127.0.0.1', 'localhost', '::1'], true);
+            $ch = curl_init("{$base}/status");
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT_MS, $isLocal ? min(250, $timeoutMs) : $timeoutMs);
+            curl_setopt($ch, CURLOPT_TIMEOUT_MS, $isLocal ? min(600, $timeoutMs) : $timeoutMs);
+            curl_multi_add_handle($mh, $ch);
+            $handles[$camId] = $ch;
+        }
+        do {
+            $mrc = curl_multi_exec($mh, $active);
+            if ($active) curl_multi_select($mh, 0.05);
+        } while ($active && $mrc === CURLM_OK);
+
+        foreach ($handles as $camId => $ch) {
+            $resp = curl_multi_getcontent($ch);
+            $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $json = ($code === 200 && $resp) ? json_decode($resp, true) : null;
+            // Worker di port ini harus benar-benar milik kamera ini
+            if (is_array($json) && (($json['camera_id'] ?? '') === '' || $json['camera_id'] === $camId)) {
+                $isActive = !empty($json['is_active']);
+                $paused = !empty($json['paused']);
+                $workers[$camId] = [
+                    'reachable' => true,
+                    'running'   => $isActive,
+                    'paused'    => $paused,
+                    'status'    => $isActive ? 'ONLINE' : ($paused ? 'PAUSED' : 'STANDBY'),
+                    'fps'       => (float)($json['fps'] ?? 0.0),
+                    'camera_id' => $camId,
+                    'stats'     => $json,
+                    'error'     => null,
+                    'url'       => $urls[$camId],
+                ];
+            } else {
+                $workers[$camId] = $offline() + ['url' => $urls[$camId]];
+                $workers[$camId]['camera_id'] = $camId;
+            }
+            curl_multi_remove_handle($mh, $ch);
+            curl_close($ch);
+        }
+        curl_multi_close($mh);
+    }
+
+    $running = array_filter($workers, static fn($w) => $w['running']);
+    $reachable = array_filter($workers, static fn($w) => $w['reachable']);
+    $first = $running ? reset($running) : ($reachable ? reset($reachable) : null);
+
+    $summary = $first ?? $offline();
+    $summary['running']       = (bool)$running;
+    $summary['reachable']     = (bool)$reachable;
+    $summary['paused']        = $reachable && !$running && (bool)array_filter($reachable, static fn($w) => $w['paused']);
+    $summary['status']        = $running ? 'ONLINE' : ($summary['paused'] ? 'PAUSED' : ($reachable ? 'STANDBY' : 'OFFLINE'));
+    $summary['fps']           = $running ? round(array_sum(array_column($running, 'fps')) / count($running), 1) : 0.0;
+    $summary['running_count'] = count($running);
+    $summary['total']         = count($workers);
+    $summary['workers']       = $workers;
+    return $summary;
 }
 
 // ---- Timezone global dari settings (after DB ready) ----

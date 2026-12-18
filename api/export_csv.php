@@ -8,6 +8,7 @@ define('KONTIVA_APP', true);
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_login(); // semua role boleh unduh data pengunjung
+require_once __DIR__ . '/../includes/report_helpers.php';
 
 try {
     $pdo = getDBConnection();
@@ -30,16 +31,11 @@ try {
         $params[] = $cameraId;
     }
 
-    $from = $_GET['from'] ?? '';
-    $to   = $_GET['to']   ?? '';
-    if ($from && preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) {
-        $where[] = "DATE(e.event_timestamp) >= ?";
-        $params[] = $from;
-    }
-    if ($to && preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) {
-        $where[] = "DATE(e.event_timestamp) <= ?";
-        $params[] = $to;
-    }
+    // Periode laporan (selalu tercantum di berkas, walau tanggal tidak dipilih)
+    $period = report_resolve_period($pdo, $_GET['from'] ?? null, $_GET['to'] ?? null);
+    $where[] = "DATE(e.event_timestamp) BETWEEN ? AND ?";
+    $params[] = $period['from'];
+    $params[] = $period['to'];
 
     if ($search) {
         $castType = ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') ? 'TEXT' : 'CHAR';
@@ -62,7 +58,7 @@ try {
     $stmt->execute($params);
     $rows = $stmt->fetchAll();
 
-    $filename = "riwayat_pengunjung_" . date('Ymd_His') . ".csv";
+    $filename = "riwayat_pengunjung_" . report_filename_period($period) . ".csv";
 
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $filename . '"');
@@ -73,13 +69,24 @@ try {
     // Output BOM untuk kompatibilitas Excel Windows
     fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
 
+    // Keterangan periode & filter di bagian atas berkas
+    $restaurantName = getSetting('restaurant_name', 'Ayam Bang Jungko');
+    fputcsv($output, ['Laporan Riwayat Pengunjung - ' . $restaurantName], ',', '"', '');
+    fputcsv($output, ['Periode Data', $period['label']], ',', '"', '');
+    fputcsv($output, ['Kamera', report_csv_safe(report_camera_name($pdo, $cameraId))], ',', '"', '');
+    fputcsv($output, ['Arah', report_direction_label($direction)], ',', '"', '');
+    if ($search) fputcsv($output, ['Kata Kunci', report_csv_safe($search)], ',', '"', '');
+    fputcsv($output, ['Jumlah Data', count($rows) . ' penyeberangan'], ',', '"', '');
+    fputcsv($output, ['Diekspor', date('d/m/Y H:i') . ' WIB'], ',', '"', '');
+    fputcsv($output, [], ',', '"', '');
+
     // Header baris CSV
     fputcsv($output, ['Waktu Kunjungan (WIB)', 'Nama CCTV / Lokasi', 'Arah (IN/OUT)', 'Jumlah', 'ID Tamu', 'Akurasi AI', 'Mode Sumber'], ',', '"', '');
 
     foreach ($rows as $row) {
         fputcsv($output, [
             $row['event_timestamp'],
-            $row['camera_name'] ?: 'Kamera CCTV',
+            report_csv_safe($row['camera_name'] ?: 'Kamera CCTV'),
             $row['direction'],
             $row['count_value'],
             $row['track_id'],

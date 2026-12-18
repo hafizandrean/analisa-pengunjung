@@ -22,12 +22,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     require_login();
 } else {
-    require_role(['owner', 'kasir', 'developer']);
+    $streamAuthUser = require_role(['owner', 'kasir', 'developer']);
 }
 
-$visionBaseUrl = getVisionBaseUrl();
-$statusUrl = "{$visionBaseUrl}/status";
-$feedUrl = "{$visionBaseUrl}/video_feed";
+// Multi-kamera: setiap kamera punya worker & port sendiri (lihat getCameraVisionUrl()).
+// URL worker ditentukan per kamera di bawah, setelah camera_id diketahui.
 
 function isLocalVisionUrl(string $url): bool {
     $host = strtolower((string)(parse_url($url, PHP_URL_HOST) ?? ''));
@@ -129,8 +128,10 @@ function spawnLocalWorker(string $cameraId, string $visionBaseUrl): void {
     if (!is_dir($logDir)) {
         @mkdir($logDir, 0755, true);
     }
-    $logFile = $logDir . DIRECTORY_SEPARATOR . 'worker.log';
-    $errFile = $logDir . DIRECTORY_SEPARATOR . 'worker.err.log';
+    // Log terpisah per kamera agar beberapa worker bisa berjalan bersamaan
+    $safeId  = preg_replace('/[^A-Za-z0-9_\-]/', '_', $cameraId) ?: 'default';
+    $logFile = $logDir . DIRECTORY_SEPARATOR . "worker_{$safeId}.log";
+    $errFile = $logDir . DIRECTORY_SEPARATOR . "worker_{$safeId}.err.log";
 
     $port = (int)(parse_url($visionBaseUrl, PHP_URL_PORT) ?: 8080);
     $apiUrl = trim((string)(getenv('PHP_API_URL') ?: ''));
@@ -140,7 +141,7 @@ function spawnLocalWorker(string $cameraId, string $visionBaseUrl): void {
     }
 
     if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
-        $psArgs = [$script, "--camera-id={$cameraId}", "--port={$port}"];
+        $psArgs = ['-u', $script, "--camera-id={$cameraId}", "--port={$port}"];
         if ($apiUrl !== '') {
             $psArgs[] = "--api={$apiUrl}";
         }
@@ -164,30 +165,73 @@ function spawnLocalWorker(string $cameraId, string $visionBaseUrl): void {
         }
         $args = ' --camera-id=' . escapeshellarg($cameraId) . ' --port=' . $port
             . ($apiUrl !== '' ? ' --api=' . escapeshellarg($apiUrl) : '');
-        $cmd = 'start /B "" ' . escapeshellarg($pyBin) . ' ' . escapeshellarg($script) . $args;
+        $cmd = 'start /B "" ' . escapeshellarg($pyBin) . ' -u ' . escapeshellarg($script) . $args;
         @pclose(@popen($cmd, 'r'));
     } else {
         $args = ' --camera-id=' . escapeshellarg($cameraId) . ' --port=' . $port
             . ($apiUrl !== '' ? ' --api=' . escapeshellarg($apiUrl) : '');
-        $cmd = escapeshellarg($pyBin) . ' ' . escapeshellarg($script) . $args . ' > ' . escapeshellarg($logFile) . ' 2>&1 &';
+        $cmd = escapeshellarg($pyBin) . ' -u ' . escapeshellarg($script) . $args . ' > ' . escapeshellarg($logFile) . ' 2>&1 &';
         @exec($cmd);
     }
 }
 
 $method = $_SERVER['REQUEST_METHOD'];
 
-if ($method === 'GET') {
-    $status = checkStreamStatus($statusUrl);
-    echo json_encode([
+function statusPayload(string $cameraId, array $status, string $visionBaseUrl): array {
+    return [
         'success' => true,
+        'camera_id' => $cameraId,
         'running' => $status['running'],
         'worker_online' => $status['worker_online'],
         'paused' => $status['paused'],
         'connecting' => !empty($status['stats']['connecting']),
         'last_error' => $status['stats']['last_error'] ?? null,
-        'feed_url' => $feedUrl,
-        'vision_base_url' => $visionBaseUrl,
+        'feed_url' => getCameraVisionPublicUrl($cameraId) . '/video_feed',
+        'vision_base_url' => getCameraVisionPublicUrl($cameraId),
         'stats' => $status['stats'],
+    ];
+}
+
+if ($method === 'GET') {
+    $cameraId = trim((string)($_GET['camera_id'] ?? ''));
+    if ($cameraId !== '' && $cameraId !== 'all') {
+        $visionBaseUrl = getCameraVisionUrl($cameraId);
+        $status = checkStreamStatus("{$visionBaseUrl}/status");
+        echo json_encode(statusPayload($cameraId, $status, $visionBaseUrl));
+        exit;
+    }
+
+    // Tanpa camera_id: ringkasan SEMUA kamera (dipakai dashboard "Semua Kamera")
+    $all = fetchAllWorkersStatus(800);
+    $cams = [];
+    $primary = null;
+    foreach ($all['workers'] as $camId => $w) {
+        $cams[] = [
+            'camera_id' => $camId,
+            'running' => $w['running'],
+            'worker_online' => $w['reachable'],
+            'paused' => $w['paused'],
+            'connecting' => !empty($w['stats']['connecting']),
+            'feed_url' => getCameraVisionPublicUrl((string)$camId) . '/video_feed',
+            'fps' => $w['fps'],
+        ];
+        if ($primary === null && $w['running']) $primary = $camId;
+    }
+    $primaryW = $primary !== null ? $all['workers'][$primary] : null;
+    echo json_encode([
+        'success' => true,
+        'camera_id' => $primary,
+        'running' => $all['running'],
+        'worker_online' => $all['reachable'],
+        'paused' => $all['paused'],
+        'connecting' => (bool)array_filter($cams, static fn($c) => $c['connecting']),
+        'last_error' => null,
+        'feed_url' => $primaryW ? getCameraVisionPublicUrl((string)$primary) . '/video_feed' : (getVisionBaseUrl() . '/video_feed'),
+        'vision_base_url' => $primaryW ? getCameraVisionPublicUrl((string)$primary) : getVisionBaseUrl(),
+        'running_count' => $all['running_count'],
+        'total' => $all['total'],
+        'cameras' => $cams,
+        'stats' => $primaryW['stats'] ?? null,
     ]);
     exit;
 }
@@ -203,20 +247,21 @@ if ($method === 'POST') {
             $cameraId = '';
         }
     }
+    $visionBaseUrl = getCameraVisionUrl($cameraId);
+    $statusUrl = "{$visionBaseUrl}/status";
+    $feedUrl = getCameraVisionPublicUrl($cameraId) . '/video_feed';
+
+    // Di server, worker berjalan otomatis 24 jam (systemd). Menyalakan/mematikan worker
+    // hanya oleh Tim IT agar kamera tidak sengaja dimatikan dari iPad kasir.
+    if (in_array($action, ['start', 'stop'], true) && visionProxyEnabled()
+        && (($streamAuthUser['role'] ?? '') !== 'developer')) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'message' => 'Kamera dikelola otomatis oleh Tim IT.']);
+        exit;
+    }
 
     if ($action === 'status') {
-        $status = checkStreamStatus($statusUrl);
-        echo json_encode([
-            'success' => true,
-            'running' => $status['running'],
-            'worker_online' => $status['worker_online'],
-            'paused' => $status['paused'],
-            'connecting' => !empty($status['stats']['connecting']),
-            'last_error' => $status['stats']['last_error'] ?? null,
-            'feed_url' => $feedUrl,
-            'vision_base_url' => $visionBaseUrl,
-            'stats' => $status['stats'],
-        ]);
+        echo json_encode(statusPayload($cameraId, checkStreamStatus($statusUrl), $visionBaseUrl));
         exit;
     }
 
@@ -280,7 +325,7 @@ if ($method === 'POST') {
             'running' => false,
             'worker_online' => false,
             'managed_externally' => true,
-            'message' => 'Worker kamera tidak terhubung. Di produksi, jalankan worker otomatis lewat Windows Task Scheduler di PC kasir dan pastikan VISION_BASE_URL aktif.',
+            'message' => 'Worker kamera tidak terhubung. Sedang menyambung ke kamera restoran. Bila lebih dari 5 menit, hubungi Tim IT (menu Koneksi Kamera).',
             'feed_url' => $feedUrl,
         ]);
         exit;
@@ -325,8 +370,12 @@ if ($method === 'POST') {
 
         saveSetting('store_status', $newStatus);
 
-        // Notifikasi langsung ke worker Python lewat HTTP endpoint VISION_BASE_URL
-        callWorkerEndpoint("{$visionBaseUrl}/set_store_status?status={$newStatus}", 2);
+        // Beri tahu SEMUA worker kamera yang sedang berjalan
+        foreach (fetchAllWorkersStatus(600)['workers'] as $w) {
+            if ($w['reachable']) {
+                callWorkerEndpoint("{$w['url']}/set_store_status?status={$newStatus}", 1);
+            }
+        }
 
         $isOpen = ($newStatus === 'open');
         echo json_encode([

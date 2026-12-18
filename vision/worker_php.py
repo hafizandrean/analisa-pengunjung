@@ -10,6 +10,7 @@ penyeberangan dengan header X-API-Key ke API PHP Native (api/events.php).
 
 import argparse
 import os
+import re
 import sys
 import time
 from typing import Dict, Any, Optional
@@ -160,7 +161,10 @@ def main() -> int:
     print("=" * 70)
     print(f"Kamera ID        : {effective_camera_id} ({cam_info.get('name', 'Kamera')})")
     print(f"Config API       : {config_url}")
-    print(f"Sumber Video     : {video_source_val}")
+    # Jangan tampilkan sandi kamera / kunci jembatan di log
+    _safe_src = re.sub(r"(://[^:/@]*:)[^/]*@", r"\1***@", str(video_source_val))
+    _safe_src = re.sub(r"([?&]k=)[^&]+", r"\1***", _safe_src)
+    print(f"Sumber Video     : {_safe_src}")
     print(f"Garis Virtual    : ({line_coords.get('x1')},{line_coords.get('y1')}) -> ({line_coords.get('x2')},{line_coords.get('y2')}) [{line_coords.get('direction_in')}]")
     print(f"Target API PHP   : {args.api}")
     print(f"X-API-Key        : {'Terkonfigurasi' if api_key else 'KOSONG (peringatan!)'}")
@@ -170,7 +174,15 @@ def main() -> int:
     print(f"GUI Desktop      : {'Ya' if args.show else 'Tidak (Headless / Web-only)'}")
     print("=" * 70)
 
+    # Spool event terpisah per kamera: beberapa worker berjalan bersamaan tidak boleh
+    # menulis / me-replay berkas yang sama (risiko event hilang atau terkirim ganda).
+    spool_file = os.environ.get("CV_EVENT_SPOOL_FILE") or os.path.abspath(os.path.join(
+        os.path.dirname(__file__), "spool",
+        "events_spool_" + re.sub(r"[^A-Za-z0-9_\-]", "_", effective_camera_id) + ".jsonl",
+    ))
+
     config = VisionWorkerConfig(
+        spool_file=spool_file,
         video_source=str(video_source_val),
         camera_id=effective_camera_id,
         backend_api_url=args.api,

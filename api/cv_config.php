@@ -78,7 +78,7 @@ try {
         'name'                 => $cam['name'],
         'location'             => $cam['location'],
         'source_type'          => $cam['source_type'],
-        'source_uri'           => $cam['source_uri'],
+        'source_uri'           => camera_resolve_source_uri((string)$cam['source_uri']),
         'resolution_width'     => (int)$cam['resolution_width'],
         'resolution_height'    => (int)$cam['resolution_height'],
         'fps'                  => (int)$cam['fps'],
@@ -90,7 +90,7 @@ try {
     json_response([
         'ok'           => true,
         'camera'       => $cameraPayload,
-        'source_uri'   => $cam['source_uri'],
+        'source_uri'   => camera_resolve_source_uri((string)$cam['source_uri']),
         'line_coords'  => $lineCoords,
         'settings'     => $workerSettings,
         'today_counts' => [

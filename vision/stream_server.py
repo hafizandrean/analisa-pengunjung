@@ -4,6 +4,7 @@ Menyajikan live video feed kamera CCTV beranotasi ke browser (cameras.php & inde
 secara real-time melalui protokol standar multipart/x-mixed-replace (MJPEG).
 """
 
+import os
 import threading
 import time
 import json
@@ -210,13 +211,17 @@ class StreamHandler(BaseHTTPRequestHandler):
 
 
 class ReusableThreadingHTTPServer(ThreadingHTTPServer):
-    allow_reuse_address = True
+    # Di Windows, SO_REUSEADDR mengizinkan DUA proses bind ke port yang sama tanpa error
+    # (worker kamera bisa saling tertukar / terhitung ganda). Hanya aktifkan di Linux/macOS.
+    allow_reuse_address = os.name != "nt"
+    daemon_threads = True
 
 
 class VideoStreamServer:
     """Server MJPEG yang berjalan di thread terpisah."""
-    def __init__(self, host: str = "0.0.0.0", port: int = 8080):
-        self.host = host
+    def __init__(self, host: Optional[str] = None, port: int = 8080):
+        # Di server publik set VISION_STREAM_HOST=127.0.0.1 (diakses lewat api/vision_proxy.php)
+        self.host = host or os.environ.get("VISION_STREAM_HOST", "").strip() or "0.0.0.0"
         self.port = port
         self.server: Optional[ThreadingHTTPServer] = None
         self.thread: Optional[threading.Thread] = None
@@ -227,8 +232,10 @@ class VideoStreamServer:
             self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
             self.thread.start()
             print(f"[StreamServer] Server streaming CCTV berjalan di http://127.0.0.1:{self.port}/video_feed")
-        except Exception as e:
-            print(f"[StreamServer] Peringatan: Gagal menjalankan server streaming: {e}")
+        except OSError as e:
+            # Port sudah dipakai (kemungkinan worker kamera ini sudah berjalan). Hentikan worker
+            # agar tidak ada dua proses yang menghitung kamera yang sama.
+            raise RuntimeError(f"Port streaming {self.port} sudah dipakai proses lain: {e}") from e
 
     def stop(self):
         if self.server:

@@ -25,7 +25,7 @@ $allowedKeys = [
     'restaurant_name', 'restaurant_tagline', 'branch_name',
     'capacity_dine_in', 'daily_target',
     'opening_time', 'closing_time', 'operating_hours_filter', 'auto_operating_hours',
-    'store_status', 'detection_sound', 'restaurant_logo',
+    'store_status', 'detection_sound',
     'logo_scale', 'logo_shape', 'logo_bg'
 ];
 
@@ -37,6 +37,19 @@ $tzLabels = [
 ];
 
 $saved = 0;
+
+/**
+ * Hapus berkas logo lama HANYA jika berada di assets/uploads/ (cegah penghapusan file sembarang
+ * seperti .env bila nilai restaurant_logo di database dimanipulasi).
+ */
+function deleteUploadedLogo(?string $logoPath): void {
+    if (!$logoPath) return;
+    $uploadDir = realpath(__DIR__ . '/../assets/uploads');
+    $target = realpath(__DIR__ . '/../assets/uploads/' . basename($logoPath));
+    if ($uploadDir && $target && str_starts_with($target, $uploadDir . DIRECTORY_SEPARATOR) && is_file($target)) {
+        @unlink($target);
+    }
+}
 
 // Penanganan Unggah Berkas Logo Restoran
 if (!empty($_FILES['restaurant_logo_file']['name'])) {
@@ -52,20 +65,14 @@ if (!empty($_FILES['restaurant_logo_file']['name'])) {
             $filename = 'logo_' . time() . '.' . $ext;
             $destPath = $uploadDir . $filename;
             if (move_uploaded_file($file['tmp_name'], $destPath)) {
-                $oldLogo = getSetting('restaurant_logo');
-                if ($oldLogo && file_exists(__DIR__ . '/../' . $oldLogo)) {
-                    @unlink(__DIR__ . '/../' . $oldLogo);
-                }
+                deleteUploadedLogo(getSetting('restaurant_logo'));
                 saveSetting('restaurant_logo', 'assets/uploads/' . $filename);
                 $saved++;
             }
         }
     }
 } elseif (isset($input['remove_logo']) && $input['remove_logo'] === '1') {
-    $oldLogo = getSetting('restaurant_logo');
-    if ($oldLogo && file_exists(__DIR__ . '/../' . $oldLogo)) {
-        @unlink(__DIR__ . '/../' . $oldLogo);
-    }
+    deleteUploadedLogo(getSetting('restaurant_logo'));
     saveSetting('restaurant_logo', '');
     $saved++;
 }
@@ -73,6 +80,14 @@ if (!empty($_FILES['restaurant_logo_file']['name'])) {
 foreach ($allowedKeys as $key) {
     if (isset($input[$key])) {
         $val = trim((string)$input[$key]);
+        // Nilai yang dicetak mentah ke atribut HTML wajib dari daftar putih
+        $enumKeys = [
+            'logo_shape' => ['rounded-xl', 'rounded-full'],
+            'logo_bg'    => ['white', 'dark', 'transparent'],
+        ];
+        if (isset($enumKeys[$key]) && !in_array($val, $enumKeys[$key], true)) {
+            continue;
+        }
         saveSetting($key, $val);
         $saved++;
 

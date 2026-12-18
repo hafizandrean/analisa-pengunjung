@@ -38,3 +38,6 @@ log.txt
 # Computer vision temp data & event spool
 runs/
 vision/spool/
+
+# Database SQLite lokal (berisi data & hash password) — jangan di-commit
+database/*.sqlite

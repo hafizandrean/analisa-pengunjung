@@ -2,7 +2,11 @@
 define('KONTIVA_APP', true);
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/auth.php';
-require_role(['owner', 'kasir', 'developer']);
+$camAuthUser = require_role(['owner', 'kasir', 'developer']);
+// Owner & kasir cukup memakai (lihat live & hitungan); pengaturan kamera khusus Tim IT
+$isItUser = (($camAuthUser['role'] ?? '') === 'developer');
+// Mode server online: kamera dihubungkan lewat akun Tapo (cloud), bukan pindai Wi-Fi
+$cloudMode = visionProxyEnabled();
 require_once __DIR__ . '/config/lang.php';
 
 $pageTitle = __('cam_title');
@@ -27,9 +31,23 @@ $lineCoords = json_decode(($activeCam['line_coords'] ?? null) ?: '{}', true) ?: 
     'x1' => 120, 'y1' => 380, 'x2' => 1160, 'y2' => 380,
     'direction_in' => 'down', 'offset' => 30
 ];
+// Normalisasi: data lama di database bisa saja berisi nilai non-angka (mencegah XSS tersimpan)
+$lineDefaults = ['x1' => 120, 'y1' => 380, 'x2' => 1160, 'y2' => 380];
+foreach ($lineDefaults as $k => $def) {
+    $lineCoords[$k] = (isset($lineCoords[$k]) && is_numeric($lineCoords[$k])) ? (int)$lineCoords[$k] : $def;
+}
+if (!in_array($lineCoords['direction_in'] ?? '', ['down', 'up', 'left', 'right'], true)) {
+    $lineCoords['direction_in'] = 'down';
+}
+$lineCoords['offset'] = (isset($lineCoords['offset']) && is_numeric($lineCoords['offset'])) ? (int)$lineCoords['offset'] : 30;
 
 include __DIR__ . '/includes/header.php';
 ?>
+<?php if (!$isItUser): ?>
+<style>
+    [data-it-only] { display: none !important; }
+</style>
+<?php endif; ?>
 
 <!-- Title -->
 <div class="k-page-header">
@@ -65,7 +83,7 @@ include __DIR__ . '/includes/header.php';
                 <?php if (empty($cameras)): ?>
                     <div class="p-4 rounded-2xl border border-dashed text-center space-y-2" style="border-color:var(--k-border)">
                         <div class="text-xs font-semibold" style="color:var(--k-text)">Belum ada kamera terhubung</div>
-                        <p class="text-[11px]" style="color:var(--k-text-muted)">Klik <strong>Cari Jaringan</strong> atau pindai QR untuk menambahkan kamera CCTV baru.</p>
+                        <p class="text-[11px]" style="color:var(--k-text-muted)"><?= $cloudMode ? 'Klik <strong>Cari Jaringan</strong> lalu hubungkan kamera Tapo lewat akun Tapo restoran.' : 'Klik <strong>Cari Jaringan</strong> atau pindai QR untuk menambahkan kamera CCTV baru.' ?></p>
                     </div>
                 <?php else: ?>
                     <?php foreach ($cameras as $cam): ?>
@@ -73,7 +91,10 @@ include __DIR__ . '/includes/header.php';
                            class="block p-3.5 rounded-2xl border transition-colors <?= ($activeCam && $cam['id'] === $activeCam['id']) ? 'border-orange-500 bg-orange-50/50 shadow-sm' : 'border-slate-100 bg-slate-50 hover:bg-slate-100/70' ?>">
                             <div class="flex items-center justify-between mb-1">
                                 <span class="text-xs font-semibold text-slate-800"><?= htmlspecialchars((string)($cam['name'] ?? '')) ?></span>
-                                <span class="w-2 h-2 rounded-full <?= !empty($cam['is_active']) ? 'bg-emerald-500' : 'bg-slate-300' ?>"></span>
+                                <span class="flex items-center gap-1.5">
+                                    <span class="cam-live-badge hidden text-[10px] font-semibold px-1.5 py-0.5 rounded-md" data-cam-live="<?= htmlspecialchars((string)$cam['id']) ?>"></span>
+                                    <span class="w-2 h-2 rounded-full <?= !empty($cam['is_active']) ? 'bg-emerald-500' : 'bg-slate-300' ?>"></span>
+                                </span>
                             </div>
                             <div class="text-[11px] text-slate-500">
                                 <?= __('field_cam_position') ?> <?= htmlspecialchars((string)($cam['location'] ?? '')) ?>
@@ -110,6 +131,12 @@ include __DIR__ . '/includes/header.php';
 
             <!-- Satu Tombol Saklar Utama: Nyalakan / Matikan Kamera (disembunyikan jika VISION_HIDE_STREAM_TOGGLE=1) -->
             <div class="pt-4 mt-3 border-t border-slate-100 space-y-2">
+                <?php if (!$isItUser): ?>
+                <div class="px-3 py-2.5 rounded-2xl bg-slate-100 text-slate-600 text-[11px] font-medium text-center border border-slate-200">
+                    Kamera &amp; penghitung berjalan otomatis 24 jam.
+                </div>
+                <?php endif; ?>
+                <div data-it-only>
                 <?php if (getenv('VISION_HIDE_STREAM_TOGGLE') !== '1'): ?>
                 <button type="button" id="btnToggleStream" onclick="toggleStreamProcess('<?= htmlspecialchars((string)$activeCam['id']) ?>')" 
                         class="w-full py-3 px-3 rounded-2xl bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white text-xs font-semibold shadow-md shadow-orange-500/20 transition-colors flex items-center justify-center gap-2">
@@ -118,9 +145,10 @@ include __DIR__ . '/includes/header.php';
                 </button>
                 <?php else: ?>
                 <div class="px-3 py-2.5 rounded-2xl bg-slate-100 text-slate-600 text-[11px] font-medium text-center border border-slate-200">
-                    Worker AI dikelola otomatis oleh Task Scheduler PC Kasir
+                    Worker AI berjalan otomatis di server
                 </div>
                 <?php endif; ?>
+                </div>
 
                 <button type="button" onclick="deleteCamera('<?= htmlspecialchars((string)$activeCam['id']) ?>', '<?= htmlspecialchars(addslashes((string)($activeCam['name'] ?? ''))) ?>')" 
                         class="w-full py-2 px-3 text-[11px] font-semibold text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors flex items-center justify-center gap-1.5">
@@ -236,7 +264,7 @@ include __DIR__ . '/includes/header.php';
                         <i data-lucide="video" class="w-5 h-5"></i>
                     </div>
                     <div class="text-xs font-semibold text-slate-200" id="streamOfflineTitle">Kamera Belum Aktif</div>
-                    <div class="text-[11px] text-slate-400 mt-1" id="streamOfflineDesc"><?= isProductionEnv() ? 'Pastikan worker CCTV aktif di PC kasir (Task Scheduler) dan tunnel <strong>VISION_BASE_URL</strong> terhubung.' : 'Klik tombol <strong>"' . e(__('btn_turn_on_cam')) . '"</strong> di samping untuk melihat video live streaming.' ?></div>
+                    <div class="text-[11px] text-slate-400 mt-1" id="streamOfflineDesc"><?= isProductionEnv() ? 'Sedang menyambung ke kamera restoran. Bila lebih dari 5 menit, hubungi Tim IT.' : 'Klik tombol <strong>"' . e(__('btn_turn_on_cam')) . '"</strong> di samping untuk melihat video live streaming.' ?></div>
                 </div>
             </div>
 
@@ -680,12 +708,13 @@ async function deleteCamera(camId, camName) {
 }
 
 // Live Video Stream Management
-const VISION_BASE_URL = <?= json_encode(getVisionBaseUrl()) ?>;
+// Multi-kamera: setiap kamera punya worker & port streaming sendiri
+const VISION_BASE_URL = <?= json_encode(getCameraVisionPublicUrl((string)($activeCam['id'] ?? ''))) ?>;
 const IS_LOCAL_VISION = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/i.test(VISION_BASE_URL);
 const ACTIVE_CAM_ID = <?= json_encode((string)($activeCam['id'] ?? '')) ?>;
 const DEFAULT_OFFLINE_TITLE = 'Kamera Belum Aktif';
 const DEFAULT_OFFLINE_DESC = <?= json_encode(isProductionEnv()
-    ? 'Pastikan worker CCTV aktif di PC kasir (Task Scheduler) dan tunnel <strong>VISION_BASE_URL</strong> terhubung.'
+    ? 'Sedang menyambung ke kamera restoran. Bila lebih dari 5 menit, hubungi Tim IT.'
     : 'Klik tombol <strong>"' . e(__('btn_turn_on_cam')) . '"</strong> di samping untuk melihat video live streaming.') ?>;
 let isRunningWorker = false;
 let isConnectingWorker = false;
@@ -893,6 +922,30 @@ async function toggleStoreStatus() {
     }
 }
 
+// Label status live di daftar kamera (semua kamera bisa menyala bersamaan)
+async function refreshCameraListLive() {
+    try {
+        const res = await fetch('api/stream_control.php', { cache: 'no-store' });
+        const data = await res.json();
+        const byId = {};
+        (data.cameras || []).forEach(c => { byId[c.camera_id] = c; });
+        document.querySelectorAll('[data-cam-live]').forEach(el => {
+            const c = byId[el.getAttribute('data-cam-live')];
+            if (c && c.running) {
+                el.textContent = 'LIVE';
+                el.style.cssText = 'background:#dcfce7;color:#166534';
+                el.classList.remove('hidden');
+            } else if (c && c.worker_online && !c.paused) {
+                el.textContent = 'Menghubungkan';
+                el.style.cssText = 'background:#fef3c7;color:#92400e';
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        });
+    } catch (e) { /* abaikan */ }
+}
+
 async function pollLiveCounters() {
     if (!isRunningWorker) return;
     try {
@@ -942,7 +995,7 @@ async function fetchStreamStatusPayload() {
         }
     }
 
-    const res = await fetch('api/stream_control.php', { cache: 'no-store' });
+    const res = await fetch('api/stream_control.php?camera_id=' + encodeURIComponent(ACTIVE_CAM_ID), { cache: 'no-store' });
     return await res.json();
 }
 
@@ -1153,6 +1206,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     setInterval(checkStreamStatus, 3000);
     setInterval(pollLiveCounters, 800);
+    refreshCameraListLive();
+    setInterval(refreshCameraListLive, 5000);
 });
 </script>
 
@@ -1195,7 +1250,7 @@ document.addEventListener('DOMContentLoaded', function() {
     <div class="k-modal max-w-lg w-full p-6 sm:p-7 space-y-6 my-8">
         <!-- Header -->
         <div class="flex items-center justify-between pb-3" style="border-bottom:1px solid var(--k-border)">
-            <h3 class="text-sm font-semibold" style="color:var(--k-text)">Cari Kamera Otomatis</h3>
+            <h3 class="text-sm font-semibold" style="color:var(--k-text)"><?= $cloudMode ? 'Hubungkan Kamera' : 'Cari Kamera Otomatis' ?></h3>
             <div class="flex items-center gap-1">
                 <button type="button" onclick="openQrScannerModal()" title="Pindai Barcode / QR CCTV"
                         class="k-btn k-btn--ghost k-btn--sm" style="padding:6px 10px">
@@ -1209,6 +1264,69 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
         </div>
 
+        <?php if ($cloudMode): ?>
+        <!-- Kamera Tapo lewat cloud TP-Link (mode server online) -->
+        <div id="tapoPanel" class="space-y-4">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="cctv" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h4 class="text-sm font-semibold" style="color:var(--k-text)">Kamera Tapo</h4>
+                    <p class="text-[11px] leading-relaxed" style="color:var(--k-text-muted)">
+                        Video diambil langsung dari kamera CCTV lewat jalur aman TP-Link — tanpa mengatur router &amp; tanpa alat tambahan.
+                    </p>
+                </div>
+            </div>
+
+            <div id="tapoLoading" class="text-xs text-center py-6" style="color:var(--k-text-muted)">
+                <span class="inline-block w-2 h-2 rounded-full bg-orange-500 animate-pulse mr-1.5"></span>Memeriksa akun Tapo…
+            </div>
+
+            <!-- Langkah 1: masuk akun Tapo -->
+            <form id="tapoLoginForm" class="hidden space-y-3" autocomplete="on">
+                <div>
+                    <label class="k-label" for="tapoEmail">Email akun Tapo restoran</label>
+                    <input type="email" id="tapoEmail" class="k-input w-full" required maxlength="190" autocomplete="username" placeholder="email yang dipakai di aplikasi Tapo">
+                </div>
+                <div>
+                    <label class="k-label" for="tapoPassword">Password akun Tapo</label>
+                    <input type="password" id="tapoPassword" class="k-input w-full" required maxlength="200" autocomplete="current-password">
+                </div>
+                <button type="submit" class="k-btn k-btn--primary w-full justify-center" id="tapoLoginBtn">
+                    <i data-lucide="log-in" class="w-4 h-4"></i><span>Hubungkan Akun Tapo</span>
+                </button>
+                <p class="text-[10px] text-center" style="color:var(--k-text-faint)">Password hanya dipakai sekali untuk masuk dan tidak disimpan.</p>
+            </form>
+
+            <!-- Langkah 2: kode verifikasi -->
+            <form id="tapoMfaForm" class="hidden space-y-3" autocomplete="off">
+                <p class="text-xs" style="color:var(--k-text)">Kode verifikasi sudah dikirim ke <strong id="tapoMfaTo">aplikasi Tapo</strong>. Buka notifikasinya lalu masukkan kodenya di sini.</p>
+                <input type="text" id="tapoCode" class="k-input w-full text-center tracking-[0.3em] text-lg font-semibold" inputmode="numeric" maxlength="10" placeholder="••••••" autocomplete="one-time-code">
+                <button type="submit" class="k-btn k-btn--primary w-full justify-center" id="tapoMfaBtn">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i><span>Verifikasi</span>
+                </button>
+                <div class="flex items-center justify-between text-[11px]">
+                    <button type="button" class="underline" style="color:var(--k-text-muted)" onclick="tapoResend('email')">Kirim kode lewat email</button>
+                    <button type="button" class="underline" style="color:var(--k-text-muted)" onclick="tapoShowLogin()">Kembali</button>
+                </div>
+            </form>
+
+            <!-- Langkah 3: pilih kamera -->
+            <div id="tapoLinked" class="hidden space-y-3">
+                <div class="flex items-center justify-between text-[11px]" style="color:var(--k-text-muted)">
+                    <span>Akun Tapo: <strong id="tapoAccount" style="color:var(--k-text)"></strong></span>
+                    <span class="flex items-center gap-3">
+                        <button type="button" class="underline" onclick="tapoInit()">Muat ulang</button>
+                        <button type="button" class="underline" onclick="tapoLogout()">Ganti akun</button>
+                    </span>
+                </div>
+                <div id="tapoCamList" class="space-y-2 max-h-64 overflow-y-auto pr-1" data-lenis-prevent></div>
+            </div>
+
+            <div id="tapoMsg" class="hidden text-xs px-3 py-2 rounded-xl border"></div>
+        </div>
+        <?php else: ?>
         <!-- Section Pencarian Radar -->
         <div class="text-center space-y-1.5">
             <h4 class="text-lg font-semibold tracking-tight" style="color:var(--k-text)">Mencari Kamera di Sekitar...</h4>
@@ -1260,11 +1378,13 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
         </div>
 
+        <?php endif; ?>
+
         <!-- Section: Pilih Jenis Kamera Langsung -->
         <div class="pt-4 space-y-3" style="border-top:1px solid var(--k-border)">
             <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold" style="color:var(--k-text)">Pilih Jenis Kamera Langsung</span>
-                <span class="text-[11px]" style="color:var(--k-text-faint)">Jika tidak ketemu otomatis</span>
+                <span class="text-[11px]" style="color:var(--k-text-faint)"><?= $cloudMode ? 'Merek lain (butuh pengaturan Tim IT)' : 'Jika tidak ketemu otomatis' ?></span>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1281,7 +1401,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 </button>
 
                 <!-- IP Camera PTZ 360 -->
-                <button type="button" onclick="openManualAddWithPreset('TAPO')" 
+                <button type="button" onclick="<?= $cloudMode ? 'tapoFocus()' : "openManualAddWithPreset('TAPO')" ?>" 
                         class="group p-3 rounded-2xl border border-slate-200/80 hover:border-orange-500 hover:bg-orange-50/40 transition-colors text-center flex flex-col items-center justify-center gap-2 shadow-xs">
                     <div class="text-slate-500 group-hover:text-orange-600 transition-colors">
                         <i data-lucide="aperture" class="w-5 h-5"></i>
@@ -1293,7 +1413,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 </button>
 
                 <!-- HP Smartphone (DroidCam / IP Webcam) -->
-                <button type="button" onclick="openManualAddWithPreset('DROIDCAM')" 
+                <button type="button" onclick="openManualAddWithPreset('DROIDCAM')" <?= $cloudMode ? 'style="display:none"' : '' ?> 
                         class="group p-3 rounded-2xl border border-slate-200/80 hover:border-orange-500 hover:bg-orange-50/40 transition-colors text-center flex flex-col items-center justify-center gap-2 shadow-xs">
                     <div class="text-slate-500 group-hover:text-orange-600 transition-colors">
                         <i data-lucide="smartphone" class="w-5 h-5"></i>
@@ -1305,7 +1425,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 </button>
 
                 <!-- Webcam USB -->
-                <button type="button" onclick="openManualAddWithPreset('WEBCAM_USB')" 
+                <button type="button" onclick="openManualAddWithPreset('WEBCAM_USB')" <?= $cloudMode ? 'style="display:none"' : '' ?> 
                         class="group p-3 rounded-2xl border border-slate-200/80 hover:border-orange-500 hover:bg-orange-50/40 transition-colors text-center flex flex-col items-center justify-center gap-2 shadow-xs">
                     <div class="text-slate-500 group-hover:text-orange-600 transition-colors">
                         <i data-lucide="laptop" class="w-5 h-5"></i>
@@ -1791,12 +1911,180 @@ document.getElementById('formAddCam').addEventListener('submit', async function(
 let html5QrScanner = null;
 
 // Buka Modal Radar Pencarian Jaringan (Foto 2)
+// ============ Kamera Tapo lewat cloud TP-Link (mode server online) ============
+const CLOUD_MODE = <?= $cloudMode ? 'true' : 'false' ?>;
+
+function tapoEl(id) { return document.getElementById(id); }
+function tapoShow(which) {
+    ['tapoLoading', 'tapoLoginForm', 'tapoMfaForm', 'tapoLinked'].forEach(id => {
+        const el = tapoEl(id);
+        if (el) el.classList.toggle('hidden', id !== which);
+    });
+}
+function tapoMsg(text, ok) {
+    const box = tapoEl('tapoMsg');
+    if (!box) return;
+    if (!text) { box.classList.add('hidden'); return; }
+    box.textContent = text;
+    box.className = 'text-xs px-3 py-2 rounded-xl border ' + (ok
+        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+        : 'bg-rose-50 text-rose-800 border-rose-200');
+}
+async function tapoApi(method, body) {
+    const opt = { method, cache: 'no-store', headers: {} };
+    if (body) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+    const res = await fetch('api/tapo_cloud.php', opt);
+    let data = {};
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok || data.success === false) throw new Error(data.message || ('Gagal (HTTP ' + res.status + ')'));
+    return data;
+}
+function tapoBusy(btn, busy, label) {
+    if (!btn) return;
+    btn.disabled = busy;
+    if (busy) { btn.dataset.label = btn.innerHTML; btn.innerHTML = '<span class="animate-pulse">' + label + '</span>'; }
+    else if (btn.dataset.label) { btn.innerHTML = btn.dataset.label; lucide.createIcons(); }
+}
+function tapoShowLogin() { tapoMsg(''); tapoShow('tapoLoginForm'); setTimeout(() => tapoEl('tapoEmail')?.focus(), 50); }
+function tapoFocus() {
+    tapoEl('tapoPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (tapoEl('tapoLoading') && !tapoEl('tapoLoading').classList.contains('hidden')) tapoInit();
+}
+
+async function tapoInit() {
+    tapoMsg('');
+    tapoShow('tapoLoading');
+    try {
+        const d = await tapoApi('GET');
+        if (!d.available) { tapoShow(''); tapoMsg(d.message || 'Fitur kamera Tapo belum aktif di server. Hubungi Tim IT.', false); return; }
+        if (d.relogin || !d.linked) {
+            if (d.relogin) tapoMsg('Sesi akun Tapo berakhir. Silakan masuk lagi.', false);
+            if (d.mfa_pending) { tapoEl('tapoMfaTo').textContent = d.mfa_method || 'aplikasi Tapo'; tapoShow('tapoMfaForm'); }
+            else tapoShowLogin();
+            return;
+        }
+        tapoEl('tapoAccount').textContent = d.email || '-';
+        tapoRenderCams(d.cameras || [], d.cameras_error);
+        tapoShow('tapoLinked');
+    } catch (e) {
+        tapoShow('');
+        tapoMsg(e.message, false);
+    }
+}
+
+function tapoRenderCams(cams, err) {
+    const list = tapoEl('tapoCamList');
+    list.replaceChildren();
+    if (err) { tapoMsg(err, false); }
+    if (!cams.length) {
+        const p = document.createElement('p');
+        p.className = 'text-xs text-center py-4';
+        p.style.color = 'var(--k-text-muted)';
+        p.textContent = err ? '' : 'Belum ada kamera di akun Tapo ini. Pasang kamera di aplikasi Tapo terlebih dahulu, lalu klik "Muat ulang".';
+        list.append(p);
+        return;
+    }
+    cams.forEach(c => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200/80';
+        const info = document.createElement('div');
+        info.className = 'min-w-0';
+        const nm = document.createElement('div');
+        nm.className = 'text-xs font-semibold truncate';
+        nm.style.color = 'var(--k-text)';
+        nm.textContent = c.name || 'Kamera Tapo';
+        const md = document.createElement('div');
+        md.className = 'text-[10px] font-mono';
+        md.style.color = 'var(--k-text-faint)';
+        md.textContent = (c.model || 'Tapo') + ' · cloud TP-Link';
+        info.append(nm, md);
+        row.append(info);
+        if (c.camera_id) {
+            const a = document.createElement('a');
+            a.href = 'cameras.php?id=' + encodeURIComponent(c.camera_id);
+            a.className = 'k-badge k-badge--success shrink-0';
+            a.textContent = 'Terhubung · Lihat';
+            row.append(a);
+        } else {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'k-btn k-btn--primary k-btn--sm shrink-0';
+            b.textContent = 'Hubungkan';
+            b.onclick = () => tapoConnect(c, b);
+            row.append(b);
+        }
+        list.append(row);
+    });
+}
+
+async function tapoConnect(cam, btn) {
+    const location = prompt('Posisi kamera ini? (mis. Pintu Masuk, Kasir)', 'Pintu Masuk');
+    if (location === null) return;
+    tapoBusy(btn, true, 'Menghubungkan…');
+    try {
+        const d = await tapoApi('POST', { action: 'connect', device_id: cam.device_id, name: cam.name, location: location.trim() });
+        tapoMsg(d.message || 'Kamera terhubung.', true);
+        setTimeout(() => { window.location.href = 'cameras.php?id=' + encodeURIComponent(d.id); }, 900);
+    } catch (e) {
+        tapoMsg(e.message, false);
+        tapoBusy(btn, false);
+    }
+}
+
+async function tapoResend(method) {
+    tapoMsg('');
+    try {
+        const d = await tapoApi('POST', { action: 'resend', method });
+        tapoEl('tapoMfaTo').textContent = d.sent_to || method;
+        tapoMsg('Kode baru sudah dikirim ke ' + (d.sent_to || method) + '.', true);
+    } catch (e) { tapoMsg(e.message, false); }
+}
+
+async function tapoLogout() {
+    if (!confirm('Lepas akun Tapo ini? Kamera Tapo yang sudah terhubung akan berhenti sampai akun dihubungkan lagi.')) return;
+    try { await tapoApi('POST', { action: 'logout' }); } catch (e) {}
+    tapoShowLogin();
+}
+
+if (CLOUD_MODE) {
+    tapoEl('tapoLoginForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = tapoEl('tapoLoginBtn');
+        tapoMsg('');
+        tapoBusy(btn, true, 'Masuk ke akun Tapo…');
+        try {
+            const d = await tapoApi('POST', { action: 'login', email: tapoEl('tapoEmail').value.trim(), password: tapoEl('tapoPassword').value });
+            tapoEl('tapoPassword').value = '';
+            if (d.status === 'mfa') {
+                tapoEl('tapoMfaTo').textContent = d.sent_to || 'aplikasi Tapo';
+                tapoEl('tapoCode').value = '';
+                tapoShow('tapoMfaForm');
+                setTimeout(() => tapoEl('tapoCode')?.focus(), 50);
+            } else {
+                await tapoInit();
+            }
+        } catch (err) { tapoMsg(err.message, false); }
+        finally { tapoBusy(btn, false); }
+    });
+    tapoEl('tapoMfaForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = tapoEl('tapoMfaBtn');
+        tapoMsg('');
+        tapoBusy(btn, true, 'Memverifikasi…');
+        try {
+            await tapoApi('POST', { action: 'mfa', code: tapoEl('tapoCode').value });
+            await tapoInit();
+        } catch (err) { tapoMsg(err.message, false); }
+        finally { tapoBusy(btn, false); }
+    });
+}
+
 function openRadarDiscoveryModal() {
     document.getElementById('modalRadarDiscovery').classList.remove('hidden');
     document.getElementById('modalAddCam').classList.add('hidden');
     document.getElementById('modalQrScanner').classList.add('hidden');
     lucide.createIcons();
-    startRadarDiscoveryScan();
+    if (CLOUD_MODE) { tapoInit(); } else { startRadarDiscoveryScan(); }
 }
 
 function closeRadarDiscoveryModal() {

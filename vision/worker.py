@@ -125,12 +125,21 @@ class VisionWorker:
         scale_x = actual_w / 1280.0
         scale_y = actual_h / 720.0
 
-        pt1 = (int(coords.get("x1", 120) * scale_x), int(coords.get("y1", 380) * scale_y))
-        pt2 = (int(coords.get("x2", 1160) * scale_x), int(coords.get("y2", 380) * scale_y))
-        direction_in = coords.get("direction_in", "down")
-        offset = max(15, int(coords.get("offset", 35) * scale_y))
+        def _num(key: str, default: float) -> float:
+            # Nilai non-angka dari database tidak boleh membuat worker crash
+            try:
+                return float(coords.get(key, default))
+            except (TypeError, ValueError):
+                return float(default)
 
-        if (self.line.x1, self.line.y1, self.line.x2, self.line.y2, self.line.direction_in) != (pt1[0], pt1[1], pt2[0], pt2[1], direction_in):
+        pt1 = (int(_num("x1", 120) * scale_x), int(_num("y1", 380) * scale_y))
+        pt2 = (int(_num("x2", 1160) * scale_x), int(_num("y2", 380) * scale_y))
+        direction_in = str(coords.get("direction_in", "down")).lower()
+        if direction_in not in ("down", "up", "left", "right"):
+            direction_in = "down"
+        offset = max(15, int(_num("offset", 35) * scale_y))
+
+        if (self.line.x1, self.line.y1, self.line.x2, self.line.y2, self.line.direction_in, self.line.offset) != (pt1[0], pt1[1], pt2[0], pt2[1], direction_in, offset):
             self.line.update_coordinates(pt1=pt1, pt2=pt2, direction_in=direction_in, offset=offset)
             print(f"[VisionWorker] Sinkronisasi koordinat garis ({actual_w}x{actual_h}): P1={pt1}, P2={pt2}, Arah={direction_in}")
 
@@ -257,8 +266,19 @@ class VisionWorker:
                 c = cv2.VideoCapture(int(source_input), backend)
                 c.set(cv2.CAP_PROP_BUFFERSIZE, 1)
             elif is_stream:
-                os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "rtsp_transport;tcp|fflags;nobuffer|flags;low_delay|stimeout;5000000"
-                c = cv2.VideoCapture(source_input, cv2.CAP_FFMPEG)
+                # FFmpeg >= 5 (OpenCV 4.8+) tidak lagi mengenal "stimeout" -> diabaikan & open macet 30 detik.
+                # Gunakan "timeout" (mikrodetik) + batas waktu open/read bawaan OpenCV agar gagal cepat (~5 detik).
+                # Sumber HTTP (mis. jembatan kamera Tapo cloud) butuh waktu negosiasi relay ±5-10 detik
+                is_http = source_input.lower().startswith(("http://", "https://"))
+                os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = (
+                    "fflags;nobuffer|flags;low_delay|timeout;20000000" if is_http
+                    else "rtsp_transport;tcp|fflags;nobuffer|flags;low_delay|timeout;5000000"
+                )
+                open_ms, read_ms = (25000, 20000) if is_http else (5000, 5000)
+                c = cv2.VideoCapture(source_input, cv2.CAP_FFMPEG, [
+                    cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, open_ms,
+                    cv2.CAP_PROP_READ_TIMEOUT_MSEC, read_ms,
+                ])
                 c.set(cv2.CAP_PROP_BUFFERSIZE, 1)
             else:
                 if not os.path.exists(source_input):
@@ -330,7 +350,7 @@ class VisionWorker:
                                 camera_id=self.config.camera_id,
                                 status="error",
                                 connecting=True,
-                                last_error="Stream kamera tidak dapat dibaca atau kredensial RTSP ditolak. Mencoba menghubungkan ulang...",
+                                last_error="Kamera tidak merespons. Pastikan kamera menyala, IP kamera benar, dan laptop terhubung ke Wi-Fi yang sama dengan kamera (atau username/password RTSP ditolak). Mencoba menghubungkan ulang...",
                             )
                         print(f"[VisionWorker] Sambungan stream RTSP terputus. Mencoba reconnect dalam {reconnect_delay:.1f} detik...")
                         cap.release()

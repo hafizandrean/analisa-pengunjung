@@ -65,10 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $pdo->prepare("UPDATE users SET last_login = NOW() WHERE id = ?")->execute([$user['id']]);
                     } catch (Exception $e) {}
 
-                    $redirect = $_GET['redirect'] ?? 'system.php';
-                    if (!preg_match('/^[a-zA-Z0-9_\-\.\/]+\.php$/', $redirect)) {
-                        $redirect = 'system.php';
-                    }
+                    $redirect = safe_redirect_target($_GET['redirect'] ?? null, 'system.php');
                     header('Location: ' . $redirect);
                     exit;
                 }

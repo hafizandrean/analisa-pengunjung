@@ -22,6 +22,7 @@ $restaurantTagline = getSetting('restaurant_tagline', 'KONTIVA Analytics');
 $restaurantLogo    = getSetting('restaurant_logo', '');
 $logoScale         = max(60, min(150, (int)getSetting('logo_scale', '100')));
 $logoShape         = getSetting('logo_shape', 'rounded-xl');
+if (!in_array($logoShape, ['rounded-xl', 'rounded-full'], true)) $logoShape = 'rounded-xl';
 $timezoneLabel     = getSetting('timezone_label', 'WIB (Asia/Jakarta)');
 
 // Sidebar class sesuai role (kasir ikut palet owner — satu tema, bukan warna-warni)
@@ -37,7 +38,7 @@ $navByRole = [
         ['href' => 'index.php',         'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
         ['href' => 'analytics.php',     'icon' => 'bar-chart-3',      'label' => 'Pola Keramaian'],
         ['href' => 'history.php',       'icon' => 'history',          'label' => 'Riwayat Pengunjung'],
-        ['href' => 'api/export_pdf.php','icon' => 'file-down',        'label' => 'Unduh Laporan PDF'],
+        ['href' => 'report.php',        'icon' => 'file-down',        'label' => 'Unduh Laporan'],
         ['group' => 'Sistem'],
         ['href' => 'system.php',        'icon' => 'activity',         'label' => 'Status Sistem'],
         ['href' => 'cameras.php',       'icon' => 'camera',           'label' => 'Kamera & Garis'],
@@ -57,11 +58,12 @@ $navByRole = [
         ['href' => 'index.php',         'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
         ['href' => 'analytics.php',     'icon' => 'bar-chart-3',      'label' => 'Pola Keramaian'],
         ['href' => 'history.php',       'icon' => 'history',          'label' => 'Riwayat'],
-        ['href' => 'api/export_pdf.php','icon' => 'file-down',        'label' => 'Unduh Laporan PDF'],
+        ['href' => 'report.php',        'icon' => 'file-down',        'label' => 'Unduh Laporan'],
         ['group' => 'Sistem'],
         ['href' => 'system.php',   'icon' => 'activity',  'label' => 'Status Sistem'],
         ['href' => 'logs.php',     'icon' => 'file-text', 'label' => 'Log Sistem'],
         ['href' => 'cameras.php',  'icon' => 'camera',    'label' => 'Kamera & Garis'],
+        ['href' => 'koneksi.php',  'icon' => 'router',    'label' => 'Koneksi Kamera'],
         ['href' => 'users.php',    'icon' => 'users',     'label' => 'Kelola Akun'],
         ['href' => 'settings.php', 'icon' => 'settings',  'label' => 'Pengaturan'],
     ],
@@ -113,6 +115,14 @@ elseif (str_contains($timezoneLabel, 'UTC'))  $tzCode = 'UTC';
     <?php include __DIR__ . '/theme_boot.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="KONTIVA">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#C2410C">
     <title><?= isset($pageTitle) ? e($pageTitle) . ' — ' : '' ?>KONTIVA | <?= e($restaurantName) ?></title>
 
     <!-- Styles: tokens → komponen → layout -->

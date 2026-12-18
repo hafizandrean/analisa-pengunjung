@@ -9,16 +9,16 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_role(['owner', 'developer']);
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../includes/report_helpers.php';
 
 $user = $_SESSION['user'];
 $pdo  = getDBConnection();
 
 // ---- Rentang tanggal (default: bulan berjalan) ----
-$from = $_GET['from'] ?? date('Y-m-01');
-$to   = $_GET['to']   ?? date('Y-m-d');
-if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) $from = date('Y-m-01');
-if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $to))   $to   = date('Y-m-d');
-if ($from > $to) [$from, $to] = [$to, $from];
+// Default (tanpa filter): bulan berjalan
+$period = report_resolve_period($pdo, $_GET['from'] ?? date('Y-m-01'), $_GET['to'] ?? date('Y-m-d'));
+$from = $period['from'];
+$to   = $period['to'];
 
 $cameraId = ($_GET['camera_id'] ?? 'all') !== 'all' ? trim($_GET['camera_id']) : '';
 $where  = ["DATE(e.event_timestamp) BETWEEN ? AND ?"];
@@ -162,10 +162,10 @@ $html = '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><style>
     <div class="right">Dicetak ' . date('d/m/Y H:i') . ' WIB<br>' . htmlspecialchars($user['full_name'] ?? '') . '</div>
 </header>
 
-<footer>Data agregat KONTIVA · ' . htmlspecialchars($restaurantName) . '</footer>
+<footer>Periode data: ' . htmlspecialchars($period['label']) . ' &nbsp;·&nbsp; Kamera: ' . htmlspecialchars($namaKamera) . ' &nbsp;·&nbsp; ' . htmlspecialchars($restaurantName) . '</footer>
 
 <h1>Laporan Pengunjung</h1>
-<div class="lead">Periode ' . $fmt($from) . ' &ndash; ' . $fmt($to) . '</div>
+<div class="lead">Periode data: <b>' . htmlspecialchars($period['label']) . '</b> (' . ((int)((strtotime($to) - strtotime($from)) / 86400) + 1) . ' hari)</div>
 
 <table class="meta"><tr>
     <td><span class="k">Kamera</span><span class="v">' . htmlspecialchars($namaKamera) . '</span></td>
@@ -178,7 +178,7 @@ $html = '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><style>
 <table class="kpi"><tr>
     <td><div class="k">Total Masuk</div><div class="v">' . number_format($totalIn, 0, ',', '.') . '</div><div class="u">pengunjung</div></td>
     <td><div class="k">Total Keluar</div><div class="v">' . number_format($totalOut, 0, ',', '.') . '</div><div class="u">pengunjung</div></td>
-    <td><div class="k">Rata-rata Harian</div><div class="v">' . number_format($rataHarian, 0, ',', '.') . '</div><div class="u">masuk/hari</div></td>
+    <td><div class="k">Rata-rata Harian</div><div class="v">' . number_format($rataHarian, 0, ',', '.') . '</div><div class="u">masuk per hari ada data</div></td>
     <td><div class="k">Selisih</div><div class="v">' . number_format($totalIn - $totalOut, 0, ',', '.') . '</div><div class="u">masuk &minus; keluar</div></td>
 </tr></table>
 
@@ -207,6 +207,6 @@ $canvas = $dompdf->getCanvas();
 $canvas->page_text(496, 800, 'Halaman {PAGE_NUM} / {PAGE_COUNT}', 'DejaVu Sans', 7.5,
     [0.54, 0.49, 0.44]);
 
-$filename = 'laporan-pengunjung-' . $from . '_' . $to . '.pdf';
+$filename = 'laporan-pengunjung-' . report_filename_period($period) . '.pdf';
 $dompdf->stream($filename, ['Attachment' => true]);
 exit;

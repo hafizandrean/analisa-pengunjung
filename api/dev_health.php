@@ -77,7 +77,7 @@ try {
     unset($cam);
 
     $visionBaseUrl = getVisionBaseUrl();
-    $liveWorker = fetchLiveWorkerStatus($visionBaseUrl, 1500);
+    $liveWorker = fetchAllWorkersStatus(1500); // gabungan semua kamera
 
     // Gabungkan sinyal HTTP langsung dari worker & heartbeat DB
     $workerOnline = $liveWorker['running'] || $anyRecentHeartbeat;
@@ -133,6 +133,8 @@ try {
                 'status'                 => $workerState,
                 'fps'                    => round($workerFps, 1),
                 'camera_id'              => $liveWorker['camera_id'],
+                'running_count'          => $liveWorker['running_count'],
+                'total_workers'          => $liveWorker['total'],
                 'heartbeat_fresh'        => $anyRecentHeartbeat,
                 'cv_api_key_configured'  => !empty(getenv('CV_API_KEY')),
                 'default_camera_id'      => resolveDefaultCameraId($pdo),

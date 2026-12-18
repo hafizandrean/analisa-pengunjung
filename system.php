@@ -72,7 +72,7 @@ try {
 }
 
 $visionBaseUrl = getVisionBaseUrl();
-$liveWorker    = fetchLiveWorkerStatus($visionBaseUrl, 1500);
+$liveWorker    = fetchAllWorkersStatus(1500); // gabungan semua kamera
 $streamActive  = $liveWorker['running'] || $anyFreshHb;
 $workerPaused  = $liveWorker['paused'];
 $streamFps     = $liveWorker['fps'] > 0 ? $liveWorker['fps'] : $hbFps;
@@ -224,7 +224,7 @@ include __DIR__ . '/includes/header.php';
                 if (w.running) {
                     valEl.textContent = <?= json_encode(__('val_detecting_now')) ?>;
                     badgeEl.className = 'k-status k-status--on';
-                    metaEl.textContent = 'Online' + (w.fps > 0 ? ` · ${Number(w.fps).toFixed(1)} fps` : '');
+                    metaEl.textContent = 'Online' + (w.total_workers > 1 ? ` · ${w.running_count}/${w.total_workers} kamera` : '') + (w.fps > 0 ? ` · ${Number(w.fps).toFixed(1)} fps` : '');
                 } else if (w.paused) {
                     valEl.textContent = 'Dijeda';
                     badgeEl.className = 'k-status k-status--off';
